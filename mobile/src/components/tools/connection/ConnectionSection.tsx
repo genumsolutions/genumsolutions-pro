@@ -107,6 +107,7 @@ import { describeTransportSwitch } from "./linkOrder";
 import { CAR_MDNS_HOST } from "./discoveryPlan";
 import { isCarPageReachable } from "../CarPageServingState";
 import type { useControlHub } from "../useControlHub";
+import { useAccentColor } from "../../../theme/accent";
 
 // 2026-10-23 (U-121 A2, owner: "remove this box as the whole"): the
 // "This phone" row and its `formatPhoneNetwork` re-export are GONE from this
@@ -207,6 +208,7 @@ export function ConnectionSection({
   feedbackTap,
   manage = false,
 }: ConnectionSectionProps) {
+  const accent = useAccentColor();
   const {
     telemetry,
     carApName,
@@ -640,7 +642,7 @@ export function ConnectionSection({
                 <Feather
                   name={METHOD_ICON[m.id]}
                   size={13}
-                  color={selected ? "#1e3a8a" : "#475569"}
+                  color={selected ? accent : "#475569"}
                 />
                 <Text
                   numberOfLines={1}
@@ -783,12 +785,12 @@ export function ConnectionSection({
                   className="self-stretch items-center justify-center rounded-md border border-line bg-surface px-2"
                   testID="car-network-ssid-picker"
                 >
-                  <Feather name="chevron-down" size={16} color="#1e3a8a" />
+                  <Feather name="chevron-down" size={16} color={accent} />
                 </Pressable>
                 <Feather
                   name="check"
                   size={16}
-                  color="#1e3a8a"
+                  color={accent}
                   onPress={() => {
                     tap();
                     setCarSsidAnswer(ssidDraft ?? "");
@@ -824,7 +826,7 @@ export function ConnectionSection({
                   testID="car-net-mismatch"
                 >
                   <View className="flex-row items-center gap-1.5">
-                    <Feather name="smartphone" size={12} color="#1e3a8a" />
+                    <Feather name="smartphone" size={12} color={accent} />
                     <Text className="flex-1 text-[11px] leading-4 text-ink">
                       Switch this phone's Wi-Fi to{" "}
                       <Text className="font-bold">{reportedSsid}</Text> to match
@@ -878,7 +880,7 @@ export function ConnectionSection({
                 <Feather
                   name="check"
                   size={16}
-                  color="#1e3a8a"
+                  color={accent}
                   onPress={() => {
                     tap();
                     setCarNetworkHint(hintDraft ?? "");
@@ -1012,7 +1014,7 @@ export function ConnectionSection({
                             <Feather
                               name={active ? "check-circle" : "wifi"}
                               size={13}
-                              color={active ? "#059669" : "#1e3a8a"}
+                              color={active ? "#059669" : accent}
                             />
                             <Text
                               numberOfLines={1}
@@ -1069,6 +1071,7 @@ function BtInventory({
     bonded?: boolean,
   ) => Promise<void>;
 }) {
+  const accent = useAccentColor();
   return (
     <View className="gap-1" testID="conn-bt-paired">
       <Text className="text-[10px] font-black uppercase tracking-widest text-navy">
@@ -1099,7 +1102,7 @@ function BtInventory({
                 i === 0 ? "" : "border-t border-line"
               }`}
             >
-              <Feather name="bluetooth" size={12} color="#1e3a8a" />
+              <Feather name="bluetooth" size={12} color={accent} />
               <Text
                 numberOfLines={1}
                 className="min-w-0 flex-1 text-[12px] font-semibold text-ink"
@@ -1134,6 +1137,7 @@ function AddedNetworksInventory({
 }: {
   routers: readonly RouterEntry[];
 }) {
+  const accent = useAccentColor();
   return (
     <View className="gap-1" testID="conn-added-networks">
       <Text className="text-[10px] font-black uppercase tracking-widest text-navy">
@@ -1167,7 +1171,7 @@ function AddedNetworksInventory({
                 <Feather
                   name={r.isActive ? "check-circle" : "wifi"}
                   size={12}
-                  color={r.isActive ? "#059669" : "#1e3a8a"}
+                  color={r.isActive ? "#059669" : accent}
                 />
                 <Text
                   numberOfLines={1}

@@ -41,6 +41,7 @@
 import React from "react";
 import { Pressable, Text, View } from "react-native";
 import Feather from "@expo/vector-icons/Feather";
+import { useAccentColor } from "../../../theme/accent";
 
 export type CardTone = "idle" | "busy" | "live" | "error";
 
@@ -76,6 +77,7 @@ export function ConnectionCard({
   children?: React.ReactNode;
   testID?: string;
 }) {
+  const accent = useAccentColor();
   const body = (
     <>
       <View className="flex-row items-center gap-1.5">
@@ -85,7 +87,7 @@ export function ConnectionCard({
             size={11}
             // Semantic only: `ink` is the highest-contrast foreground in both
             // themes, so the icon can never be the thing that disappears.
-            color={selected ? "#1e3a8a" : "#475569"}
+            color={selected ? accent : "#475569"}
           />
         ) : null}
         <Text

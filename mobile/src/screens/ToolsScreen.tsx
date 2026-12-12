@@ -51,6 +51,7 @@ import {
   DECK_OPEN_DEBOUNCE_MS,
   queueDeckOpen,
 } from "../components/tools/toolsScreenFlow";
+import { useAccentColor } from "../theme/accent";
 
 type Route = RouteProp<RootStackParamList, "Tools">;
 
@@ -123,7 +124,15 @@ const CAPABILITY_LABELS: Record<string, string> = {
 };
 
 export function ToolsScreen() {
+  const accent = useAccentColor();
   const route = useRoute<Route>();
+  // AUDIT-2026-12-09 (R-06): this screen renders in TWO places — the Projects
+  // tab (inside Main, which has no native header) and the pushed "Tools" stack
+  // screen (which shows a native "Control Panel" header). The pinned in-body
+  // title is the tab's only chrome, so keep it there and drop it on the stack
+  // route, where it duplicated the header. `useRoute()` resolves to "Main" in
+  // the tab and "Tools" on the stacked screen.
+  const showPageTitle = route.name !== "Tools";
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
@@ -307,11 +316,17 @@ export function ToolsScreen() {
           content — so the title is always in the same place, the dashboard
           always starts directly beneath it, and neither moves. It sits OUTSIDE
           the ScrollView for exactly that reason. */}
-      <View className="border-b border-line bg-card px-4 pb-3 pt-2">
-        <Text className="font-display text-xl font-bold text-ink">
-          Control Panel
-        </Text>
-      </View>
+      {showPageTitle && (
+        <View className="border-b border-line bg-card px-4 pb-3 pt-2">
+          {/* AUDIT-2026-12-09 (R-15): the Projects TAB used to be headed
+              "Control Panel", the same words as the Home CTA and the stacked
+              route — the tab should name itself. The pushed stack screen keeps
+              its native "Control Panel" title (showPageTitle is false there). */}
+          <Text className="font-display text-xl font-bold text-ink">
+            Projects
+          </Text>
+        </View>
+      )}
       <ScrollView
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
@@ -326,9 +341,13 @@ export function ToolsScreen() {
             connections live in the Remote screen (Phase 2 + the 2026-10-12
             device round): the category pills, the detail card and the deck CTA
             ARE the page's main action, so the catalogue leads again. */}
-        <Text className="mt-6 text-[11px] font-bold uppercase tracking-[0.24em] text-navy">
-          Projects
-        </Text>
+        {/* On the tab the pinned title already says Projects; this kicker only
+            adds context under the stack screen's "Control Panel" header. */}
+        {!showPageTitle && (
+          <Text className="text-[11px] font-bold uppercase tracking-[0.24em] text-navy">
+            Projects
+          </Text>
+        )}
 
         {/* Category selector — grouped by KIND (control-panel kinds plan §2): two slim
             section headers above the same 7 pills in the SAME order as before.
@@ -356,7 +375,7 @@ export function ToolsScreen() {
                       <Feather
                         name={CATEGORY_ICONS[c.slug] ?? "box"}
                         size={13}
-                        color={active ? "#fff" : "#1e3a8a"}
+                        color={active ? "#fff" : accent}
                       />
                       <Text
                         numberOfLines={1}
@@ -382,7 +401,7 @@ export function ToolsScreen() {
               <Feather
                 name={CATEGORY_ICONS[category.slug] ?? "box"}
                 size={18}
-                color="#1e3a8a"
+                color={accent}
               />
             </View>
             <View className="ml-3 min-w-0 flex-1">
@@ -404,7 +423,11 @@ export function ToolsScreen() {
             accessibilityLabel={`Details about ${category.name}`}
             className="mt-3 flex-row items-center gap-1.5"
           >
-            <Text className="text-xs font-bold text-sky-700 dark:text-sky-300">
+            {/* AUDIT-2026-12-09: `dark:` utilities are inert in the cockpit
+                theme (Tailwind's dark strategy is media-based and NativeWind
+                does not apply it), so this label rendered dark-blue on a dark
+                card. Theme tokens flip with the palette instead. */}
+            <Text className="text-xs font-bold text-navy">
               {showCategoryDetails ? "Hide details" : "Details"}
             </Text>
             <Feather
@@ -421,7 +444,7 @@ export function ToolsScreen() {
               <View className="mt-3 flex-row flex-wrap gap-x-4 gap-y-1.5">
                 {category.capabilities.map((cap) => (
                   <View key={cap} className="flex-row items-center gap-1.5">
-                    <Feather name="check-circle" size={12} color="#059669" />
+                    <Feather name="check-circle" size={12} color={accent} />
                     <Text className="text-xs font-semibold text-ink">
                       {capabilityLabel(cap)}
                     </Text>
@@ -512,9 +535,14 @@ export function ToolsScreen() {
         {/* About this project — the page ENDS here (owner 2026-09-29: the
           teaching card after it is gone). ①: folded behind a disclosure so
           the page ends on CONTROL, not reading material. */}
-        <SectionDisclosure title="About this project">
+        {/* AUDIT-2026-12-09 (R-16): this was wrapped in a
+            "About this project" disclosure while ProjectInfo renders its own
+            "About this project" header — the page showed the same section
+            title twice. ProjectInfo already collapses, so it is rendered
+            directly. */}
+        <View className="mt-6">
           <ProjectInfo mode={activeMode} categorySlug={category.slug} />
-        </SectionDisclosure>
+        </View>
       </ScrollView>
     </View>
   );

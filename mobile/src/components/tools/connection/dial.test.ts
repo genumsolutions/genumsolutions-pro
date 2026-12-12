@@ -204,3 +204,20 @@ describe("the car's web page is built from the same reported truth", () => {
     expect(carWebPageUrl("999.1.1.1")).toBeNull();
   });
 });
+
+describe("phone-network-aware dial (car hotspot first)", () => {
+  it("phone on the car hotspot subnet -> AP gateway URL first", async () => {
+    const { carApWsUrlForPhoneIp, phoneIpOnCarApSubnet } = await import("./dial");
+    expect(phoneIpOnCarApSubnet("192.168.245.7")).toBe(true);
+    expect(phoneIpOnCarApSubnet("192.168.244.9")).toBe(true);
+    expect(carApWsUrlForPhoneIp("192.168.245.7")).toBe("ws://192.168.245.1:81");
+    expect(carApWsUrlForPhoneIp("192.168.244.9")).toBe("ws://192.168.244.1:81");
+  });
+  it("phone on a home router -> no AP override, remembered URL stays", async () => {
+    const { carApWsUrlForPhoneIp, phoneIpOnCarApSubnet } = await import("./dial");
+    expect(phoneIpOnCarApSubnet("192.168.1.7")).toBe(false);
+    expect(carApWsUrlForPhoneIp("192.168.1.7")).toBeNull();
+    expect(carApWsUrlForPhoneIp(null)).toBeNull();
+    expect(carApWsUrlForPhoneIp("")).toBeNull();
+  });
+});

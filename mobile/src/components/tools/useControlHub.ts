@@ -97,7 +97,7 @@ import {
   type SwitchPlan,
 } from "./connection/commands";
 import { deriveRouters } from "./connection/routerMemory";
-import { isCarApGateway } from "./connection/dial";
+import { carApWsUrlForPhoneIp, isCarApGateway } from "./connection/dial";
 import {
   createFactoryResetAck,
   type FactoryResetAck,
@@ -205,7 +205,20 @@ type Route = RouteProp<RootStackParamList, "Tools">;
 export type ConnectOutcome =
   { ok: true; message: string } | { ok: false; reason: string };
 
-const TRANSPORT_HANDOFF_DELAY_MS = 350;
+// The car needs time to stop Bluetooth, restart its hotspot, and bring
+// its web serving back. Free memory is low with both radios on.
+// 350 ms was too short. The app dialled while the car was still
+// restarting, so Wi-Fi looked broken. Wait longer, then retry below.
+const TRANSPORT_HANDOFF_DELAY_MS = 1200;
+
+// Wi-Fi dial tries after a Bluetooth handoff. One try is not enough.
+// First try can land while car still restarts hotspot/serving, or
+// while low-memory guard has serving parked.
+const WIFI_HANDOFF_ATTEMPTS = 4;
+const TRANSPORT_RETRY_GAP_MS = 1500;
+
+// Bluetooth dial tries after a Wi-Fi handoff. Same gap between tries.
+const BT_HANDOFF_ATTEMPTS = 3;
 
 async function sendHandoffStop(
   sendLine: (line: string) => Promise<void>,
@@ -253,6 +266,10 @@ function waitForTransportHandoff(): Promise<void> {
   return new Promise((resolve) =>
     setTimeout(resolve, TRANSPORT_HANDOFF_DELAY_MS),
   );
+}
+
+function sleepMs(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 // ---- Phone-network watcher (U-80b, owner report 2026-10-09) -------
@@ -351,6 +368,10 @@ export function useControlHub(routeCategory?: string) {
   // U-108 Phase 4: the SSID the PHONE is joined to (null = not on Wi-Fi), so the
   // deck can always say which network it sits on before a switch.
   const [phoneSsid, setPhoneSsid] = useState<string | null>(null);
+  // The phone's own IP on its current Wi-Fi (from NetInfo). When it sits on
+  // the car hotspot subnet (192.168.245.x), the car is at .245.1 by
+  // construction, so Connect dials that first — never a stale router URL.
+  const [phoneIp, setPhoneIp] = useState<string | null>(null);
   // U-118: the human label for the phone's OWN network (pure formatter in
   // ./connection/phoneNetwork), refreshed on every NetInfo event below and
   // rendered by the Connectivity panel -- the fact the owner asked for
@@ -2421,7 +2442,21 @@ export function useControlHub(routeCategory?: string) {
         }
         await waitForTransportHandoff();
         manualCloseRef.current = false;
-        await sppService.connect(device.address);
+        let lastBtError: unknown = null;
+        const btAttempts = switchingFromWifi ? BT_HANDOFF_ATTEMPTS : 1;
+        for (let attempt = 0; attempt < btAttempts; attempt++) {
+          try {
+            await sppService.connect(device.address);
+            lastBtError = null;
+            break;
+          } catch (e) {
+            lastBtError = e;
+            if (attempt + 1 < btAttempts) {
+              await sleepMs(TRANSPORT_RETRY_GAP_MS);
+            }
+          }
+        }
+        if (lastBtError !== null) throw lastBtError;
         sppLastAddressRef.current = device.address;
         setConnected(true);
         setBtLinked(true);
@@ -2580,10 +2615,19 @@ export function useControlHub(routeCategory?: string) {
         showConnectionMessage(reason, "error");
         return { ok: false, reason };
       }
-      const wsUrl =
+      const rememberedUrl =
         effectiveUrl.startsWith("ws://") || effectiveUrl.startsWith("wss://")
           ? effectiveUrl
           : `ws://${effectiveUrl}`;
+      // Phone-network-aware order (owner bug: phone joined to the car's own
+      // hotspot in phone Settings, but the app Connect button dialled the
+      // REMEMBERED router address and failed). If the phone IP is on the car
+      // hotspot subnet, that gateway is tried FIRST; the remembered address
+      // stays as fallback, then the findCarForUser() rescues below.
+      const apUrl = carApWsUrlForPhoneIp(phoneIp);
+      const dialUrls: string[] = [];
+      if (apUrl) dialUrls.push(apUrl);
+      if (!dialUrls.includes(rememberedUrl)) dialUrls.push(rememberedUrl);
       const switchingFromBluetooth =
         sppService.isConnected ||
         sppService.isConnecting ||
@@ -2606,18 +2650,44 @@ export function useControlHub(routeCategory?: string) {
         }
         await waitForTransportHandoff();
         manualCloseRef.current = false;
-        await wifiService.connect(wsUrl);
-        const answered = await wifiService.waitForCarAnswer();
+        // Retry the dial. After a Bluetooth handoff the car must restart
+        // its hotspot and serving stack. At low free memory serving can
+        // still be parked on first try. connect() alone proves nothing.
+        // waitForCarAnswer proves car replied. So each try is both.
+        let answered = false;
+        let workingUrl = dialUrls[0];
+        for (const wsUrl of dialUrls) {
+        for (let attempt = 0; attempt < WIFI_HANDOFF_ATTEMPTS; attempt++) {
+          await wifiService.connect(wsUrl);
+          answered = await wifiService.waitForCarAnswer();
+          if (answered) workingUrl = wsUrl;
+          if (answered || !mountedRef.current) break;
+          if (attempt + 1 < WIFI_HANDOFF_ATTEMPTS) {
+            try {
+              await wifiService.disconnect();
+            } catch {
+              /* next try re-dials */
+            }
+            manualCloseRef.current = false;
+            await sleepMs(TRANSPORT_RETRY_GAP_MS);
+          }
+        }
         if (!mountedRef.current) {
           return {
             ok: false,
             reason: "The app closed before the car answered.",
           };
         }
+        if (!answered) {
+          try { await wifiService.disconnect(); } catch { /* rescue re-dials */ }
+          manualCloseRef.current = false;
+        }
+        } // end for (const wsUrl of dialUrls)
         setLinkVerified(
           answered || sppService.isConnected || bleService.isConnected,
         );
         if (answered) {
+          setWifiUrl(workingUrl);
           setWifiConnected(true);
           setError(null);
           setConnMethodState("wifi");
@@ -2638,6 +2708,7 @@ export function useControlHub(routeCategory?: string) {
             await wifiService.connect(CAR_WS_URL(lookedHalf.host));
             const reanswered = await wifiService.waitForCarAnswer();
             if (reanswered && mountedRef.current) {
+              setWifiUrl(CAR_WS_URL(lookedHalf.host));
               setWifiConnected(true);
               setLinkVerified(true);
               setError(null);
@@ -2679,6 +2750,7 @@ export function useControlHub(routeCategory?: string) {
             await wifiService.connect(CAR_WS_URL(looked.host));
             const answered = await wifiService.waitForCarAnswer();
             if (answered && mountedRef.current) {
+              setWifiUrl(CAR_WS_URL(looked.host));
               setWifiConnected(true);
               setLinkVerified(true);
               setError(null);
@@ -2720,7 +2792,7 @@ export function useControlHub(routeCategory?: string) {
         if (mountedRef.current) setConnecting(false);
       }
     },
-    [wifiUrl, showConnectionMessage, wirelessMethod],
+    [wifiUrl, phoneIp, showConnectionMessage, wirelessMethod],
   ) as (overrideUrl?: string) => Promise<ConnectOutcome>;
 
   // U-80b: AUTO-discover when the PHONE lands on a new network.
@@ -2745,6 +2817,10 @@ export function useControlHub(routeCategory?: string) {
     // just a move) so the deck can show which network the phone is on.
     const ssid = phoneSsidOf(state);
     setPhoneSsid(ssid);
+    {
+      const d = state.details as Record<string, unknown> | undefined;
+      setPhoneIp(typeof d?.["ipAddress"] === "string" ? (d["ipAddress"] as string) : null);
+    }
     // U-118: and keep the rendered label in step with it (same event, so the
     // SSID and the label can never disagree). 2026-10-25 (owner): the subnet
     // that used to ride along as a stand-in name is GONE -- a mask is not a

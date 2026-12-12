@@ -42,6 +42,32 @@ export function isCarApGateway(ip: string | null | undefined): boolean {
   return CAR_AP_GATEWAYS.includes(host);
 }
 
+/** True when the PHONE's own address sits on a car-hotspot subnet (.245/.244). */
+export function phoneIpOnCarApSubnet(
+  phoneIp: string | null | undefined,
+): boolean {
+  const host = reportedHost(phoneIp ?? "");
+  if (!host) return false;
+  return CAR_AP_GATEWAYS.some((g) => host.startsWith(g.slice(0, g.lastIndexOf(".") + 1)));
+}
+
+/**
+ * The car-hotspot WebSocket URL for the phone's current subnet, or null.
+ * When the phone is joined to the car's own hotspot, the car is at that
+ * subnet's gateway (.245.1 / .244.1) by construction — a remembered router
+ * address from another network must never be dialled first.
+ */
+export function carApWsUrlForPhoneIp(
+  phoneIp: string | null | undefined,
+): string | null {
+  const host = reportedHost(phoneIp ?? "");
+  if (!host) return null;
+  const gateway = CAR_AP_GATEWAYS.find((g) =>
+    host.startsWith(g.slice(0, g.lastIndexOf(".") + 1)),
+  );
+  return gateway ? `ws://${gateway}:${CAR_WS_PORT}` : null;
+}
+
 function reportedHost(ip: string | null | undefined): string | null {
   const value = (ip ?? "").trim();
   if (!value) return null;

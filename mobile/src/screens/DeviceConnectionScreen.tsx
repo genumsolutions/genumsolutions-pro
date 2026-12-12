@@ -35,6 +35,7 @@ import { useControlHub } from "../components/tools/useControlHub";
 import { feedbackTap } from "../services/hapticsService";
 import { DEFAULT_AP_IP, DEFAULT_WS_URL } from "../services/carProtocol";
 import type { SppDevice } from "../services/sppService";
+import { useAccentColor } from "../theme/accent";
 
 type Route = RouteProp<RootStackParamList, "DeviceConnection">;
 
@@ -82,6 +83,7 @@ function SetupPanel({
   /** Pick the car's network by NAME, next to the broadcast-IP field. */
   onPickNetwork: (ssid: string) => void;
 }) {
+  const accent = useAccentColor();
   const [label, setLabel] = useState(deviceName);
 
   // U-121 Phase B (owner 2026-10-23, item 7): the car-network selector is a
@@ -120,7 +122,7 @@ function SetupPanel({
             accessibilityRole="button"
             className="mt-3 flex-row items-center justify-center gap-2 rounded-full border border-navy px-4 py-2.5"
           >
-            <Feather name="search" size={14} color="#1e3a8a" />
+            <Feather name="search" size={14} color={accent} />
             <Text className="text-xs font-black text-navy">
               {scanning ? "Scanning…" : "Scan for cars"}
             </Text>
@@ -303,7 +305,7 @@ function SetupPanel({
                       <Feather
                         name={picked ? "check-circle" : "circle"}
                         size={14}
-                        color={picked ? "#1e3a8a" : "#94a3b8"}
+                        color={picked ? accent : "#94a3b8"}
                       />
                       <Text
                         numberOfLines={1}
@@ -473,7 +475,7 @@ export function DeviceConnectionScreen({}: Props) {
 
   return (
     <ScrollView
-      className="flex-1 bg-mist"
+      className="flex-1 bg-surface"
       contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
     >
       {/* Header */}

@@ -58,6 +58,7 @@ import {
   validateRouterInput,
   type RouterEntry,
 } from "./routerList";
+import { useAccentColor } from "../../../theme/accent";
 
 export type ScannedNetwork = {
   readonly ssid: string;
@@ -151,6 +152,7 @@ export function WifiPanel({
   manage = true,
   showScanned = true,
 }: WifiPanelProps) {
+  const accent = useAccentColor();
   const [adding, setAdding] = useState(false);
   // U-93: editing an existing entry = setting a NEW password for it (the car
   // never echoes a stored password — W-14 — so the form never prefills).
@@ -289,7 +291,7 @@ export function WifiPanel({
       {pendingSsid ? (
         <View className="mb-2 rounded-lg border border-line bg-card p-2">
           <View className="flex-row items-center gap-1.5">
-            <Feather name="smartphone" size={12} color="#1e3a8a" />
+            <Feather name="smartphone" size={12} color={accent} />
             <Text className="flex-1 text-[11px] leading-4 text-ink">
               Join <Text className="font-bold">{pendingSsid}</Text> on this
               phone
@@ -344,7 +346,7 @@ export function WifiPanel({
                             : "wifi"
                     }
                     size={13}
-                    color={r.state === "active" ? "#059669" : "#1e3a8a"}
+                    color={r.state === "active" ? "#059669" : accent}
                   />
                   <Text
                     numberOfLines={1}
@@ -383,7 +385,7 @@ export function WifiPanel({
                       className="px-2 py-1.5"
                       testID={`wifi-edit-${r.ssid}`}
                     >
-                      <Feather name="edit-2" size={12} color="#1e3a8a" />
+                      <Feather name="edit-2" size={12} color={accent} />
                     </Pressable>
                     {/* Forgetting is per-row and deliberately quiet: it must not
                         compete with the one action that matters, switching. */}
@@ -417,7 +419,7 @@ export function WifiPanel({
           className={`flex-1 flex-row items-center justify-center gap-1.5 rounded-lg border border-line bg-card py-1.5 ${busy ? "opacity-50" : ""}`}
           testID="wifi-scan"
         >
-          <Feather name="refresh-cw" size={12} color="#1e3a8a" />
+          <Feather name="refresh-cw" size={12} color={accent} />
           <Text className="text-[11px] font-bold text-navy">
             {busy
               ? "Searching…"
@@ -450,7 +452,7 @@ export function WifiPanel({
               className="mt-1.5 flex-row items-center justify-center gap-1.5 py-1"
               testID="wifi-add-open"
             >
-              <Feather name="plus" size={12} color="#1e3a8a" />
+              <Feather name="plus" size={12} color={accent} />
               <Text className="text-[11px] font-bold text-navy">
                 Add network
               </Text>
@@ -492,7 +494,7 @@ export function WifiPanel({
                     <Feather
                       name={editingSsid ? "edit-2" : "wifi"}
                       size={16}
-                      color="#1e3a8a"
+                      color={accent}
                     />
                     <Text
                       numberOfLines={1}
@@ -531,7 +533,7 @@ export function WifiPanel({
                     onFocus={() => onInputFocus?.()}
                     placeholder="e.g. HomeNet"
                     placeholderTextColor="#94a3b8"
-                    selectionColor="#1e3a8a"
+                    selectionColor={accent}
                     autoCapitalize="none"
                     autoCorrect={false}
                     accessibilityLabel="Network name"
@@ -555,7 +557,7 @@ export function WifiPanel({
                     onFocus={() => onInputFocus?.()}
                     placeholder="Wi-Fi password"
                     placeholderTextColor="#94a3b8"
-                    selectionColor="#1e3a8a"
+                    selectionColor={accent}
                     autoCapitalize="none"
                     autoCorrect={false}
                     secureTextEntry
