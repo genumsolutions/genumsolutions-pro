@@ -748,7 +748,7 @@ export function ConnectionSection({
           The "Other ESP / IoT projects" entry card is deleted per the owner
           (2026-10-23/24); the in-place add form below is the way in. */}
       <View className="min-w-[240px] min-w-0 flex-1 gap-1.5">
-        {method === "wifi" || method === "bluetooth" ? (
+        {method === "wifi" ? (
           <>
             {/* U-124 ⑩ (owner 2026-10-24): "you can merge these two sections
                 about switch network and cars network if you can make things
@@ -1078,8 +1078,16 @@ export function ConnectionSection({
               </View>
             </Modal>
           </>
+        ) : method === "bluetooth" ? (
+          <> // Bluetooth surface
+            <Text className="text-[10px] font-black uppercase tracking-widest text-navy">
+              Bluetooth
+            </Text>
+            <Text className="mt-2 text-[11px] text-muted">
+              Car is connected via SPP — no network actions available.
+            </Text>
+          </>
         ) : null}
-      </View>
     </View>
   );
 }
