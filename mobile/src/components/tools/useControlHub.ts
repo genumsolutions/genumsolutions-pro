@@ -486,6 +486,8 @@ export function useControlHub(routeCategory?: string) {
   // top of applyTelemetry, over EITHER link) and the link-up instant,
   // evaluated on a bounded tick while a link is up.
   const lastCarFrameRef = useRef<number | null>(null);
+  /** 2026-12-13: the silent-link drop is raised once per link session. */
+  const silenceDropRef = useRef(false);
   const linkUpAtRef = useRef<number | null>(null);
   const [carSilent, setCarSilent] = useState(false);
   // U-108 Phase 4 (owner 2026-10-13): a car RESTART detected from the boot
@@ -2256,10 +2258,19 @@ export function useControlHub(routeCategory?: string) {
     if (!connected && !wifiConnected) {
       lastCarFrameRef.current = null;
       linkUpAtRef.current = null;
+      silenceDropRef.current = false;
       setCarSilent(false);
       return;
     }
     if (linkUpAtRef.current == null) linkUpAtRef.current = Date.now();
+    silenceDropRef.current = false;
+    // 2026-12-13 (owner report: "the reset car is not acknowledged by the
+    // app"). A brownout reset kills the car's TCP stack WITHOUT closing the
+    // socket, so no close event ever reaches the phone and the app stayed
+    // green over a dead link. The silence rule names it -- but a parked WS
+    // (the car's own BT/heap parking) is silent too, so ONE /status probe
+    // decides: answers = alive (only the socket is parked); no answer = the
+    // link is dead, drop it and raise the reconnect dialog.
     const evaluate = () => {
       const next = isCarSilent({
         linked: true,
@@ -2268,6 +2279,53 @@ export function useControlHub(routeCategory?: string) {
         sinceLinkUpMs: linkUpAtRef.current,
       });
       setCarSilent((cur) => (next === cur ? cur : next));
+      if (!next || silenceDropRef.current) return;
+      if (!wifiService.isConnected) return;
+      const rawUrl = wifiService.url ?? "";
+      const host = rawUrl.replace(/^wss?:\/\//i, "").split("/")[0]?.split(":")[0] ?? "";
+      if (!host) return;
+      silenceDropRef.current = true;
+      void (async () => {
+        let alive = false;
+        try {
+          const payload = await probeCarStatus(
+            CAR_STATUS_URL(host),
+            PROBE_TIMEOUT_MS,
+          );
+          alive = looksLikeOurCar(payload, { apNames: OWN_AP_NAMES });
+        } catch {
+          alive = false;
+        }
+        if (!mountedRef.current) return;
+        if (alive) {
+          // The car answers on HTTP: the WS is parked, not dead. Re-arm.
+          lastCarFrameRef.current = Date.now();
+          silenceDropRef.current = false;
+          return;
+        }
+        const hadFrameAt = lastCarFrameRef.current;
+        try {
+          await wifiService.disconnect();
+        } catch {
+          /* the drop is reported either way */
+        }
+        if (!mountedRef.current) return;
+        setWifiConnected(false);
+        setConnecting(false);
+        setLinkVerified(sppService.isConnected || bleService.isConnected);
+        if (!sppService.isConnected && !bleService.isConnected) {
+          setConnected(false);
+          setDeviceName("");
+        }
+        setReconnectDue(true);
+        setReconnectMethod("Wi-Fi");
+        void appendLog({
+          scope: "link/wifi",
+          level: "warn",
+          message: "Wi-Fi link lost (car stopped answering)",
+          detail: { url: rawUrl, lastFrameAtMs: hadFrameAt },
+        });
+      })();
     };
     evaluate();
     const id = setInterval(evaluate, 2000);

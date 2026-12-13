@@ -56,3 +56,27 @@ Read them in the admin **Logs → Fleet diagnostics** panel. How to interpret:
 
 Manual disconnects and connect timeouts are deliberately not logged: they carry
 no information about the car.
+
+## The reset nobody told the phone about (2026-12-13)
+
+Owner report: *"the reset car is not acknowledged by the app, but the car
+restarts."* Root cause on the phone side: a brownout reset tears the car's TCP
+stack down **without sending a close**, so no `onclose` ever fires. The app kept
+`wifiConnected` true over a dead socket, and every control press vanished.
+
+The 8 s silence rule (`carSilence.ts`, U-121) already noticed a car that stops
+sending STATE, but it only disabled the deck and showed a banner. It now also
+recovers the link:
+
+1. The silence tick sees no STATE frame for `CAR_SILENT_MS` (8 s).
+2. ONE `GET http://<current-car-host>:80/status` probe decides the truth.
+   A parked WebSocket (the car's own BT/heap parking) still answers HTTP, so it
+   is NOT a drop: the silence clock is re-armed and nothing is shown.
+3. Only when `/status` also fails does the app close the socket, clear the
+   verified link, and raise the existing Reconnect dialog (method: Wi-Fi). The
+   drop is written to `app_logs` as `Wi-Fi link lost (car stopped answering)`.
+
+One dialog per link session (`silenceDropRef`). Reconnect then runs the normal
+`handleWifiConnect` route, which already sweeps the phone's subnet when the
+remembered address is stale — so a car that moved to another router is found
+after the same tap.
