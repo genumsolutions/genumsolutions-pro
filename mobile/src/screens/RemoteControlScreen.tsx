@@ -2537,7 +2537,12 @@ export function RemoteControlScreen({ navigation }: Props) {
 
                   className="min-h-0 flex-1 overflow-hidden rounded-2xl border border-line bg-card"
 
-                  contentContainerStyle={{ padding: 10, gap: 6 }}
+                  contentContainerStyle={{
+                    padding: 10,
+                    gap: 6,
+                    flexGrow: 1,
+                    paddingBottom: 34,
+                  }}
 
                   keyboardShouldPersistTaps="handled"
 
@@ -2566,6 +2571,8 @@ export function RemoteControlScreen({ navigation }: Props) {
                       connScrollRef.current?.scrollToEnd({ animated: true })
 
                     }
+
+                    fillHeight
 
                     manage
 

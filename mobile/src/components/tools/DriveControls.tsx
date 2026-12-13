@@ -182,10 +182,11 @@ function DualDpad({
   const resolvePoint = useCallback(
     (x: number, y: number): { pad: PadId; zone: PadZone } | null => {
       if (!surf || surf.w <= 0) return null;
+      const padW = 68 * 3 + 5 * 2;
       const pad: PadId = x < surf.w / 2 ? "L" : "R";
-      const lx = pad === "L" ? x : x - surf.w / 2;
+      const cx = pad === "L" ? Math.min(padW / 2, surf.w / 2) : surf.w - Math.min(padW / 2, surf.w / 2);
       const pw = surf.w / 2;
-      const dx = lx - pw / 2;
+      const dx = x - cx;
       const dy = y - surf.h / 2;
       const threshold = Math.min(pw, surf.h) * 0.2;
       const zone: PadZone =
@@ -423,7 +424,9 @@ function DualDpad({
   const gap = 5;
 
   const padView = (pad: PadId) => (
-    <View className="flex-1 items-center justify-center">
+    <View
+      className={`flex-1 ${pad === "L" ? "items-start pl-1" : "items-end pr-1"} justify-center`}
+    >
       <View style={{ width: cellSize * 3 + gap * 2 }}>
         {/* Row 0: empty · F · empty */}
         <View style={{ flexDirection: "row", gap, marginBottom: gap }}>
@@ -489,7 +492,7 @@ function DualDpad({
           );
         }}
         {...panResponder.panHandlers}
-        className="relative min-h-0 flex-1 flex-row items-center justify-center gap-2"
+        className="relative min-h-0 flex-1 flex-row items-center"
       >
         {padView("L")}
         {telemetrySlot && (
@@ -555,9 +558,18 @@ function DualJoystick({
   onNavInputRef.current = onNavInput;
 
   const radius = geo ? Math.min(geo.w * 0.18, geo.h * 0.3, 85) : 0;
+  // Compact (Remote) mode: stick centres hug the screen ends for thumb
+  // reach, one guide radius in from the edge. Full mode keeps quarter points.
   const centerOf = (stick: "L" | "R") =>
     geo
-      ? { cx: geo.w * (stick === "L" ? 0.25 : 0.75), cy: geo.h * 0.5 }
+      ? {
+          cx: fill
+            ? stick === "L"
+              ? radius + 10
+              : geo.w - radius - 10
+            : geo.w * (stick === "L" ? 0.25 : 0.75),
+          cy: geo.h * 0.5,
+        }
       : { cx: 0, cy: 0 };
 
   const resolveStick = (x: number, y: number): "L" | "R" => {

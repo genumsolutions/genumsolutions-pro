@@ -212,6 +212,12 @@ export type ConnectionSectionProps = {
    * Default false keeps any reduced-mode caller honest.
    */
   manage?: boolean;
+  /** 2026-12-14 layout: the host panel is a bounded-height scroller
+      (Remote Connectivity tab). When true the two panes fill the panel
+      height and the router list grows into the space instead of leaving
+      a dead band below short content. The host reserves a small bottom
+      strip for the short notification, so content still ends clear of it. */
+  fillHeight?: boolean;
 };
 
 export function ConnectionSection({
@@ -221,6 +227,7 @@ export function ConnectionSection({
   onInputFocus,
   feedbackTap,
   manage = false,
+  fillHeight = false,
 }: ConnectionSectionProps) {
   const accent = useAccentColor();
   const {
@@ -619,7 +626,12 @@ export function ConnectionSection({
     // padding:10, so this mt-2 stacked on top of it — 18 px above the method
     // row where every other gap on the panel is 6-8 px. The panes' gap does the
     // spacing; the host owns the outer edge.
-    <View className="flex-wrap flex-row items-start gap-2">
+    <View
+      className={
+        "flex-wrap flex-row gap-2 " +
+        (fillHeight ? "min-h-0 flex-1 items-stretch" : "items-start")
+      }
+    >
       {/* U-108 (owner 2026-10-13): the status + disconnect strip that used to
           sit here is gone — the link status is in the Remote chrome (right of
           Back) and the Bluetooth / Wi-Fi disconnect buttons are on the row
@@ -627,7 +639,10 @@ export function ConnectionSection({
           This panel is method / setup / inventory only. */}
 
       {/* ── LEFT pane: method select + setup + the this-car inventory ── */}
-      <View className="min-w-[210px] w-[42%] max-w-[300px] flex-1 gap-2">
+      <View
+        className="min-w-[210px] w-[42%] max-w-[300px] flex-1 gap-2"
+        style={fillHeight ? { alignSelf: "stretch" } : undefined}
+      >
         {/* 2026-12-13 (owner: the car runs ONE radio at a time now). While a
             link is live there is nothing to choose: the tab shows the live
             link, and the network manager below it. Both methods come back
@@ -747,7 +762,10 @@ export function ConnectionSection({
           rows appear only after an explicit Search (WifiPanel `showScanned`).
           The "Other ESP / IoT projects" entry card is deleted per the owner
           (2026-10-23/24); the in-place add form below is the way in. */}
-      <View className="min-w-[240px] min-w-0 flex-1 gap-1.5">
+      <View
+        className="min-w-[240px] min-w-0 flex-1 gap-1.5"
+        style={fillHeight ? { alignSelf: "stretch" } : undefined}
+      >
         {method === "wifi" || method === "bluetooth" ? (
           <>
             {/* U-124 ⑩ (owner 2026-10-24): "you can merge these two sections
@@ -949,6 +967,7 @@ export function ConnectionSection({
                 reachable={anyLink}
                 pendingSsid={pendingJoinSsid}
                 manage={manage}
+                fillHeight={fillHeight}
                 showScanned={scanShown}
                 sendCmd={sendCommand}
                 onSwitch={(s) => void switchRouter(s)}

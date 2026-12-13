@@ -124,6 +124,10 @@ export type WifiPanelProps = {
       flips this true on a confirmed scan and clears it when the section
       resets). The default is true so a reduced caller keeps the old behaviour. */
   showScanned?: boolean;
+  /** Remote Connectivity panel only: grow the router window from its
+      base height into the panel height (minHeight, not maxHeight) so a
+      short pane shows no dead band. Other hosts keep the fixed window. */
+  fillHeight?: boolean;
 };
 
 type Row = {
@@ -151,6 +155,7 @@ export function WifiPanel({
   pendingSsid,
   manage = true,
   showScanned = true,
+  fillHeight = false,
 }: WifiPanelProps) {
   const accent = useAccentColor();
   const [adding, setAdding] = useState(false);
@@ -283,7 +288,7 @@ export function WifiPanel({
   };
 
   return (
-    <View testID="wifi-panel">
+    <View testID="wifi-panel" style={fillHeight ? { flex: 1 } : undefined}>
       {/* After a switch the phone is on the wrong network, so say so once.
           Android will not join a Wi-Fi network silently, so this is an action
           the user has to take — but owner 2026-10-10: no guidance subtitles,
@@ -305,7 +310,11 @@ export function WifiPanel({
       ) : (
         <ScrollView
           className="overflow-hidden rounded-lg border border-line bg-card"
-          style={{ maxHeight: ROUTER_LIST_MAX_HEIGHT }}
+          style={
+            fillHeight
+              ? { minHeight: ROUTER_LIST_MAX_HEIGHT, flex: 1 }
+              : { maxHeight: ROUTER_LIST_MAX_HEIGHT }
+          }
           nestedScrollEnabled
           showsVerticalScrollIndicator
           keyboardShouldPersistTaps="handled"
