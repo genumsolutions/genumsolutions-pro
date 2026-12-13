@@ -128,6 +128,10 @@ export type WifiPanelProps = {
       base height into the panel height (minHeight, not maxHeight) so a
       short pane shows no dead band. Other hosts keep the fixed window. */
   fillHeight?: boolean;
+  /** Remote Connectivity redesign (2026-12-14): rows render as plain
+      views inside the page scroll — no inner scroller fighting the
+      page gesture. ConnectionSection always passes this. */
+  inlineList?: boolean;
 };
 
 type Row = {
@@ -156,6 +160,7 @@ export function WifiPanel({
   manage = true,
   showScanned = true,
   fillHeight = false,
+  inlineList = false,
 }: WifiPanelProps) {
   const accent = useAccentColor();
   const [adding, setAdding] = useState(false);
@@ -308,16 +313,13 @@ export function WifiPanel({
       {rows.length === 0 ? (
         <Text className="py-0.5 text-[11px] text-muted">No networks yet.</Text>
       ) : (
-        <ScrollView
+        <View
           className="overflow-hidden rounded-lg border border-line bg-card"
           style={
-            fillHeight
-              ? { minHeight: ROUTER_LIST_MAX_HEIGHT, flex: 1 }
-              : { maxHeight: ROUTER_LIST_MAX_HEIGHT }
+            fillHeight && !inlineList
+              ? { minHeight: ROUTER_LIST_MAX_HEIGHT }
+              : undefined
           }
-          nestedScrollEnabled
-          showsVerticalScrollIndicator
-          keyboardShouldPersistTaps="handled"
         >
           {rows.map((r, i) => (
             <View
@@ -413,7 +415,7 @@ export function WifiPanel({
               </View>
             </View>
           ))}
-        </ScrollView>
+        </View>
       )}
 
       {/* Scanning is how a new network is found — the phone's own "refresh".

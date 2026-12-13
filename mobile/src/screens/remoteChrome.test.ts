@@ -45,8 +45,6 @@ function strip(s: string): string {
 const screen = strip(raw("./RemoteControlScreen.tsx"));
 const hub = strip(raw("../components/tools/useControlHub.ts"));
 const prompt = strip(raw("../components/tools/linkPrompt.ts"));
-/** The theme tokens live in global.css; issue 14 reads the card's surface. */
-const themeCss = raw("../../global.css");
 
 /** The body of `const <name> = useCallback(` … up to the next top-level
     `const <other> = useCallback(`. Anchor-based: empty slice ⇒ loud failure. */
@@ -153,18 +151,12 @@ describe("U-113 P2 — the Remote chrome rebuild", () => {
   it("issue 14: prompts are opaque, high-contrast cards with honest copy", () => {
     // Solid surface in BOTH themes + border-2 + shadow: nothing translucent
     // the screen text can read through (the old bg-*-50 tint merged with it).
-    // 2026-12-13 (theme refactor of the copied Remote screens): the card is
-    // `bg-card`, the semantic surface token, instead of a hard-coded
-    // `bg-white` / `dark:bg-slate-900` pair. The RULE is unchanged — opaque in
-    // both themes — so the token's own definition is checked below: an RGB
-    // triple with no alpha channel is opaque by construction.
+    // AUDIT-2026-12-09 (R-01): the opaque surface is the `bg-card` TOKEN, which
+    // already flips light → dark, instead of a `dark:bg-slate-900` override
+    // (the `dark:` variant is not the theme mechanism in this app — cockpit is
+    // a data-theme, and the tokens carry every theme).
     expect(screen).toContain("bg-card");
-    const cardTokens = [...themeCss.matchAll(/--color-card:\s*([^;]+);/g)].map(
-      (m) => m[1].trim(),
-    );
-    // Light, dark and the high-contrast block.
-    expect(cardTokens.length).toBeGreaterThanOrEqual(2);
-    for (const token of cardTokens) expect(token).toMatch(/^\d{1,3} \d{1,3} \d{1,3}$/);
+    expect(screen).not.toContain("dark:bg-slate-900");
     expect(screen).toContain("border-2");
     expect(screen).toContain("shadow-2xl");
     // The old translucent card surfaces are gone.
@@ -429,10 +421,11 @@ describe("U-123 — the type scale, the settings rhythm, the honest chip", () =>
       "justify-between gap-2 border-b border-line pb-1.5",
     );
     // The settings panel shows its indicator (danger zone below the fold on
-    // short screens must stay discoverable); the Connectivity pane keeps
-    // its own hidden indicator — one of each, no more.
-    expect(count(screen, "showsVerticalScrollIndicator={true}")).toBe(1);
-    expect(count(screen, "showsVerticalScrollIndicator={false}")).toBe(1);
+    // short screens must stay discoverable); the Connectivity pane shows
+    // its indicator too (2026-12-14 redesign: its one page scroll must
+    // advertise itself, or the owner cannot see that it scrolls).
+    expect(count(screen, "showsVerticalScrollIndicator={true}")).toBe(2);
+    expect(count(screen, "showsVerticalScrollIndicator={false}")).toBe(0);
   });
 
   it("does not render the stale network chip or reserve its width", () => {

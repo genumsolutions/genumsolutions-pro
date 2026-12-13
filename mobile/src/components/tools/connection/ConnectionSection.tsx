@@ -626,12 +626,7 @@ export function ConnectionSection({
     // padding:10, so this mt-2 stacked on top of it — 18 px above the method
     // row where every other gap on the panel is 6-8 px. The panes' gap does the
     // spacing; the host owns the outer edge.
-    <View
-      className={
-        "flex-wrap flex-row gap-2 " +
-        (fillHeight ? "min-h-0 flex-1 items-stretch" : "items-start")
-      }
-    >
+    <View className="w-full max-w-[640px] gap-2 self-center">
       {/* U-108 (owner 2026-10-13): the status + disconnect strip that used to
           sit here is gone — the link status is in the Remote chrome (right of
           Back) and the Bluetooth / Wi-Fi disconnect buttons are on the row
@@ -639,10 +634,7 @@ export function ConnectionSection({
           This panel is method / setup / inventory only. */}
 
       {/* ── LEFT pane: method select + setup + the this-car inventory ── */}
-      <View
-        className="min-w-[210px] w-[42%] max-w-[300px] flex-1 gap-2"
-        style={fillHeight ? { alignSelf: "stretch" } : undefined}
-      >
+      <View className="w-full gap-2">
         {/* 2026-12-13 (owner: the car runs ONE radio at a time now). While a
             link is live there is nothing to choose: the tab shows the live
             link, and the network manager below it. Both methods come back
@@ -682,7 +674,7 @@ export function ConnectionSection({
                 accessibilityLabel={m.label}
                 accessibilityState={{ selected }}
                 testID={`conn-method-${m.id}`}
-                className={`min-w-0 flex-1 items-center gap-1 rounded-lg border px-1.5 py-1.5 ${
+                className={`min-w-0 flex-1 items-center gap-1 rounded-lg border px-2 py-3 ${
                   selected
                     ? "border-select-ink bg-select-bg"
                     : "border-line bg-card"
@@ -695,7 +687,7 @@ export function ConnectionSection({
                 />
                 <Text
                   numberOfLines={1}
-                  className={`text-[10px] font-black ${
+                  className={`text-[12px] font-black ${
                     selected ? "text-select-ink" : "text-ink"
                   }`}
                 >
@@ -762,10 +754,7 @@ export function ConnectionSection({
           rows appear only after an explicit Search (WifiPanel `showScanned`).
           The "Other ESP / IoT projects" entry card is deleted per the owner
           (2026-10-23/24); the in-place add form below is the way in. */}
-      <View
-        className="min-w-[240px] min-w-0 flex-1 gap-1.5"
-        style={fillHeight ? { alignSelf: "stretch" } : undefined}
-      >
+      <View className="w-full gap-1.5">
         {method === "wifi" || method === "bluetooth" ? (
           <>
             {/* U-124 ⑩ (owner 2026-10-24): "you can merge these two sections
@@ -906,16 +895,13 @@ export function ConnectionSection({
                     </Text>
                   </View>
                   <Text className="mt-0.5 text-[9px] leading-3 text-muted">
-                    The broadcast IP the control page is dialled at — read from
-                    the car whenever it reports one.
+                    Read from the car.
                   </Text>
                 </>
               ) : null}
 
               <Text className="mt-1.5 text-[10px] leading-3 text-muted">
-                Where is the car? Its IP or name (e.g. 192.168.1.42 or{" "}
-                {CAR_MDNS_HOST}). Discovery looks here first; empty = let the
-                app find it automatically.
+                Car address (IP or {CAR_MDNS_HOST}) — Discovery looks here first. Empty = automatic.
               </Text>
               <View className="mt-1 flex-row items-center gap-1.5">
                 <TextInput
@@ -968,6 +954,7 @@ export function ConnectionSection({
                 pendingSsid={pendingJoinSsid}
                 manage={manage}
                 fillHeight={fillHeight}
+                inlineList
                 showScanned={scanShown}
                 sendCmd={sendCommand}
                 onSwitch={(s) => void switchRouter(s)}
@@ -1182,13 +1169,7 @@ function BtInventory({
           No paired cars here yet — scan to find the car.
         </Text>
       ) : (
-        <ScrollView
-          className="overflow-hidden rounded-lg border border-line bg-card"
-          style={{ maxHeight: DEVICE_LIST_MAX_HEIGHT }}
-          nestedScrollEnabled
-          showsVerticalScrollIndicator
-          keyboardShouldPersistTaps="handled"
-        >
+        <View className="overflow-hidden rounded-lg border border-line bg-card">
           {devices.map((d, i) => (
             <Pressable
               key={d.id}
@@ -1212,7 +1193,7 @@ function BtInventory({
               <Text className="shrink-0 text-[10px] text-muted">Paired</Text>
             </Pressable>
           ))}
-        </ScrollView>
+        </View>
       )}
     </View>
   );

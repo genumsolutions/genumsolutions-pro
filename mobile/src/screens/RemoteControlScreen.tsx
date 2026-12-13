@@ -2540,13 +2540,12 @@ export function RemoteControlScreen({ navigation }: Props) {
                   contentContainerStyle={{
                     padding: 10,
                     gap: 6,
-                    flexGrow: 1,
                     paddingBottom: 34,
                   }}
 
                   keyboardShouldPersistTaps="handled"
 
-                  showsVerticalScrollIndicator={false}
+                  showsVerticalScrollIndicator={true}
 
                   nestedScrollEnabled
 
