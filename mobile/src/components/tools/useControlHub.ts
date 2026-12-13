@@ -97,7 +97,11 @@ import {
   type SwitchPlan,
 } from "./connection/commands";
 import { deriveRouters } from "./connection/routerMemory";
-import { carApWsUrlForPhoneIp, isCarApGateway } from "./connection/dial";
+import {
+  carApWsUrlForPhoneIp,
+  isCarApGateway,
+  phoneIpOnCarApSubnet,
+} from "./connection/dial";
 import {
   createFactoryResetAck,
   type FactoryResetAck,
@@ -2670,9 +2674,25 @@ export function useControlHub(routeCategory?: string) {
       // this handler in the SAME tick -- the `wifiUrl` state has not re-rendered
       // yet, so a first connect would dial the bundled default instead of the
       // restored address. An explicit override is dialled directly.
-      const effectiveUrl = overrideUrl?.trim() || wifiUrl;
+      let effectiveUrl = overrideUrl?.trim() || wifiUrl;
+      // 2026-12-13 (owner: "nothing happens and the connect button is disabled
+      // too" after the car rejoined the home router): the stored address was
+      // still the car's own AP constant, which the phone cannot reach from the
+      // router, so the dial sat out its whole timeout before any search ran.
+      // When the phone is NOT on a car hotspot and the address is that
+      // constant, FIND the car first and dial what answers.
+      const blindApDefault =
+        effectiveUrl.replace(/\/+$/, "") === DEFAULT_WS_URL;
+      if (!effectiveUrl || (blindApDefault && !phoneIpOnCarApSubnet(phoneIp))) {
+        // 2026-12-13 (owner: "nothing happens" on the home router): an empty
+        // address is not a dead end -- LOOK for the car first (the remembered
+        // lease the car last reported, then a bounded sweep of this phone's
+        // own network). Only an empty-handed search is an error.
+        const looked = await findCarForUser();
+        if (looked.ok && looked.host) effectiveUrl = CAR_WS_URL(looked.host);
+      }
       if (!effectiveUrl) {
-        const reason = `Enter the car WiFi address (e.g. ${DEFAULT_WS_URL})`;
+        const reason = `The car is not answering on this network. Check the car is powered and that this phone is on the same network as the car.`;
         setError(reason);
         showConnectionMessage(reason, "error");
         return { ok: false, reason };
@@ -2854,7 +2874,7 @@ export function useControlHub(routeCategory?: string) {
         if (mountedRef.current) setConnecting(false);
       }
     },
-    [wifiUrl, phoneIp, showConnectionMessage, wirelessMethod],
+    [wifiUrl, phoneIp, showConnectionMessage, wirelessMethod, findCarForUser],
   ) as (overrideUrl?: string) => Promise<ConnectOutcome>;
 
   // U-80b: AUTO-discover when the PHONE lands on a new network.

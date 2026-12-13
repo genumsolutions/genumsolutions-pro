@@ -467,18 +467,24 @@ export function ConnectionSection({
         reportedSsid,
         ownApName: carApName,
       });
-      if (!dial) {
-        setMessage({
-          tone: "error",
-          text: "The car has not reported an address yet.",
-        });
-        return;
-      }
+      // 2026-12-13 (owner: "nothing happens and the connect button is
+      // disabled too"): no reported address is NOT a dead end. The car had
+      // just rejoined the home router and had not reported a lease yet, so
+      // this refused before it ever tried. The hub can FIND the car (remembered
+      // lease, then a bounded sweep of this phone's own network), so Connect
+      // now goes ahead and lets the search decide.
       tap();
       setBusy(true);
-      setMessage(null);
+      setMessage(
+        dial
+          ? null
+          : {
+              tone: "info",
+              text: "The car has not reported an address yet - searching this network.",
+            },
+      );
       try {
-        const outcome = await handleWifiConnect(dial.url);
+        const outcome = await handleWifiConnect(dial?.url);
         if (!outcome.ok && !outcome.reason) {
           setMessage({ tone: "error", text: "Connection failed." });
         }

@@ -80,3 +80,21 @@ One dialog per link session (`silenceDropRef`). Reconnect then runs the normal
 `handleWifiConnect` route, which already sweeps the phone's subnet when the
 remembered address is stale — so a car that moved to another router is found
 after the same tap.
+
+## Connect did nothing on the home router (2026-12-13)
+
+Owner report: *"nothing happens and the connect button is disabled too"* while
+the phone and car were both on the home router. Two causes:
+
+1. `connectWifi` refused to act at all when `resolveDial()` returned null
+   ("The car has not reported an address yet"), so no search ever ran. Connect
+   now always runs, and the address step is the hub's job.
+2. The stored address was still the car-hotspot constant
+   (`ws://192.168.245.1:81`). From the home router that address can never
+   answer, so the dial burned its whole timeout before any search began.
+   `handleWifiConnect` now sees that combination (AP constant + a phone that is
+   not on a car-hotspot subnet) and runs `findCarForUser()` FIRST: the
+   remembered lease, then a bounded sweep of the phone's own `/24`.
+
+The busy state is what greys the button, so a shorter path to the answer also
+removes the "button is disabled" look.
