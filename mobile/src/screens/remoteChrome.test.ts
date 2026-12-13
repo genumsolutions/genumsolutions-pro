@@ -45,6 +45,8 @@ function strip(s: string): string {
 const screen = strip(raw("./RemoteControlScreen.tsx"));
 const hub = strip(raw("../components/tools/useControlHub.ts"));
 const prompt = strip(raw("../components/tools/linkPrompt.ts"));
+/** The theme tokens live in global.css; issue 14 reads the card's surface. */
+const themeCss = raw("../../global.css");
 
 /** The body of `const <name> = useCallback(` … up to the next top-level
     `const <other> = useCallback(`. Anchor-based: empty slice ⇒ loud failure. */
@@ -151,10 +153,18 @@ describe("U-113 P2 — the Remote chrome rebuild", () => {
   it("issue 14: prompts are opaque, high-contrast cards with honest copy", () => {
     // Solid surface in BOTH themes + border-2 + shadow: nothing translucent
     // the screen text can read through (the old bg-*-50 tint merged with it).
-    // Both tones carry the same solid pair — checking the tokens, not their
-    // order inside the template literal.
-    expect(screen).toContain("bg-white");
-    expect(screen).toContain("dark:bg-slate-900");
+    // 2026-12-13 (theme refactor of the copied Remote screens): the card is
+    // `bg-card`, the semantic surface token, instead of a hard-coded
+    // `bg-white` / `dark:bg-slate-900` pair. The RULE is unchanged — opaque in
+    // both themes — so the token's own definition is checked below: an RGB
+    // triple with no alpha channel is opaque by construction.
+    expect(screen).toContain("bg-card");
+    const cardTokens = [...themeCss.matchAll(/--color-card:\s*([^;]+);/g)].map(
+      (m) => m[1].trim(),
+    );
+    // Light, dark and the high-contrast block.
+    expect(cardTokens.length).toBeGreaterThanOrEqual(2);
+    for (const token of cardTokens) expect(token).toMatch(/^\d{1,3} \d{1,3} \d{1,3}$/);
     expect(screen).toContain("border-2");
     expect(screen).toContain("shadow-2xl");
     // The old translucent card surfaces are gone.
