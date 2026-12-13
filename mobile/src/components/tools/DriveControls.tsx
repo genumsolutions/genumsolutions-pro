@@ -42,7 +42,7 @@ const DEFAULT_LIMITS: SafetyLimits = {
   maxSpeed: 255,
   maxSignedDrive: 255,
   servoCenter: 90,
-  maxSteerDeviation: 90,
+  maxSteerDeviation: 60,   // 2026-12-13: the car's STEER ceiling (was 90)
   maxTrim: 90,
 };
 
@@ -50,7 +50,8 @@ function clampSpeed(v: number, l: SafetyLimits) {
   // Owner round 2026-09-29: the speed strip is LINEAR over the window the
   // car actually accepts — SPEED_MIN (100) from the shared car protocol
   // (same constant the ESP remote's config.h uses), not a magic number.
-  // What the strip shows is exactly what commitSpeed sends as SPD<n>;
+  // What the strip shows is exactly what commitSpeed sends as #<n> (a
+  // speed-SET line; SPD is reserved for the 2WD1M drive gesture);
   // nothing re-scales it between here and the car.
   return quantizeSpeedToStep(
     Math.max(SPEED_MIN, Math.min(Math.min(l.maxSpeed, SPEED_MAX), v)),

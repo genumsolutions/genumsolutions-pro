@@ -117,6 +117,7 @@ import {
   SPEED_STEP,
   STEER_LIMIT_MIN,
   STEER_LIMIT_MAX,
+  STEER_LIMIT_DEFAULT,
   buildSteer,
   buildTimeLine,
   FACTORY_RESET_LINE,
@@ -506,7 +507,10 @@ export function useControlHub(routeCategory?: string) {
   const [servo, setServo] = useState(90);
   // R-20: steerLimit = the steering travel LIMIT (max |servo − 90|, 10..90).
   // Car truth rides STATE ;STEER=; edits send STEER<n> and the car echoes.
-  const [steerLimit, setSteerLimit] = useState(90);
+  // 2026-12-13: the car's ceiling is 60 and an unset car starts at 30
+  // (Config.h STEER_LIMIT_MAX / STEER_LIMIT_DEFAULT). The old 90 was clamped
+  // away on the car, so the slider showed a value the car never used.
+  const [steerLimit, setSteerLimit] = useState(STEER_LIMIT_DEFAULT);
   const [trim, setTrim] = useState(0);
   // R-19 (FIN-45): car-truth trip mirrors (STATE TRIP=/MSTEER=; telemetry-only,
   // never persisted -- the car owns them).
@@ -1108,7 +1112,7 @@ export function useControlHub(routeCategory?: string) {
         modeId: null,
         speed: 170,
         servo: 90,
-        steerLimit: 90,
+        steerLimit: STEER_LIMIT_DEFAULT,
         trim: 0,
         useJoystick: false,
         fullscreen: false,
@@ -3832,7 +3836,12 @@ export function useControlHub(routeCategory?: string) {
       // Direct send, NOT sendThrottled: a one-shot commit must never be
       // silently dropped by the 30 ms drive throttle if it lands right
       // after a drive frame (2026-12-12 device test: display != sent).
-      sendCommand(`SPD${Math.round(s)}`);
+      //
+      // 2WD1M: SPD is a DRIVE line (the signed D-pad/joystick uses it). A speed
+      // commit must not move the car, so use the speed-SET token `#<n>` that
+      // both firmwares treat as "store this speed, do not drive" (the same
+      // branch 4WD4M uses for SPD). This keeps SPD free for the drive gesture.
+      sendCommand(`#${Math.round(s)}`);
       lastDriveCmdAtRef.current["spd"] = Date.now();
       setDriveStatusOnce(`Speed:${Math.round(s)}`);
       persistPrefsRef.current?.({ speed: s });

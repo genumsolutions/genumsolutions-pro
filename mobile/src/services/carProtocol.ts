@@ -207,9 +207,15 @@ export const SPEED_STEP = 5;
  * R-20 steering travel limit range (STEER token / STATE ;STEER=): the max
  * |servo − 90| the 2WD1M drive model may command. Car-persisted; remote +
  * app mirror the car's value. Floor 10 keeps at least a sliver of steering.
+ *
+ * 2026-12-13 (owner: "the max steering should be 60 degree only and the default
+ * stearing should be 30 degree"): the car's ceiling is STEER_LIMIT_MAX 60 and a
+ * car with nothing saved starts at STEER_LIMIT_DEFAULT 30. The app used to allow
+ * 90, which the car clamps away - the user moved a slider that did nothing.
  */
 export const STEER_LIMIT_MIN = 10;
-export const STEER_LIMIT_MAX = 90;
+export const STEER_LIMIT_MAX = 60;
+export const STEER_LIMIT_DEFAULT = 30;
 
 /**
  * Exact port of the ESP remote's quantizeSpeedToStep() (ui_misc.cpp):
