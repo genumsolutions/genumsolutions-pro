@@ -787,7 +787,8 @@ export function ConnectionSection({
                 about switch network and cars network if you can make things
                 simpler." ONE heading now names ONE section — where the car is
                 (the card) and the networks it can be switched to (the list)
-                live under it, in that order: facts first, actions under them.
+                live under it, in that order: the network list first (so Add,
+                Edit and Delete stay visible), the info card under it.
                 The old separate "Switch networks" heading is what made them
                 read as two sections. */}
             <Text className="text-[10px] font-black uppercase tracking-widest text-navy">
@@ -802,8 +803,70 @@ export function ConnectionSection({
                 the car and autofilled most of the time (the car's own AP
                 address when it is on the hotspot, its reported STA IP when it
                 is on a router, the fleet default only as a last resort). */}
+            <View testID="switch-networks">
+              <WifiPanel
+                routers={routers}
+                scanned={carScan ?? []}
+                busy={busy}
+                reachable={anyLink}
+                pendingSsid={pendingJoinSsid}
+                manage={manage}
+                fillHeight={fillHeight}
+                inlineList
+                showScanned={scanShown}
+                sendCmd={sendCommand}
+                onSwitch={(s) => void switchRouter(s)}
+                onForget={(s) => void deleteRouter(s)}
+                onEdit={(s, p) => void editRouter(s, p)}
+                onAdd={(ssid, pass) =>
+                  void (async () => {
+                    if (!anyLink) {
+                      // No link: park the network in the app list now. The car
+                      // confirms it on the next link. No fake success wait.
+                      routerAdd(ssid, pass);
+                      setMessage({
+                        tone: "ok",
+                        text: "Saved here. It will go to the car when you connect.",
+                      });
+                      return;
+                    }
+                    const plan = planSwitch({
+                      target: ssid,
+                      pass,
+                      entries: routers,
+                      ownApName: carApName,
+                    });
+                    if (!plan) {
+                      setMessage({
+                        tone: "error",
+                        text: "That network cannot be used.",
+                      });
+                      return;
+                    }
+                    const ok = await runOutcome(() => runSwitchPlan(plan));
+                    if (ok) {
+                      setPendingJoinSsid(ssid);
+                      setMessage({
+                        tone: "ok",
+                        text: `The car is switching to “${ssid}”.`,
+                      });
+                    }
+                  })()
+                }
+                onScan={() => void scanNearby()}
+                onInputFocus={onInputFocus}
+              />
+
+              {anyLink ? null : (
+                <Text className="mt-1 text-[10px] leading-tight text-muted">
+                  Connect to the car to switch, search or forget. You can add a
+                  network now; it goes to the car when you connect.
+                </Text>
+              )}
+            </View>
+
             <View
-              className="rounded-lg border border-line bg-card p-2"
+              className="mt-1.5 rounded-lg border border-line bg-card p-2"
               testID="car-network-card"
             >
               {/* U-121 B2 (owner 2026-10-24): *"add the feature of the entering
@@ -876,8 +939,8 @@ export function ConnectionSection({
               </View>
               <Text className="mt-0.5 text-[9px] leading-3 text-muted">
                 {reportedSsid
-                  ? `Auto-filled from the car ("${reportedSsid}") — type only when it cannot say.`
-                  : "The car has not reported it yet — type the network it is on."}
+                  ? `From the car ("${reportedSsid}").`
+                  : "Not reported yet — type the network it is on."}
               </Text>
 
               {/* U-124 ⑨: the MATCH, and the prompt it earns. Same one-line
@@ -926,8 +989,8 @@ export function ConnectionSection({
                 </>
               ) : null}
 
-              <Text className="mt-1.5 text-[10px] leading-3 text-muted">
-                Car address (IP or {CAR_MDNS_HOST}) — Discovery looks here first. Empty = automatic.
+              <Text className="mt-1.5 text-[9px] leading-3 text-muted">
+                Car address (IP or {CAR_MDNS_HOST}) — Empty = automatic.
               </Text>
               <View className="mt-1 flex-row items-center gap-1.5">
                 <TextInput
@@ -962,74 +1025,6 @@ export function ConnectionSection({
                 />
               </View>
             </View>
-            {/* U-124 ⑩: the switch list is the section's ACTION half — and
-                with no link there is nothing it can act on. "If the car is not
-                connected already, make the switch the network section dull and
-                unusable": it is dimmed, and WifiPanel itself refuses every
-                row/form/scan touch while `reachable` is false (so a half-open
-                add form can never swallow a tap either). */}
-            <View className="mt-1.5" testID="switch-networks">
-              <WifiPanel
-                routers={routers}
-                scanned={carScan ?? []}
-                busy={busy}
-                reachable={anyLink}
-                pendingSsid={pendingJoinSsid}
-                manage={manage}
-                fillHeight={fillHeight}
-                inlineList
-                showScanned={scanShown}
-                sendCmd={sendCommand}
-                onSwitch={(s) => void switchRouter(s)}
-                onForget={(s) => void deleteRouter(s)}
-                onEdit={(s, p) => void editRouter(s, p)}
-                onAdd={(ssid, pass) =>
-                  void (async () => {
-                    if (!anyLink) {
-                      // No link: park the network in the app list now. The car
-                      // confirms it on the next link. No fake success wait.
-                      routerAdd(ssid, pass);
-                      setMessage({
-                        tone: "ok",
-                        text: "Saved here. It will go to the car when you connect.",
-                      });
-                      return;
-                    }
-                    const plan = planSwitch({
-                      target: ssid,
-                      pass,
-                      entries: routers,
-                      ownApName: carApName,
-                    });
-                    if (!plan) {
-                      setMessage({
-                        tone: "error",
-                        text: "That network cannot be used.",
-                      });
-                      return;
-                    }
-                    const ok = await runOutcome(() => runSwitchPlan(plan));
-                    if (ok) {
-                      setPendingJoinSsid(ssid);
-                      setMessage({
-                        tone: "ok",
-                        text: `The car is switching to “${ssid}”.`,
-                      });
-                    }
-                  })()
-                }
-                onScan={() => void scanNearby()}
-                onInputFocus={onInputFocus}
-              />
-
-              {anyLink ? null : (
-                <Text className="mt-1 text-[10px] leading-tight text-muted">
-                  Connect to the car to switch, search or forget. You can add a
-                  network now; it goes to the car when you connect.
-                </Text>
-              )}
-            </View>
-
             {/* U-124 ⑨ — the dropdown itself: one list, one tap, the field
                 fills. The card keeps its own typing path (a network the car
                 has never heard of can still be named), so the selector is an

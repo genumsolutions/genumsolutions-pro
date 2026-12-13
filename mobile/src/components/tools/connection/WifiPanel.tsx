@@ -393,10 +393,11 @@ export function WifiPanel({
                       disabled={busy || !reachable}
                       accessibilityRole="button"
                       accessibilityLabel={`Edit ${r.ssid}`}
-                      className="px-2 py-1.5"
+                      className="flex-row items-center gap-1 rounded-md border border-line bg-surface px-2 py-1.5"
                       testID={`wifi-edit-${r.ssid}`}
                     >
                       <Feather name="edit-2" size={12} color={accent} />
+                      <Text className="text-[11px] font-bold text-navy">Edit</Text>
                     </Pressable>
                     {/* Forgetting is per-row and deliberately quiet: it must not
                         compete with the one action that matters, switching. */}
@@ -405,10 +406,11 @@ export function WifiPanel({
                       disabled={busy || !reachable}
                       accessibilityRole="button"
                       accessibilityLabel={`Forget ${r.ssid}`}
-                      className="px-2 py-1.5"
+                      className="mr-1 flex-row items-center gap-1 rounded-md border border-danger bg-danger-soft px-2 py-1.5"
                       testID={`wifi-forget-${r.ssid}`}
                     >
                       <Feather name="trash-2" size={12} color="#64748b" />
+                      <Text className="text-[11px] font-bold text-danger">Delete</Text>
                     </Pressable>
                   </>
                 ) : null}
@@ -460,12 +462,12 @@ export function WifiPanel({
               disabled={!canAdd}
               accessibilityRole="button"
               accessibilityLabel="Add network"
-              className="mt-1.5 flex-row items-center justify-center gap-1.5 py-1"
+              className="mt-1.5 flex-row items-center justify-center gap-1.5 rounded-lg border border-line bg-card py-2.5"
               testID="wifi-add-open"
             >
-              <Feather name="plus" size={12} color={accent} />
-              <Text className="text-[11px] font-bold text-navy">
-                Add network
+              <Feather name="plus" size={13} color={accent} />
+              <Text className="text-[12px] font-black text-navy">
+                Add new network
               </Text>
             </Pressable>
           )}

@@ -225,7 +225,8 @@ describe('P8 — ConnectionSection offers the "Car network" control', () => {
 
   it("the copy names the mDNS fallback so the user knows what auto means", () => {
     expect(section).toContain("CAR_MDNS_HOST");
-    expect(section).toContain("Discovery looks here first");
+    // Copy shortened 2026-12-14 (owner: info card shrunk so the manager is visible).
+    expect(section).toContain("CAR_MDNS_HOST");
   });
 
   // U-121 B2 (owner 2026-10-24): "add the feature of the entering the wifi
@@ -326,18 +327,21 @@ describe("U-124 ⑩ — the right pane is ONE 'Car network' section", () => {
     );
   });
 
-  it("facts first: the card is rendered ABOVE the switch list", () => {
+  it("the switch list leads: it renders ABOVE the info card", () => {
+    // Owner 2026-12-14: Add/Edit/Delete were buried below the tall info card
+    // and read as missing. The list leads; the card follows under it.
     const cardAt = section.indexOf('testID="car-network-card"');
     const listAt = section.indexOf("<WifiPanel");
     expect(cardAt).toBeGreaterThan(0);
-    expect(listAt).toBeGreaterThan(cardAt);
+    expect(listAt).toBeGreaterThan(0);
+    expect(listAt).toBeLessThan(cardAt);
+    // The second copy of the heading zone is still ONE section.
+    expect(section).toContain('testID="switch-networks"');
   });
 
   it("with no link the list is DULL and says why", () => {
     expect(section).toContain('testID="switch-networks"');
-    expect(section).toContain(
-      'className="mt-1.5" testID="switch-networks"',
-    );
+    expect(section).toContain('testID="switch-networks"');
     expect(section).toContain(
       "Connect to the car to switch, search or forget. You can add a",
     );
