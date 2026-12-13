@@ -128,7 +128,9 @@ export const LOCAL_CAR_MODES: CarMode[] = [
   },
   {
     id: "2wd1m",
-    name: "2WD1M",
+        // Name matches the database exactly (robo_car_modes). The app reads
+    // this table DB-first, so bundled name and DB name must not drift.
+    name: "Bluetooth \u2014 2WD + Servo (1M)",
     token: "2WD1M",
     deviceIndex: 8,
     car: "2-Wheel Drive",
