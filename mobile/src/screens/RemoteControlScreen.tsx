@@ -2540,7 +2540,6 @@ export function RemoteControlScreen({ navigation }: Props) {
                   contentContainerStyle={{
                     padding: 10,
                     gap: 6,
-                    paddingBottom: 34,
                   }}
 
                   keyboardShouldPersistTaps="handled"

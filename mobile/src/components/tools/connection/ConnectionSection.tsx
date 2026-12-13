@@ -626,7 +626,7 @@ export function ConnectionSection({
     // padding:10, so this mt-2 stacked on top of it — 18 px above the method
     // row where every other gap on the panel is 6-8 px. The panes' gap does the
     // spacing; the host owns the outer edge.
-    <View className="w-full max-w-[640px] gap-2 self-center">
+    <View className="w-full gap-2">
       {/* U-108 (owner 2026-10-13): the status + disconnect strip that used to
           sit here is gone — the link status is in the Remote chrome (right of
           Back) and the Bluetooth / Wi-Fi disconnect buttons are on the row
