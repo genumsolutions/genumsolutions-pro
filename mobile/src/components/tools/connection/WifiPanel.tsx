@@ -379,7 +379,7 @@ export function WifiPanel({
                     compete with the one action that matters, switching. Only
                     rendered when this list owns management (the Remote's
                     Connectivity panel does it now — see `manage`). */}
-                {r.state === "saved" && manage ? (
+                {(r.state === "saved" || r.state === "active") && manage ? (
                   <>
                     {/* U-93: Edit = set a new password for this network. */}
                     <Pressable
@@ -457,7 +457,7 @@ export function WifiPanel({
           {adding ? null : (
             <Pressable
               onPress={() => setAdding(true)}
-              disabled={!canAdd || !reachable}
+              disabled={!canAdd}
               accessibilityRole="button"
               accessibilityLabel="Add network"
               className="mt-1.5 flex-row items-center justify-center gap-1.5 py-1"

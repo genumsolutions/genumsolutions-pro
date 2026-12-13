@@ -336,10 +336,10 @@ describe("U-124 ⑩ — the right pane is ONE 'Car network' section", () => {
   it("with no link the list is DULL and says why", () => {
     expect(section).toContain('testID="switch-networks"');
     expect(section).toContain(
-      'className={anyLink ? "mt-1.5" : "mt-1.5 opacity-40"}',
+      'className="mt-1.5" testID="switch-networks"',
     );
     expect(section).toContain(
-      "Connect to the car to switch, add or forget its networks.",
+      "Connect to the car to switch, search or forget. You can add a",
     );
     // Dulling alone is not "unusable" — the panel itself refuses (next rule).
     expect(section).toContain("reachable={anyLink}");
@@ -358,7 +358,10 @@ describe("U-124 ⑩ — the right pane is ONE 'Car network' section", () => {
     expect(panel).toContain("if (!r.switchable || busy || !reachable) return;");
     expect(panel).toContain("disabled={!r.switchable || busy || !reachable}");
     expect(panel).toContain("disabled: !r.switchable || !reachable");
-    expect(panel).toContain("disabled={!canAdd || !reachable}");
+    expect(panel).toContain("disabled={!canAdd}");
+    expect(panel).toContain(
+      '(r.state === "saved" || r.state === "active") && manage',
+    );
     // edit + forget are car commands too (2 render sites); the scan already
     // carried this exact gate, so the string appears three times — never two.
     expect(panel.split("disabled={busy || !reachable}").length - 1).toBe(3);

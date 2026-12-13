@@ -66,7 +66,7 @@ describe("U-119c · the hub's connection message reaches the screen", () => {
     expect(count(screen, "hub.connectionMessage")).toBe(3);
     expect(screen).toContain("{hub.connectionMessage || hub.carSilent ? (");
     expect(screen).toContain(
-      'className="mt-1 flex-shrink-0 w-full items-center"',
+      'className="absolute bottom-2 left-3 right-3 z-20 items-center"',
     );
     expect(screen).not.toContain('className="h-12 flex-shrink-0 justify-end"');
     expect(screen).not.toContain('className="absolute left-3 right-3 z-50');

@@ -2468,6 +2468,22 @@ export function useControlHub(routeCategory?: string) {
     }
   }, [sppSupported, connectionMsgType]);
 
+  // Forget (unpair) one paired car from the phone, then refresh the list.
+  const forgetBluetoothDevice = useCallback(
+    async (address: string): Promise<boolean> => {
+      const ok = await sppService.unpairDevice(address);
+      setSppDevices((prev) => prev.filter((d) => d.address !== address));
+      try {
+        const devices = await sppService.scan();
+        if (devices.length > 0) setSppDevices(devices);
+      } catch {
+        /* list already updated locally */
+      }
+      return ok;
+    },
+    [],
+  );
+
   // Connect to SPP device
   const handleConnect = useCallback(
     async (device: SppDevice): Promise<ConnectOutcome> => {
@@ -4489,6 +4505,7 @@ export function useControlHub(routeCategory?: string) {
     canControl,
     setWifiUrl,
     handleScan,
+    forgetBluetoothDevice,
     handleConnect,
     handleSppsRetry,
     handleWifiConnect,

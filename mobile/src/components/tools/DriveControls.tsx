@@ -182,7 +182,11 @@ function DualDpad({
   const resolvePoint = useCallback(
     (x: number, y: number): { pad: PadId; zone: PadZone } | null => {
       if (!surf || surf.w <= 0) return null;
-      const padW = 68 * 3 + 5 * 2;
+      const cell = Math.max(
+        48,
+        Math.min(88, (surf.h - 12) / 3, (surf.w / 2 - 28) / 3),
+      );
+      const padW = cell * 3 + 6 * 2;
       const pad: PadId = x < surf.w / 2 ? "L" : "R";
       const cx = pad === "L" ? Math.min(padW / 2, surf.w / 2) : surf.w - Math.min(padW / 2, surf.w / 2);
       const pw = surf.w / 2;
@@ -420,8 +424,12 @@ function DualDpad({
 
   const en = enabledZones(is2wd1m);
 
-  const cellSize = 68;
-  const gap = 5;
+  const gap = 6;
+  // Standard fill: cells grow to use the deck height (cap 88px thumb size),
+  // and shrink on a narrow/short surface so pads stay at the ends, centre clear.
+  const cellSize = surf
+    ? Math.max(48, Math.min(88, (surf.h - 12) / 3, (surf.w / 2 - 28) / 3))
+    : 68;
 
   const padView = (pad: PadId) => (
     <View
@@ -557,7 +565,7 @@ function DualJoystick({
   const onNavInputRef = useRef(onNavInput);
   onNavInputRef.current = onNavInput;
 
-  const radius = geo ? Math.min(geo.w * 0.18, geo.h * 0.3, 85) : 0;
+  const radius = geo ? Math.min(geo.w * 0.18, geo.h * 0.42, 110) : 0;
   // Compact (Remote) mode: stick centres hug the screen ends for thumb
   // reach, one guide radius in from the edge. Full mode keeps quarter points.
   const centerOf = (stick: "L" | "R") =>
@@ -743,7 +751,7 @@ function DualJoystick({
   }, [canControl, navActiveRef, radius, knobL, knobR]);
 
   const base = radius + 8;
-  const knobSize = 40;
+  const knobSize = fill ? 52 : 40;
 
   return (
     <View

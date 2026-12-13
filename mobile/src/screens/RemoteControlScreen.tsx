@@ -2640,7 +2640,7 @@ export function RemoteControlScreen({ navigation }: Props) {
 
                 <View
 
-                  className="max-h-full shrink self-center"
+                  className="shrink self-stretch justify-center py-1"
 
                   style={{ width: "46%", maxWidth: 480 }}
 
@@ -2792,7 +2792,7 @@ export function RemoteControlScreen({ navigation }: Props) {
 
             accessibilityLiveRegion="polite"
 
-            className="mt-1 flex-shrink-0 w-full items-center"
+            className="absolute bottom-2 left-3 right-3 z-20 items-center"
 
           >
 

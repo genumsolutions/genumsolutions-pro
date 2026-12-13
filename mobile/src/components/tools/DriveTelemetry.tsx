@@ -108,19 +108,23 @@ export function DriveTelemetry(props: DriveTelemetryProps) {
       className={
         compact
           ? "h-full w-full rounded-lg bg-slate-900 px-1 py-1"
-          : "w-full rounded-xl bg-slate-900 p-2"
+          : "h-full w-full rounded-xl bg-slate-900 p-2"
       }
       style={{ gap: compact ? 2 : 8 }}
     >
       {rows.map((row, ri) => (
-        <View key={ri} className="flex-row" style={{ gap: compact ? 2 : 8 }}>
+        <View
+          key={ri}
+          className="flex-row"
+          style={{ gap: compact ? 2 : 8, flex: compact ? undefined : 1 }}
+        >
           {row.map((it) => (
-            <View key={it.label} className="flex-1">
+            <View key={it.label} className="flex-1" style={compact ? undefined : { height: "100%" }}>
               <View
                 className={
                   compact
                     ? "rounded-md bg-slate-800/70 px-1.5 py-1"
-                    : "rounded-lg bg-slate-800/70 px-2 py-1.5"
+                    : "h-full justify-center rounded-lg bg-slate-800/70 px-2 py-1.5"
                 }
               >
                 <Text

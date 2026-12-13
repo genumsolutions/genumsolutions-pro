@@ -272,7 +272,9 @@ export function ConnectionSection({
     requestRouter,
     runSwitchPlan,
     requestScan,
+    routerAdd,
     routerDelete,
+    forgetBluetoothDevice,
     sendCommand,
   } = hub;
 
@@ -459,6 +461,28 @@ export function ConnectionSection({
       }
     },
     [handleConnect, tap],
+  );
+
+  const forgetPairedCar = useCallback(
+    async (address: string, name?: string | null) => {
+      tap();
+      setBusy(true);
+      try {
+        await forgetBluetoothDevice(address);
+        setMessage({
+          tone: "ok",
+          text: `Removed ${friendlyBtDeviceName(name)} from paired cars.`,
+        });
+      } catch (e) {
+        setMessage({
+          tone: "error",
+          text: e instanceof Error ? e.message : "Could not forget that car.",
+        });
+      } finally {
+        setBusy(false);
+      }
+    },
+    [forgetBluetoothDevice, tap],
   );
 
   const scanBluetooth = useCallback(async () => {
@@ -736,11 +760,13 @@ export function ConnectionSection({
             (M1, owner 2026-10-13: the paired list must not vanish when a link
             comes up — it lives in the left-bottom half, with the switch/add
             tools in the right half feeding it). */}
-        {method === "bluetooth" && !anyLink ? (
+        {method === "bluetooth" ? (
           <BtInventory
             devices={knownDevices}
             busy={busy}
+            linked={anyLink}
             onConnect={connectBluetooth}
+            onForget={forgetPairedCar}
           />
         ) : null}
       </View>
@@ -942,10 +968,7 @@ export function ConnectionSection({
                 unusable": it is dimmed, and WifiPanel itself refuses every
                 row/form/scan touch while `reachable` is false (so a half-open
                 add form can never swallow a tap either). */}
-            <View
-              className={anyLink ? "mt-1.5" : "mt-1.5 opacity-40"}
-              testID="switch-networks"
-            >
+            <View className="mt-1.5" testID="switch-networks">
               <WifiPanel
                 routers={routers}
                 scanned={carScan ?? []}
@@ -962,6 +985,16 @@ export function ConnectionSection({
                 onEdit={(s, p) => void editRouter(s, p)}
                 onAdd={(ssid, pass) =>
                   void (async () => {
+                    if (!anyLink) {
+                      // No link: park the network in the app list now. The car
+                      // confirms it on the next link. No fake success wait.
+                      routerAdd(ssid, pass);
+                      setMessage({
+                        tone: "ok",
+                        text: "Saved here. It will go to the car when you connect.",
+                      });
+                      return;
+                    }
                     const plan = planSwitch({
                       target: ssid,
                       pass,
@@ -991,7 +1024,8 @@ export function ConnectionSection({
 
               {anyLink ? null : (
                 <Text className="mt-1 text-[10px] leading-tight text-muted">
-                  Connect to the car to switch, add or forget its networks.
+                  Connect to the car to switch, search or forget. You can add a
+                  network now; it goes to the car when you connect.
                 </Text>
               )}
             </View>
@@ -1148,15 +1182,19 @@ function LinkedCard({
 function BtInventory({
   devices,
   busy,
+  linked = false,
   onConnect,
+  onForget,
 }: {
   devices: readonly KnownBtDevice[];
   busy: boolean;
+  linked?: boolean;
   onConnect: (
     address: string,
     name?: string | null,
     bonded?: boolean,
   ) => Promise<void>;
+  onForget?: (address: string, name?: string | null) => Promise<void>;
 }) {
   const accent = useAccentColor();
   return (
@@ -1171,27 +1209,42 @@ function BtInventory({
       ) : (
         <View className="overflow-hidden rounded-lg border border-line bg-card">
           {devices.map((d, i) => (
-            <Pressable
+            <View
               key={d.id}
-              onPress={() => void onConnect(d.id, d.name, d.bonded)}
-              disabled={busy}
-              accessibilityRole="button"
-              accessibilityLabel={`Connect to ${friendlyBtDeviceName(d.name)}`}
-              accessibilityState={{ disabled: busy }}
-              testID={`conn-bt-device-${d.id}`}
-              className={`flex-row items-center gap-1.5 px-2 py-2 ${
-                i === 0 ? "" : "border-t border-line"
-              }`}
+              className={`flex-row items-center ${i === 0 ? "" : "border-t border-line"}`}
             >
-              <Feather name="bluetooth" size={12} color={accent} />
-              <Text
-                numberOfLines={1}
-                className="min-w-0 flex-1 text-[12px] font-semibold text-ink"
+              <Pressable
+                onPress={() => void onConnect(d.id, d.name, d.bonded)}
+                disabled={busy || linked}
+                accessibilityRole="button"
+                accessibilityLabel={`Connect to ${friendlyBtDeviceName(d.name)}`}
+                accessibilityState={{ disabled: busy || linked }}
+                testID={`conn-bt-device-${d.id}`}
+                className="min-w-0 flex-1 flex-row items-center gap-1.5 px-2 py-2"
               >
-                {friendlyBtDeviceName(d.name)}
-              </Text>
-              <Text className="shrink-0 text-[10px] text-muted">Paired</Text>
-            </Pressable>
+                <Feather name="bluetooth" size={12} color={accent} />
+                <Text
+                  numberOfLines={1}
+                  className="min-w-0 flex-1 text-[12px] font-semibold text-ink"
+                >
+                  {friendlyBtDeviceName(d.name)}
+                </Text>
+                <Text className="shrink-0 text-[10px] text-muted">Paired</Text>
+              </Pressable>
+              {onForget ? (
+                <Pressable
+                  onPress={() => void onForget(d.id, d.name)}
+                  disabled={busy}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Forget ${friendlyBtDeviceName(d.name)}`}
+                  accessibilityState={{ disabled: busy }}
+                  testID={`conn-bt-forget-${d.id}`}
+                  className="px-2 py-2"
+                >
+                  <Feather name="trash-2" size={12} color="#64748b" />
+                </Pressable>
+              ) : null}
+            </View>
           ))}
         </View>
       )}

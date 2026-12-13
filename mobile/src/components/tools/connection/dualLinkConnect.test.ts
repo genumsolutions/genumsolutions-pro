@@ -63,11 +63,13 @@ describe("one radio at a time — the tab follows the car", () => {
     expect(code).not.toContain("linkLive");
   });
 
-  it("the paired-cars inventory is hidden while a link is live", () => {
+  it("the paired-cars inventory is visible while a link is live", () => {
     const at = code.indexOf("<BtInventory");
     expect(at).toBeGreaterThan(0);
     const block = code.slice(at - 120, at + 200);
-    expect(block).toContain('method === "bluetooth" && !anyLink');
+    expect(block).toContain('method === "bluetooth"');
+    expect(block).toContain("linked={anyLink}");
+    expect(block).toContain("onForget=");
     expect(block).toContain("devices={knownDevices}");
   });
 

@@ -484,6 +484,27 @@ export class SppService {
       });
   }
 
+  /** Forget (unpair) a bonded device. If it is the live link, disconnect first. */
+  async unpairDevice(address: string): Promise<boolean> {
+    if (!MAC_ADDRESS_RE.test(address)) {
+      throw new Error(`Invalid Bluetooth address "${address}". Rescan and pick the car again.`);
+    }
+    if (this.connectedAddress === address) {
+      await this.disconnect();
+    }
+    const mod = await this.getModule();
+    if (typeof mod.unpairDevice !== "function") {
+      throw new Error("This Bluetooth module cannot forget a paired car.");
+    }
+    const ok = await this.withTimeout(
+      mod.unpairDevice(address),
+      10000,
+      "Forgetting the paired car timed out. Try again.",
+    );
+    if (this.lastAddress === address) this.lastAddress = null;
+    return ok === true;
+  }
+
   /** Low-level write to the connected device. */
   private async writeToDevice(
     address: string,
