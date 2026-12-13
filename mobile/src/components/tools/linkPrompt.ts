@@ -71,15 +71,31 @@ export type LinkPromptArgs = {
   readonly linkLabel: string;
   /** The IP to show beside a live link, or null. */
   readonly ipText: string | null;
+  /**
+   * 2026-12-13 (owner: "show the proper data about which method and networks").
+   * The network the link ran on -- the car's SSID, or its own hotspot name --
+   * or null when the car never reported one.
+   */
+  readonly network: string | null;
+  /** The address the link used (the car's page IP), or null. */
+  readonly address: string | null;
 };
 
+/** The facts the card quotes, on one line, only when the car reported them. */
+function factsLine(args: LinkPromptArgs): string {
+  const parts: string[] = [];
+  if (args.network) parts.push(`network ${args.network}`);
+  if (args.address) parts.push(`address ${args.address}`);
+  return parts.length > 0 ? ` Last link: ${parts.join(", ")}.` : "";
+}
+
 /** The one question the card asks — the method is the only detail kept. */
-const RECONNECT_BODY = (method: LinkPromptMethod) =>
-  `The ${method} link is down, so controls are paused. Check the car is powered on and nearby. Reconnect makes one attempt; if the car is still starting, wait a moment before trying again.`;
+const RECONNECT_BODY = (method: LinkPromptMethod, facts: string) =>
+  `The ${method} link is down, so controls are paused.${facts} Check the car is powered on and nearby. Reconnect makes one attempt; if the car is still starting, wait a moment before trying again.`;
 
 /** Cause copy when the car rebooted — a sentence, never the reset RECORD. */
-const RESTART_CAUSE_BODY = (method: LinkPromptMethod) =>
-  `Your car restarted and the ${method} link is down. Wait for startup to finish, then tap Reconnect for one attempt or Cancel to stay disconnected.`;
+const RESTART_CAUSE_BODY = (method: LinkPromptMethod, facts: string) =>
+  `Your car restarted and the ${method} link is down.${facts} Wait for startup to finish, then tap Reconnect for one attempt or Cancel to stay disconnected.`;
 
 /**
  * The ONE decision: which prompt belongs on screen right now, given the live
@@ -96,8 +112,8 @@ export function resolveLinkPrompt(args: LinkPromptArgs): LinkPrompt | null {
       title: `${args.method} disconnected`,
       body:
         args.restart != null
-          ? RESTART_CAUSE_BODY(args.method)
-          : RECONNECT_BODY(args.method),
+          ? RESTART_CAUSE_BODY(args.method, factsLine(args))
+          : RECONNECT_BODY(args.method, factsLine(args)),
       method: args.method,
     };
   }

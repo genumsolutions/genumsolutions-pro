@@ -98,3 +98,15 @@ the phone and car were both on the home router. Two causes:
 
 The busy state is what greys the button, so a shorter path to the answer also
 removes the "button is disabled" look.
+
+## The reconnect card says what dropped (2026-12-13)
+
+Owner: *"the reconnecting screen should show the proper data about which method
+and networks to connect and then only confirm, not just show the same reconnect
+message for every connection break or off."*
+
+`linkPrompt.ts` now takes `network` and `address` and quotes them on the card
+only when the car reported them: `Last link: network nijandangal_2.4,
+address 192.168.1.47.` A reset and a plain drop keep separate sentences, and a
+car that never reported a network produces no `Last link:` claim at all.
+Pinned by `reconnectPrompt.test.ts`.

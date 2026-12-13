@@ -1494,6 +1494,12 @@ export function RemoteControlScreen({ navigation }: Props) {
 
     ipText: linked ? ipChipText : null,
 
+    // 2026-12-13: the reconnect card quotes what the link actually ran on.
+
+    network: telemetry.ssid ?? carApName ?? null,
+
+    address: pageIp,
+
   });
 
 

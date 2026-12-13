@@ -72,6 +72,8 @@ function facts(over: Partial<LinkPromptArgs> = {}): LinkPromptArgs {
     restart: null,
     linkLabel: "Offline",
     ipText: null,
+    network: null,
+    address: null,
     ...over,
   };
 }
@@ -121,6 +123,29 @@ describe("U-118 — resolveLinkPrompt: the reconnect card is a claim about NOW",
       "Bluetooth disconnected",
     );
     expect(p && p.kind === "reconnect" ? p.method : "").toBe("Bluetooth");
+  });
+
+  it("quotes the network and address the link ran on (2026-12-13)", () => {
+    // Owner: "show the proper data about which method and networks to connect".
+    const p = resolveLinkPrompt(
+      facts({
+        reconnectDue: true,
+        linked: false,
+        method: "Wi-Fi",
+        network: "nijandangal_2.4",
+        address: "192.168.1.47",
+      }),
+    );
+    const body = p && p.kind === "reconnect" ? p.body : "";
+    expect(body).toContain("network nijandangal_2.4");
+    expect(body).toContain("address 192.168.1.47");
+    // Nothing reported -> no empty claim on the card.
+    const bare = resolveLinkPrompt(
+      facts({ reconnectDue: true, linked: false, method: "Wi-Fi" }),
+    );
+    expect(bare && bare.kind === "reconnect" ? bare.body : "").not.toContain(
+      "Last link:",
+    );
   });
 
   it("the Wi-Fi method is named and routed as Wi-Fi (proper method)", () => {
