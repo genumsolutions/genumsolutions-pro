@@ -115,7 +115,9 @@ function SetupPanel({
           </Text>
           <Text className="mt-1 text-xs leading-4 text-muted">
             The hand-held remote&apos;s path. Pair the car&apos;s broadcast name
-            (4WD4M Car) — if Android asks for a PIN, it is 1234.
+            — if Android asks for a PIN, it is 1234.
+            Only one method works at a time: Bluetooth or Wi-Fi. When no link
+            is live, both methods open again.
           </Text>
           <Pressable
             onPress={onScan}
@@ -218,8 +220,9 @@ function SetupPanel({
             Wi-Fi AP (own AP) — built
           </Text>
           <Text className="mt-1 text-xs leading-4 text-muted">
-            Join the car's own AP (4WD4MCar_WiFi) on the phone, then connect.
-            The WS drive and the website page use this one socket.
+            Join the car's own AP (its name ends in _WiFi) on the phone,
+            then connect. The WS drive and the website page use this one socket.
+            Only one method works at a time: Bluetooth or Wi-Fi.
           </Text>
           <TextInput
             value={wifiUrl}
@@ -385,6 +388,7 @@ export function DeviceConnectionScreen({}: Props) {
     handleConnect,
     handleWifiConnect,
     handleWifiDisconnect,
+    handleBtDisconnect,
   } = useControlHub(undefined);
   const [busy, setBusy] = useState(false);
   const mounted = useRef(true);
@@ -558,8 +562,8 @@ export function DeviceConnectionScreen({}: Props) {
       </View>
 
       {error && (
-        <View className="mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3">
-          <Text className="text-xs leading-5 text-red-600">{error}</Text>
+        <View className="mt-3 rounded-xl border border-danger bg-danger-soft px-4 py-3">
+          <Text className="text-xs leading-5 text-danger">{error}</Text>
         </View>
       )}
 
@@ -569,8 +573,12 @@ export function DeviceConnectionScreen({}: Props) {
           onPress={() => {
             feedbackTap();
             if (isWifi) void handleWifiDisconnect();
+            else if (isBluetooth) void handleBtDisconnect();
           }}
           accessibilityRole="button"
+          accessibilityLabel={
+            isBluetooth ? "Disconnect Bluetooth" : "Disconnect Wi-Fi"
+          }
           className="mt-3 self-center"
         >
           <Text className="text-xs font-bold text-muted underline">

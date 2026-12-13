@@ -128,14 +128,16 @@ export const LOCAL_CAR_MODES: CarMode[] = [
   },
   {
     id: "2wd1m",
-    name: "Bluetooth — 2WD + Servo (1M)",
+    name: "2WD1M",
     token: "2WD1M",
     deviceIndex: 8,
     car: "2-Wheel Drive",
     wheel: "1 × BO motor (rear)",
     steering: "1 × servo (0..180, center 90)",
     sensors: [],
-    transport: ["ble", "classic-bt"],
+    // Same one-active-link architecture as the 4WD4M: Classic Bluetooth
+    // SPP or Wi-Fi, one method at a time. No BLE on this car.
+    transport: ["classic-bt", "wifi"],
     remoteWith: "ESP REMOTE two-joystick",
     controls: ["drive-2wd1m"],
     requiresConnection: true,

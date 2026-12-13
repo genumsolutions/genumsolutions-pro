@@ -740,15 +740,11 @@ export function RemoteControlScreen({ navigation }: Props) {
 
   // off ⇒ no chip, because there is no page to open.
 
-  // U-105 (1.3.5, owner 2026-10-13): Bluetooth and Wi-Fi stay live TOGETHER by
+    // One-active-link architecture (2026-12-13 renovation): only ONE method
+  // works at a time on the 2WD1M and 4WD4M cars. Bluetooth owns the link
+  // OR Wi-Fi owns it; when no link is live, both methods open again.
+  // The strip and telemetry therefore name exactly one live method.
 
-  // default — the parallel + power-save settings are gone. Whenever both links
-
-  // are open the strip and sub-header name BOTH at once (the car's OLED says
-
-  // the same), not just the Bluetooth name.
-
-  const parallelBoth = connected && wifiConnected;
 
   const isRobocar = !isDrone && !isNonRobocar;
 
@@ -1244,19 +1240,12 @@ export function RemoteControlScreen({ navigation }: Props) {
 
   // compact OLED mirror again (RESTORED) — the readings no longer sit there.
 
-  const linkLabel = parallelBoth
-
-    ? "BT+WiFi"
-
-    : connected
-
-      ? "Bluetooth"
-
-      : wifiConnected
-
-        ? "WiFi"
-
-        : "Offline";
+    // One active method only: Bluetooth OR Wi-Fi, never both at once.
+  const linkLabel = connected
+    ? "Bluetooth"
+    : wifiConnected
+      ? "WiFi"
+      : "Offline";
 
   // U-113 P2 (owner issue 10): the long BT name helper ("BT
 
