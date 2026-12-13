@@ -7,6 +7,20 @@
 // connection surface, mounted on the Remote screen's Connectivity panel and on
 // the Control Panel; the old RouterPanel is deleted (U-101).
 //
+// 2026-12-13 (owner: "the wifi and the bluetooth wont be use parallely and
+// other that during the first start up … build from the start according to the
+// above connection sequence"). Firmware 3.0.18 runs ONE radio at a time. So the
+// tab has TWO states, and only two:
+//   NO LINK  → both methods offered side by side (Bluetooth / Wi-Fi), because
+//              the car has both radios open. The network manager is dimmed and
+//              says why: it needs a link to act on.
+//   LINKED   → ONE live card (method, network, address) and the network
+//              manager, which is the only surface that switches, adds, edits or
+//              forgets a Wi-Fi network. The method picker is hidden: the other
+//              radio is off on the car, so its connect button could only fail.
+// The read-only "Added networks" inventory is gone — it listed the same
+// routers the manager list shows.
+//
 // THE SHAPE. On the Remote screen this is a LANDSCAPE surface, so it is a
 // two-pane layout rather than one full-width column that stretches every card
 // across the whole width:
@@ -614,6 +628,20 @@ export function ConnectionSection({
 
       {/* ── LEFT pane: method select + setup + the this-car inventory ── */}
       <View className="min-w-[210px] w-[42%] max-w-[300px] flex-1 gap-2">
+        {/* 2026-12-13 (owner: the car runs ONE radio at a time now). While a
+            link is live there is nothing to choose: the tab shows the live
+            link, and the network manager below it. Both methods come back
+            only when the car has no link — the same sequence the firmware
+            follows. */}
+        {anyLink ? (
+          <LinkedCard
+            btLive={btLive}
+            reportedSsid={reportedSsid}
+            carApName={carApName}
+            controlIp={controlPageReachable ? controlIp : null}
+          />
+        ) : (
+          <>
         {/* M1: the method row is the METHOD ONLY — no status text, no
             disconnect, no Bluetooth details (all in the strip above). */}
 
@@ -681,6 +709,8 @@ export function ConnectionSection({
             onConnectWifi={connectWifi}
           />
         ) : null}
+          </>
+        )}
 
         {transportSwitch.line ? (
           <InlineMessage tone="info">
@@ -699,14 +729,12 @@ export function ConnectionSection({
             (M1, owner 2026-10-13: the paired list must not vanish when a link
             comes up — it lives in the left-bottom half, with the switch/add
             tools in the right half feeding it). */}
-        {method === "bluetooth" ? (
+        {method === "bluetooth" && !anyLink ? (
           <BtInventory
             devices={knownDevices}
             busy={busy}
             onConnect={connectBluetooth}
           />
-        ) : method === "wifi" ? (
-          <AddedNetworksInventory routers={routers} />
         ) : null}
       </View>
 
@@ -1057,6 +1085,53 @@ export function ConnectionSection({
 }
 
 // =====================================================================
+// LinkedCard — the one link the car has, and the rule that follows from it.
+//
+// 2026-12-13: firmware 3.0.18 runs ONE radio at a time. Bluetooth owns the link
+// ⇒ the car's Wi-Fi radio is off; Wi-Fi owns it ⇒ Bluetooth is stopped. So while
+// a link is live there is nothing to choose, and offering the other method's
+// connect button would only fail. This card states which link is live, where it
+// is, and that disconnecting brings both methods back.
+// =====================================================================
+function LinkedCard({
+  btLive,
+  reportedSsid,
+  carApName,
+  controlIp,
+}: {
+  btLive: boolean;
+  reportedSsid: string | null;
+  carApName: string | null;
+  controlIp: string | null;
+}) {
+  const methodLabel = btLive ? "Bluetooth" : "Wi-Fi";
+  const network = reportedSsid ?? (btLive ? null : carApName);
+  return (
+    <ConnectionCard
+      title={`${methodLabel} connected`}
+      subtitle={network}
+      icon={btLive ? "bluetooth" : "wifi"}
+      tone="live"
+      testID="conn-live"
+    >
+      {controlIp ? (
+        <View className="flex-row items-center gap-1" testID="conn-live-ip">
+          <Feather name="radio" size={11} color="#475569" />
+          <Text className="text-[10px] font-black text-ink">Address</Text>
+          <Text numberOfLines={1} className="ml-auto text-[10px] font-bold text-navy">
+            {controlIp}
+          </Text>
+        </View>
+      ) : null}
+      <Text className="mt-1 text-[10px] leading-3 text-muted">
+        {`The car's ${btLive ? "Wi-Fi" : "Bluetooth"} radio is off while ` +
+          `${methodLabel} is connected. Disconnect to offer both methods again.`}
+      </Text>
+    </ConnectionCard>
+  );
+}
+
+// =====================================================================
 // BtInventory — the paired/known cars, ALWAYS visible left-bottom.
 // Friendly names only (M1: no raw hex MAC here — that belongs on a profile
 // surface). U-70's bounded window is kept: a long paired list scrolls inside
@@ -1118,85 +1193,6 @@ function BtInventory({
               <Text className="shrink-0 text-[10px] text-muted">Paired</Text>
             </Pressable>
           ))}
-        </ScrollView>
-      )}
-    </View>
-  );
-}
-
-// =====================================================================
-// AddedNetworksInventory — the networks THIS CAR has added (its own hotspot +
-// every saved router), always visible left-bottom for the Wi-Fi method, so
-// the car's own relationship never disappears once a link is up. M1: only
-// added/saved names — scan results live in the right pane's Switch networks,
-// behind an explicit Search.
-//
-// U-121 C2 (owner 2026-10-24: "remove … duplicates and unnecessary thing"): it
-// is READ-ONLY now. Its rows used to be a second set of tap-to-switch buttons
-// for the SAME `routers` the right pane already manages — two lists, one list
-// of actions, on the same screen. The inventory answers "what does this car
-// know"; the right pane is the only place that DOES anything to it. Nothing is
-// lost: every row's switch is one pane over, always rendered.
-// =====================================================================
-function AddedNetworksInventory({
-  routers,
-}: {
-  routers: readonly RouterEntry[];
-}) {
-  const accent = useAccentColor();
-  return (
-    <View className="gap-1" testID="conn-added-networks">
-      <Text className="text-[10px] font-black uppercase tracking-widest text-navy">
-        Added networks
-      </Text>
-      {routers.length === 0 ? (
-        <Text className="py-0.5 text-[11px] text-muted">
-          No networks added yet — add one from the list on the right.
-        </Text>
-      ) : (
-        <ScrollView
-          className="overflow-hidden rounded-lg border border-line bg-card"
-          style={{ maxHeight: DEVICE_LIST_MAX_HEIGHT }}
-          nestedScrollEnabled
-          showsVerticalScrollIndicator
-          keyboardShouldPersistTaps="handled"
-        >
-          {routers.map((r, i) => {
-            return (
-              <View
-                key={r.ssid}
-                accessibilityRole="text"
-                accessibilityLabel={`${r.ssid}, ${
-                  r.isActive ? "connected" : r.isOwnAp ? "car hotspot" : "saved"
-                }`}
-                testID={`conn-added-network-${r.ssid}`}
-                className={`flex-row items-center gap-1.5 px-2 py-2 ${
-                  i === 0 ? "" : "border-t border-line"
-                }`}
-              >
-                <Feather
-                  name={r.isActive ? "check-circle" : "wifi"}
-                  size={12}
-                  color={r.isActive ? "#059669" : accent}
-                />
-                <Text
-                  numberOfLines={1}
-                  className={`min-w-0 flex-1 text-[12px] ${
-                    r.isActive ? "font-bold text-ink" : "font-semibold text-ink"
-                  }`}
-                >
-                  {r.ssid}
-                </Text>
-                <Text className="shrink-0 text-[10px] text-muted">
-                  {r.isActive
-                    ? "Connected"
-                    : r.isOwnAp
-                      ? "Car hotspot"
-                      : "Saved"}
-                </Text>
-              </View>
-            );
-          })}
         </ScrollView>
       )}
     </View>

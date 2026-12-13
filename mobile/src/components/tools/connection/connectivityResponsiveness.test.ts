@@ -278,29 +278,19 @@ describe('P8 — ConnectionSection offers the "Car network" control', () => {
   });
 });
 
-// U-121 C2 (owner 2026-10-24: "make the bluetooth method and the wifi method in
-// the connectivity section properly thought and the remove unproper things like
-// the dublicates and unnecessary thing from there too").
-describe("U-121 C2 — the left-bottom inventory is DISPLAY-ONLY; the right pane is the manager", () => {
+// U-121 C2, revised 2026-12-13 (owner: "simplify everything and build from the
+// start according to the connection sequence"). The read-only "Added networks"
+// inventory is DELETED: it listed the same routers the manager list already
+// shows, so the tab had two lists of one thing. The manager (WifiPanel) is now
+// the only list of networks on this tab.
+describe("U-121 C2 — ONE list of networks: the manager", () => {
   it("has sources to check (the rule must not pass vacuously)", () => {
-    expect(section).toContain('testID="conn-added-networks"');
-    expect(section).toContain("<AddedNetworksInventory routers={routers} />");
+    expect(section).toContain("<WifiPanel");
   });
 
-  it("the added-networks list carries NO switch action of its own", () => {
-    // Everything from the inventory's own testID to the end of the file: rows
-    // are Views (information), not Pressables, and no onSwitch reaches them —
-    // the right pane's WifiPanel is the single place that switches, adds,
-    // edits or forgets. Two lists of the same routers with two identical sets
-    // of tap-to-switch buttons was the duplicate the owner named.
-    const fromInventory = section.slice(
-      section.indexOf("function AddedNetworksInventory("),
-    );
-    expect(fromInventory).toContain('testID="conn-added-networks"');
-    expect(fromInventory).not.toContain("onSwitch");
-    expect(fromInventory).not.toContain("<Pressable");
-    expect(fromInventory).not.toContain("reachable");
-    expect(fromInventory).toContain("testID={`conn-added-network-${r.ssid}`}");
+  it("the second, read-only network list is gone from the tab", () => {
+    expect(section).not.toContain("AddedNetworksInventory");
+    expect(section).not.toContain('testID="conn-added-networks"');
   });
 
   it("the IoT entry card is gone from the pane that used to carry it", () => {
