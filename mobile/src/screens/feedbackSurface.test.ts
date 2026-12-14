@@ -69,8 +69,11 @@ describe("U-119c · the hub's connection message reaches the screen", () => {
     // edge, so it can never cover the Connectivity cards. The dead-space /
     // overlap fix moved it off the absolute overlay.
     expect(screen).toContain(
-      'className="mt-1 flex-shrink-0 items-center"',
+      'className="flex-shrink-0 items-center justify-center"',
     );
+    // Fixed-height slot (2026-12-14): the strip height never changes, so a
+    // message showing/hiding cannot shift the content above it.
+    expect(screen).toContain("style={{ height: 34 }}");
     expect(screen).not.toContain("absolute bottom-2");
     expect(screen).not.toContain('className="h-12 flex-shrink-0 justify-end"');
     expect(screen).not.toContain('className="absolute left-3 right-3 z-50');

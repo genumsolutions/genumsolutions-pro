@@ -2784,43 +2784,33 @@ export function RemoteControlScreen({ navigation }: Props) {
 
         )}
 
-        {hub.connectionMessage || hub.carSilent ? (
-
-          <View
-
-            accessibilityLiveRegion="polite"
-
-            className="mt-1 flex-shrink-0 items-center"
-
-          >
-
+        {/* 2026-12-14 (owner: "when there is notification on the bottom the
+            whole contents above gets shifted to top"): the message lives in a
+            FIXED-HEIGHT slot in the bottom dead space (above the camera /
+            safe-area buffer). Empty or full, the slot keeps its height, so
+            showing/hiding a message never moves anything above it. This
+            slot replaces the in-flow strip, which grew/shrank the stack and
+            shoved the content up every time a message arrived. */}
+        <View
+          accessibilityLiveRegion="polite"
+          className="flex-shrink-0 items-center justify-center"
+          style={{ height: 34 }}
+        >
+          {hub.connectionMessage || hub.carSilent ? (
             <View className="w-full max-w-[520px]">
-
               <InlineMessage
-
                 tone={
-
                   hub.connectionMessage && hub.connectionMsgType !== "error"
-
                     ? "ok"
-
                     : "error"
-
                 }
-
               >
-
                 {hub.connectionMessage ??
-
-                  "The car has not answered for a while — it may have frozen. Check its power and reconnect when it is ready."}
-
+                  "The car has not answered for a while \u2014 it may have frozen. Check its power and reconnect when it is ready."}
               </InlineMessage>
-
             </View>
-
-          </View>
-
-        ) : null}
+          ) : null}
+        </View>
 
       </View>
 
