@@ -293,7 +293,7 @@ export function WifiPanel({
   };
 
   return (
-    <View testID="wifi-panel" style={fillHeight ? { flex: 1 } : undefined}>
+    <View testID="wifi-panel" style={fillHeight && !inlineList ? { flex: 1 } : undefined}>
       {/* After a switch the phone is on the wrong network, so say so once.
           Android will not join a Wi-Fi network silently, so this is an action
           the user has to take — but owner 2026-10-10: no guidance subtitles,

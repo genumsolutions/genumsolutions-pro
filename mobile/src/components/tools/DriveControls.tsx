@@ -116,8 +116,8 @@ function DpadCell({
 }
 
 // ── Empty cell (corner gap in the cross) ──
-function DpadGap() {
-  return <View style={{ aspectRatio: 1 }} />;
+function DpadGap({ size }: { size: number }) {
+  return <View style={{ width: size, height: size }} />;
 }
 
 // =====================================================================
@@ -433,12 +433,12 @@ function DualDpad({
 
   const padView = (pad: PadId) => (
     <View
-      className={`flex-1 ${pad === "L" ? "items-start pl-1" : "items-end pr-1"} justify-center`}
+      className={`flex-1 ${pad === "L" ? "items-start pl-2" : "items-end pr-2"} justify-center`}
     >
       <View style={{ width: cellSize * 3 + gap * 2 }}>
         {/* Row 0: empty · F · empty */}
         <View style={{ flexDirection: "row", gap, marginBottom: gap }}>
-          <DpadGap />
+          <DpadGap size={cellSize} />
           <View style={{ width: cellSize, height: cellSize }}>
             <DpadCell
               icon={PAD_ICONS.F}
@@ -446,7 +446,7 @@ function DualDpad({
               enabled={en[pad].includes("F")}
             />
           </View>
-          <DpadGap />
+          <DpadGap size={cellSize} />
         </View>
         {/* Row 1: L · C · R (left pad natural, right pad swapped for ESP remote parity) */}
         <View style={{ flexDirection: "row", gap, marginBottom: gap }}>
@@ -474,7 +474,7 @@ function DualDpad({
         </View>
         {/* Row 2: empty · B · empty */}
         <View style={{ flexDirection: "row", gap }}>
-          <DpadGap />
+          <DpadGap size={cellSize} />
           <View style={{ width: cellSize, height: cellSize }}>
             <DpadCell
               icon={PAD_ICONS.B}
@@ -482,7 +482,7 @@ function DualDpad({
               enabled={en[pad].includes("B")}
             />
           </View>
-          <DpadGap />
+          <DpadGap size={cellSize} />
         </View>
       </View>
     </View>

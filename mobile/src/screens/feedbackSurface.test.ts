@@ -65,9 +65,13 @@ describe("U-119c · the hub's connection message reaches the screen", () => {
     // screen keeps those pixels for the drive controls.
     expect(count(screen, "hub.connectionMessage")).toBe(3);
     expect(screen).toContain("{hub.connectionMessage || hub.carSilent ? (");
+    // In-flow strip (2026-12-14): it takes real layout space above the bottom
+    // edge, so it can never cover the Connectivity cards. The dead-space /
+    // overlap fix moved it off the absolute overlay.
     expect(screen).toContain(
-      'className="absolute bottom-2 left-3 right-3 z-20 items-center"',
+      'className="mt-1 flex-shrink-0 items-center"',
     );
+    expect(screen).not.toContain("absolute bottom-2");
     expect(screen).not.toContain('className="h-12 flex-shrink-0 justify-end"');
     expect(screen).not.toContain('className="absolute left-3 right-3 z-50');
   });

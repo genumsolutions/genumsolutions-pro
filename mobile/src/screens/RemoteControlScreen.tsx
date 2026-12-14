@@ -2788,11 +2788,9 @@ export function RemoteControlScreen({ navigation }: Props) {
 
           <View
 
-            pointerEvents="none"
-
             accessibilityLiveRegion="polite"
 
-            className="absolute bottom-2 left-3 right-3 z-20 items-center"
+            className="mt-1 flex-shrink-0 items-center"
 
           >
 
