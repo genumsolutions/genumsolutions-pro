@@ -76,7 +76,10 @@ describe("one radio at a time — the tab follows the car", () => {
   it("the Wi-Fi Connect button is not gated on Bluetooth", () => {
     const at = code.indexOf('{target.id === "car-wifi" ? (');
     expect(at).toBeGreaterThan(0);
-    const block = code.slice(at, at + 700);
+    // Slice to this button's own testID: the card now shows a live target
+    // line before the button, so a fixed 700-character window is too short.
+    const end = code.indexOf("conn-wifi-connect-", at);
+    const block = code.slice(at, end + 40);
     expect(block).toContain("disabled={busy || Boolean(unavailable)}");
     expect(block).not.toContain("btLive");
     expect(block).not.toContain("sppStatus");

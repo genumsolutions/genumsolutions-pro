@@ -64,16 +64,16 @@ describe("U-119c · the hub's connection message reaches the screen", () => {
     // The footer is mounted only while a message is present, so the idle
     // screen keeps those pixels for the drive controls.
     expect(count(screen, "hub.connectionMessage")).toBe(3);
-    expect(screen).toContain("{hub.connectionMessage || hub.carSilent ? (");
-    // In-flow strip (2026-12-14): it takes real layout space above the bottom
-    // edge, so it can never cover the Connectivity cards. The dead-space /
-    // overlap fix moved it off the absolute overlay.
     expect(screen).toContain(
-      'className="flex-shrink-0 items-center justify-center"',
+      "{connNote || hub.connectionMessage || hub.carSilent ? (",
     );
-    // Fixed-height slot (2026-12-14): the strip height never changes, so a
-    // message showing/hiding cannot shift the content above it.
-    expect(screen).toContain("style={{ height: 34 }}");
+    // Overlay strip (owner, 2026-12-14): the line floats over the content and
+    // never moves it. It keeps a fixed height and ignores touches, so the
+    // controls under it still work while it is shown.
+    expect(screen).toContain('className="items-center justify-center"');
+    expect(screen).toContain('position: "absolute",');
+    expect(screen).toContain('pointerEvents: "none",');
+    expect(screen).toContain("height: 34,");
     expect(screen).not.toContain("absolute bottom-2");
     expect(screen).not.toContain('className="h-12 flex-shrink-0 justify-end"');
     expect(screen).not.toContain('className="absolute left-3 right-3 z-50');
@@ -84,9 +84,7 @@ describe("U-119c · the hub's connection message reaches the screen", () => {
   });
 
   it("exactly ONE strip exists (9029a79 removed three duplicate toasts)", () => {
-    expect(count(screen, "{hub.connectionMessage || hub.carSilent ? (")).toBe(
-      1,
-    );
+    expect(count(screen, "hub.connectionMessage || hub.carSilent")).toBe(1);
   });
 
   it("the hub still exposes both halves of the pair to the screen", () => {

@@ -1078,6 +1078,28 @@ export function RemoteControlScreen({ navigation }: Props) {
 
   const [showRouter, setShowRouter] = useState(false);
 
+  // 2026-12-14 (owner): the Connectivity panel's own status line is an OVERLAY
+
+  // on the panel — it must not push the content up or down when it appears.
+
+  const [connNote, setConnNote] = useState<{
+
+    tone: "error" | "ok" | "info";
+
+    text: string;
+
+  } | null>(null);
+
+  // The note belongs to the Connectivity panel only — leaving the tab clears
+
+  // it, so it can never float over the drive controls.
+
+  useEffect(() => {
+
+    if (!showRouter) setConnNote(null);
+
+  }, [showRouter]);
+
   // U-102 (owner: the Connectivity screen must open as the split DIRECTLY):
 
   // default the method to Bluetooth so the left=method / right=network panes
@@ -1621,11 +1643,19 @@ export function RemoteControlScreen({ navigation }: Props) {
 
           paddingTop: Math.max(insets.top, 8),
 
-          paddingLeft: 12,
+          paddingLeft: 20,
 
-          paddingRight: 12,
+          paddingRight: 20,
 
-          paddingBottom: Math.max(insets.bottom, 4),
+          // 2026-12-14 (owner): the Connectivity tab reaches the bottom edge.
+
+          // Every other tab keeps the reserved bottom strip it had.
+
+          paddingBottom:
+
+            Math.max(insets.bottom, 4) +
+
+            (showRouter || activeMode.id === "website-server" ? 0 : 34),
 
         }}
 
@@ -2538,7 +2568,15 @@ export function RemoteControlScreen({ navigation }: Props) {
                   className="min-h-0 flex-1 overflow-hidden rounded-2xl border border-line bg-card"
 
                   contentContainerStyle={{
-                    padding: 10,
+                    paddingHorizontal: 12,
+
+                    paddingTop: 10,
+
+                    // Room for the overlay status line, so the last row is
+
+                    // never hidden behind it.
+
+                    paddingBottom: 44,
                     gap: 6,
                     flexGrow: 1,
                   }}
@@ -2571,7 +2609,9 @@ export function RemoteControlScreen({ navigation }: Props) {
 
                     }
 
-                    fillHeight
+                    overlayMessages
+
+                    onMessage={setConnNote}
 
                     manage
 
@@ -2785,28 +2825,57 @@ export function RemoteControlScreen({ navigation }: Props) {
 
         )}
 
-        {/* 2026-12-14 (owner: "when there is notification on the bottom the
-            whole contents above gets shifted to top"): the message lives in a
-            FIXED-HEIGHT slot in the bottom dead space (above the camera /
-            safe-area buffer). Empty or full, the slot keeps its height, so
-            showing/hiding a message never moves anything above it. This
-            slot replaces the in-flow strip, which grew/shrank the stack and
-            shoved the content up every time a message arrived. */}
+        {/* 2026-12-14 (owner: "the stripe notification message should not
+            displace up and should be overlaid over all"): the message is an
+            OVERLAY above the phone's bottom bar. It takes no layout space, so
+            showing or hiding it never moves the content. The tabs below keep
+            their own bottom strip (added as padding) so their panels stay the
+            same size, and the Connectivity panel reaches the bottom edge. */}
         <View
           accessibilityLiveRegion="polite"
-          className="flex-shrink-0 items-center justify-center"
-          style={{ height: 34 }}
+          className="items-center justify-center"
+          style={{
+
+            position: "absolute",
+
+            left: 20,
+
+            right: 20,
+
+            // Keep the line clear of the phone's bottom bar; it still floats
+
+            // over the panel instead of moving it.
+
+            bottom: Math.max(insets.bottom, 6),
+
+            height: 34,
+
+            zIndex: 20,
+
+            pointerEvents: "none",
+
+          }}
         >
-          {hub.connectionMessage || hub.carSilent ? (
+          {connNote || hub.connectionMessage || hub.carSilent ? (
             <View className="w-full max-w-[520px]">
               <InlineMessage
                 tone={
-                  hub.connectionMessage && hub.connectionMsgType !== "error"
-                    ? "ok"
-                    : "error"
+                  connNote
+
+                    ? connNote.tone === "info"
+                      ? "info"
+                      : connNote.tone
+
+                    : hub.connectionMessage && hub.connectionMsgType !== "error"
+
+                      ? "ok"
+
+                      : "error"
                 }
               >
-                {hub.connectionMessage ??
+                {connNote?.text ??
+
+                  hub.connectionMessage ??
                   "The car has not answered for a while \u2014 it may have frozen. Check its power and reconnect when it is ready."}
               </InlineMessage>
             </View>

@@ -133,7 +133,11 @@ describe("U-121 Phase D — the hub stamps frames and evaluates the rule", () =>
 
 describe("U-121 Phase D — the Remote deck says so honestly", () => {
   it("the strip renders from the hub verdict with an honest instruction", () => {
-    expect(screen).toContain("{hub.connectionMessage || hub.carSilent ? (");
+    // 2026-12-14: the strip is an overlay, and the Connectivity panel's own
+    // note shows in the same place, so the condition is connNote-first.
+    expect(screen).toContain(
+      "{connNote || hub.connectionMessage || hub.carSilent ? (",
+    );
     expect(screen).toContain("may have frozen");
     // It reuses the ONE inline-message primitive — no new design language.
     expect(screen).toContain("The car has not answered for a while");

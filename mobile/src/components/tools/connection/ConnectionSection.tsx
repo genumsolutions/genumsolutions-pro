@@ -218,6 +218,11 @@ export type ConnectionSectionProps = {
       a dead band below short content. The host reserves a small bottom
       strip for the short notification, so content still ends clear of it. */
   fillHeight?: boolean;
+  /** 2026-12-14 (owner): the host shows the section's status line as an
+      overlay, so it must not render inside the flow and move the content. */
+  overlayMessages?: boolean;
+  /** Feeds that overlay: the newest status line, or null when there is none. */
+  onMessage?: (m: Message | null) => void;
 };
 
 export function ConnectionSection({
@@ -228,6 +233,8 @@ export function ConnectionSection({
   feedbackTap,
   manage = false,
   fillHeight = false,
+  overlayMessages = false,
+  onMessage,
 }: ConnectionSectionProps) {
   const accent = useAccentColor();
   const {
@@ -347,6 +354,22 @@ export function ConnectionSection({
   const controlPageReachable =
     isCarPageReachable(carPageServing, wifiEnabled) && controlIp !== null;
 
+  // 2026-12-14 (owner): hand the status line to the host's overlay. The line is
+  // the section's own newest message; the transport switch line follows only
+  // while the section has nothing newer to say.
+  useEffect(() => {
+    if (!onMessage) return;
+    if (message) {
+      onMessage(message);
+      return;
+    }
+    if (transportSwitch.line) {
+      onMessage({ tone: "info", text: transportSwitch.line });
+      return;
+    }
+    onMessage(null);
+  }, [message, transportSwitch.line, onMessage]);
+
   // U-86: Wi-Fi is one target now. The car being on its own hotspot or on a
   // router is a fact about the car, not a mode the user picks, so there is
   // nothing to choose here - the list below shows the real network names.
@@ -379,6 +402,27 @@ export function ConnectionSection({
     }
     return methodDef.targets[0] ?? null;
   }, [liveTarget, methodDef]);
+
+  /** 2026-12-14 (owner): ONE line of live data about the connection the card's
+      button makes — the network name and, when it is known, its address. Built
+      here from car truth so the card never shows a second, stale copy. */
+  const wifiTargetInfo = useMemo(() => {
+    if (setupTarget?.id !== "car-wifi") return null;
+    const name = onOwnHotspot
+      ? (carApName ?? reportedSsid)
+      : (reportedSsid ?? carApName);
+    const ip = controlPageReachable ? controlIp : reportedIp;
+    const parts = [name, ip].filter((p): p is string => Boolean(p));
+    return parts.length ? parts.join("  ·  ") : null;
+  }, [
+    setupTarget?.id,
+    onOwnHotspot,
+    carApName,
+    reportedSsid,
+    controlPageReachable,
+    controlIp,
+    reportedIp,
+  ]);
 
   const routers = useMemo(
     () =>
@@ -698,7 +742,7 @@ export function ConnectionSection({
                 accessibilityLabel={m.label}
                 accessibilityState={{ selected }}
                 testID={`conn-method-${m.id}`}
-                className={`min-w-0 flex-1 items-center gap-1 rounded-lg border px-2 py-3 ${
+                className={`min-w-0 flex-1 flex-row items-center justify-center gap-1.5 rounded-lg border px-2 py-1.5 ${
                   selected
                     ? "border-select-ink bg-select-bg"
                     : "border-line bg-card"
@@ -706,22 +750,17 @@ export function ConnectionSection({
               >
                 <Feather
                   name={METHOD_ICON[m.id]}
-                  size={13}
+                  size={12}
                   color={selected ? accent : "#475569"}
                 />
                 <Text
                   numberOfLines={1}
-                  className={`text-[12px] font-black ${
+                  className={`text-[11px] font-black ${
                     selected ? "text-select-ink" : "text-ink"
                   }`}
                 >
                   {m.label}
                 </Text>
-                <View
-                  className={`h-1 w-1 rounded-full ${
-                    selected ? "bg-success" : "bg-border"
-                  }`}
-                />
               </Pressable>
             );
           })}
@@ -738,12 +777,13 @@ export function ConnectionSection({
             onScanBluetooth={() => void scanBluetooth()}
             onConnectBluetooth={connectBluetooth}
             onConnectWifi={connectWifi}
+            targetInfo={wifiTargetInfo}
           />
         ) : null}
           </>
         )}
 
-        {transportSwitch.line ? (
+        {transportSwitch.line && !overlayMessages ? (
           <InlineMessage tone="info">
             {transportSwitch.line}
           </InlineMessage>
@@ -752,7 +792,7 @@ export function ConnectionSection({
         {/* ONE message surface for the whole section — it sits at the top of
             the LEFT pane so a confirmation or a failure is never below the
             fold of either pane. */}
-        {message ? (
+        {message && !overlayMessages ? (
           <InlineMessage tone={message.tone}>{message.text}</InlineMessage>
         ) : null}
 
@@ -1261,6 +1301,7 @@ function MethodSetup({
   onScanBluetooth,
   onConnectBluetooth,
   onConnectWifi,
+  targetInfo,
 }: {
   method: (typeof CONNECTION_METHODS)[number];
   target: ConnectionTarget;
@@ -1275,6 +1316,8 @@ function MethodSetup({
     bonded?: boolean,
   ) => Promise<void>;
   onConnectWifi: (t: ConnectionTargetId) => Promise<void>;
+  /** The live name (and address) of the connection this card makes. */
+  targetInfo?: string | null;
 }) {
   // U-84: the "Where is the car?" split is GONE, and 2026-10-12 the Bluetooth
   // "What do you want to do?" chooser is gone with it. Each method now renders
@@ -1298,6 +1341,7 @@ function MethodSetup({
         onScanBluetooth={onScanBluetooth}
         onConnectBluetooth={onConnectBluetooth}
         onConnectWifi={onConnectWifi}
+        targetInfo={targetInfo}
       />
 
       {/* 2026-10-10 (owner: "it show multiple things like connect and find
@@ -1324,6 +1368,7 @@ function TargetBody({
   onScanBluetooth,
   onConnectBluetooth,
   onConnectWifi,
+  targetInfo,
 }: {
   target: ConnectionTarget;
   busy: boolean;
@@ -1337,6 +1382,7 @@ function TargetBody({
     bonded?: boolean,
   ) => Promise<void>;
   onConnectWifi: (t: ConnectionTargetId) => Promise<void>;
+  targetInfo?: string | null;
 }) {
   const unavailable = targetUnavailableReason(target.id, {
     carOnOwnRouter: carOnRouter,
@@ -1363,15 +1409,18 @@ function TargetBody({
               WiFi (LAN) in the meantime.
             </InlineMessage>
           ) : (
-            <ActionButton
-              label={sppStatus === "scanning" ? "Searching…" : "Find my car"}
-              icon="bluetooth"
-              onPress={onScanBluetooth}
-              disabled={
-                busy || sppStatus === "scanning" || Boolean(unavailable)
-              }
-              testID="conn-bt-scan"
-            />
+            <View className="flex-row items-center justify-end gap-2">
+              <ActionButton
+                compact
+                label={sppStatus === "scanning" ? "Searching…" : "Find my car"}
+                icon="bluetooth"
+                onPress={onScanBluetooth}
+                disabled={
+                  busy || sppStatus === "scanning" || Boolean(unavailable)
+                }
+                testID="conn-bt-scan"
+              />
+            </View>
           )}
           {unavailable ? (
             <InlineMessage tone="info">{unavailable}</InlineMessage>
@@ -1386,14 +1435,32 @@ function TargetBody({
       ) : null}
       {/* U-86: one Connect action, whatever network the car is on. */}
       {target.id === "car-wifi" ? (
-        <View className="mt-2">
-          <ActionButton
-            label="Connect"
-            icon="wifi"
-            onPress={() => void onConnectWifi(target.id)}
-            disabled={busy || Boolean(unavailable)}
-            testID={`conn-wifi-connect-${target.id}`}
-          />
+        <View className="mt-2 gap-1">
+          {/* 2026-12-14 (owner): the network this button joins comes FIRST, as
+              one live line, and the action is a small pill beside it — one
+              copy, no repeat in the card title. */}
+          <View className="flex-row items-center gap-2">
+            <View
+              className="min-h-7 min-w-0 flex-1 flex-row items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1"
+              testID="conn-wifi-target-info"
+            >
+              <Feather name="wifi" size={11} color="#475569" />
+              <Text
+                numberOfLines={1}
+                className="min-w-0 flex-1 text-[10px] text-muted"
+              >
+                {targetInfo ?? "Network not known yet"}
+              </Text>
+            </View>
+            <ActionButton
+              compact
+              label="Connect"
+              icon="wifi"
+              onPress={() => void onConnectWifi(target.id)}
+              disabled={busy || Boolean(unavailable)}
+              testID={`conn-wifi-connect-${target.id}`}
+            />
+          </View>
           {unavailable ? (
             <InlineMessage tone="info">{unavailable}</InlineMessage>
           ) : null}
