@@ -650,7 +650,7 @@ export function ConnectionSection({
     // padding:10, so this mt-2 stacked on top of it — 18 px above the method
     // row where every other gap on the panel is 6-8 px. The panes' gap does the
     // spacing; the host owns the outer edge.
-    <View className="w-full gap-2">
+    <View className={fillHeight ? "w-full min-h-0 flex-1 gap-2" : "w-full gap-2"}>
       {/* U-108 (owner 2026-10-13): the status + disconnect strip that used to
           sit here is gone — the link status is in the Remote chrome (right of
           Back) and the Bluetooth / Wi-Fi disconnect buttons are on the row
@@ -780,7 +780,7 @@ export function ConnectionSection({
           rows appear only after an explicit Search (WifiPanel `showScanned`).
           The "Other ESP / IoT projects" entry card is deleted per the owner
           (2026-10-23/24); the in-place add form below is the way in. */}
-      <View className="w-full gap-1.5">
+      <View className={fillHeight ? "min-h-0 w-full flex-1 gap-1.5" : "w-full gap-1.5"}>
         {method === "wifi" || method === "bluetooth" ? (
           <>
             {/* U-124 ⑩ (owner 2026-10-24): "you can merge these two sections
@@ -791,7 +791,7 @@ export function ConnectionSection({
                 Edit and Delete stay visible), the info card under it.
                 The old separate "Switch networks" heading is what made them
                 read as two sections. */}
-            <Text className="text-[10px] font-black uppercase tracking-widest text-navy">
+            <Text className="text-[13px] font-black uppercase tracking-widest text-navy">
               {manage ? "Car network" : "Networks"}
             </Text>
 
@@ -803,7 +803,7 @@ export function ConnectionSection({
                 the car and autofilled most of the time (the car's own AP
                 address when it is on the hotspot, its reported STA IP when it
                 is on a router, the fleet default only as a last resort). */}
-            <View testID="switch-networks">
+            <View testID="switch-networks" style={fillHeight ? { flex: 1, minHeight: 0 } : undefined}>
               <WifiPanel
                 routers={routers}
                 scanned={carScan ?? []}

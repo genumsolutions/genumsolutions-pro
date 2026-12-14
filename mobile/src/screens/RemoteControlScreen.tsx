@@ -1625,7 +1625,7 @@ export function RemoteControlScreen({ navigation }: Props) {
 
           paddingRight: 12,
 
-          paddingBottom: Math.max(insets.bottom, 8),
+          paddingBottom: Math.max(insets.bottom, 4),
 
         }}
 
@@ -2540,6 +2540,7 @@ export function RemoteControlScreen({ navigation }: Props) {
                   contentContainerStyle={{
                     padding: 10,
                     gap: 6,
+                    flexGrow: 1,
                   }}
 
                   keyboardShouldPersistTaps="handled"

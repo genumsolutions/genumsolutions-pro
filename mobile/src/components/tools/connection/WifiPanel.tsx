@@ -293,7 +293,7 @@ export function WifiPanel({
   };
 
   return (
-    <View testID="wifi-panel" style={fillHeight && !inlineList ? { flex: 1 } : undefined}>
+    <View testID="wifi-panel" style={fillHeight ? { flex: 1, minHeight: 0 } : undefined}>
       {/* After a switch the phone is on the wrong network, so say so once.
           Android will not join a Wi-Fi network silently, so this is an action
           the user has to take — but owner 2026-10-10: no guidance subtitles,
@@ -318,7 +318,9 @@ export function WifiPanel({
           style={
             fillHeight && !inlineList
               ? { minHeight: ROUTER_LIST_MAX_HEIGHT }
-              : undefined
+              : fillHeight
+                ? { flex: 1, minHeight: 0 }
+                : undefined
           }
         >
           {rows.map((r, i) => (
@@ -423,7 +425,7 @@ export function WifiPanel({
       {/* Scanning is how a new network is found — the phone's own "refresh".
           U-93: when it cannot work, it SAYS why (the owner's "router select
           not working sometime" — a silently dead button reads as a bug). */}
-      <View className="mt-1.5 flex-row gap-1.5">
+      <View style={fillHeight ? { marginTop: "auto" } : undefined} className="mt-1.5 flex-row gap-1.5">
         <Pressable
           onPress={onScan}
           disabled={busy || !reachable}
