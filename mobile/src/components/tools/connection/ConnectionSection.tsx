@@ -701,8 +701,19 @@ export function ConnectionSection({
           right below Back (`remote-disconnect-bt` / `remote-disconnect-wifi`).
           This panel is method / setup / inventory only. */}
 
-      {/* ── LEFT pane: method select + setup + the this-car inventory ── */}
+      {/* ── LEFT pane: paired cars on top, then method select + setup ── */}
       <View className="w-full gap-2">
+        {/* Paired cars (this car's known devices) — shown first, above the
+            connect button, so the user can tap a paired car to connect. */}
+        {method === "bluetooth" ? (
+          <BtInventory
+            devices={knownDevices}
+            busy={busy}
+            linked={anyLink}
+            onConnect={connectBluetooth}
+            onForget={forgetPairedCar}
+          />
+        ) : null}
         {/* 2026-12-13 (owner: the car runs ONE radio at a time now). While a
             link is live there is nothing to choose: the tab shows the live
             link, and the network manager below it. Both methods come back
@@ -796,19 +807,6 @@ export function ConnectionSection({
           <InlineMessage tone={message.tone}>{message.text}</InlineMessage>
         ) : null}
 
-        {/* ── LEFT-bottom inventory: what THIS car knows, ALWAYS visible
-            (M1, owner 2026-10-13: the paired list must not vanish when a link
-            comes up — it lives in the left-bottom half, with the switch/add
-            tools in the right half feeding it). */}
-        {method === "bluetooth" ? (
-          <BtInventory
-            devices={knownDevices}
-            busy={busy}
-            linked={anyLink}
-            onConnect={connectBluetooth}
-            onForget={forgetPairedCar}
-          />
-        ) : null}
       </View>
 
       {/* ── RIGHT pane: the manager. M1 (owner 2026-10-13): BOTH Wi-Fi and
