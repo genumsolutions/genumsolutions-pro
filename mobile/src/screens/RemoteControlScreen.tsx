@@ -580,7 +580,7 @@ export function RemoteControlScreen({ navigation }: Props) {
   const route = useRoute<Route>();
   const routeCategory = route.params?.category;
   const hub = useControlHub(routeCategory);
-  const [rampOn, setRampOn] = useState(true);
+  const rampOn = hub.rampEnabled ?? true;
   const { width, height, isLandscape } = useViewport();
   const insets = useSafeAreaInsets();
   const { themeMode } = useApp();
@@ -647,6 +647,10 @@ export function RemoteControlScreen({ navigation }: Props) {
     restartCar,
 
     maxSpeedCap,
+
+    rampEnabled,
+
+    setRampEnabled,
 
     setMaxSpeedCap,
 
@@ -1917,8 +1921,7 @@ export function RemoteControlScreen({ navigation }: Props) {
               <Pressable
                 onPress={() => {
                   const next = !rampOn;
-                  setRampOn(next);
-                  hub.sendCommand(next ? "RAMP;ON" : "RAMP;OFF");
+                  setRampEnabled(next);
                 }}
                 disabled={!canControl}
                 className="flex-row items-center gap-1 rounded-full border border-line bg-card px-3 py-1 disabled:opacity-40"

@@ -72,6 +72,8 @@ export type DevicePrefs = {
   maxSpeedCap?: number;
   /** Beginner cap on steering travel (Remote settings). Absent = full range. */
   maxSteerCap?: number;
+  /** Ramp speed toggle (smoothed vs instant), saved per car. */
+  rampEnabled?: boolean;
   /** Last trim value the user set (car-persisted trim). */
   trim: number;
   /** Last joystick control style the user chose. */
