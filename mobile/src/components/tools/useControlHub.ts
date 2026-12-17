@@ -1769,6 +1769,16 @@ export function useControlHub(routeCategory?: string) {
         );
         setSteerLimit((prev) => (prev === lim ? prev : lim));
       }
+      if (t.maxSpeedCap != null && t.maxSpeedCap > 0) {
+        const cap = Math.max(
+          SPEED_MIN,
+          Math.min(SPEED_MAX, Math.round(t.maxSpeedCap)),
+        );
+        setMaxSpeedCapState((prev) => (prev === cap ? prev : cap));
+      }
+      if (t.rampEnabled != null) {
+        setRampEnabledState((prev) => (prev === t.rampEnabled ? prev : t.rampEnabled!));
+      }
       // PID telemetry from TEL; frames (self-balancing live values).
       if (t.kp != null) setPidKp(t.kp);
       if (t.ki != null) setPidKi(t.ki);
@@ -4149,6 +4159,7 @@ export function useControlHub(routeCategory?: string) {
       const next = Math.max(SPEED_MIN, Math.min(SPEED_MAX, Math.round(value)));
       setMaxSpeedCapState(next);
       persistPrefsRef.current?.({ maxSpeedCap: next });
+      sendCommand(`MAXSPD${next}`);
       if (speed > next) {
         setSpeed(next);
         sendCommand(`#${next}`);

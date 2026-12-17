@@ -46,6 +46,10 @@ export type CarTelemetry = {
    * Car-persisted car truth; the app mirrors it into steerLimit state.
    */
   steerLimit?: number;
+  /** Car-persisted beginner speed cap (MAXSPD=). */
+  maxSpeedCap?: number;
+  /** Car-persisted ramp toggle (RAMP=). */
+  rampEnabled?: boolean;
   // AUTO live PID
   kp?: number;
   ki?: number;
@@ -650,6 +654,8 @@ export function parseTelemetryLine(line: string): CarTelemetry {
       else if (key === "TRIP") telemetry.trip = Number(val) || 0;
       else if (key === "MSTEER") telemetry.maxSteer = Number(val) || 0;
       else if (key === "STEER") telemetry.steerLimit = Number(val) || 0;
+      else if (key === "MAXSPD") telemetry.maxSpeedCap = Number(val) || 0;
+      else if (key === "RAMP") telemetry.rampEnabled = val === "1" || val.toUpperCase() === "ON";
       else if (key === "STATUS") telemetry.status = val;
       else if (key === "CAP") {
         // A-7 (fleet parity with the remote's R-10): the car announces the
