@@ -373,7 +373,7 @@ export function WifiPanel({
                   />
                   <Text
                     numberOfLines={1}
-                    className={`flex-1 text-[12px] ${
+                    className={`flex-1 text-[13px] ${
                       r.state === "active"
                         ? "font-bold text-ink"
                         : r.switchable && reachable
