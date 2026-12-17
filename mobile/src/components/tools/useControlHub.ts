@@ -125,6 +125,7 @@ import {
   buildSteer,
   buildTimeLine,
   FACTORY_RESET_LINE,
+  RESTART_CAR_LINE,
   type ScanNetwork,
 } from "../../services/carProtocol";
 import { MODE_NAMES as ESP_MODE_NAMES } from "../../config/roboCarCatalog";
@@ -171,6 +172,8 @@ const EVERY_LINK_COMMANDS = new Set([
   "SERVO90",
   "REQ_STATE",
   "S",
+  // App "Restart car" button: a system command, reaches the car over any link.
+  "RESTART",
   // A-27: router-registry commands are SYSTEM commands -- they can switch the
   // car's network but never drive; reaching the car over WHATEVER link is
   // live (WS for wireless cars, BT for the hand-held remote path) rides the
@@ -617,7 +620,19 @@ export function useControlHub(routeCategory?: string) {
   const [useJoystick, setUseJoystickState] = useState(false);
 
   // ---- ESP32-remote safety limits ----
-  const safetyLimits = DEFAULT_SAFETY_LIMITS;
+  // Owner: a beginner-friendly cap on top speed and on steering travel, saved
+  // per car. Defaults keep the old full range (no hidden restriction).
+  const [maxSpeedCap, setMaxSpeedCapState] = useState(SPEED_MAX);
+  const [maxSteerCap, setMaxSteerCapState] = useState(STEER_LIMIT_MAX);
+  const safetyLimits = React.useMemo(
+    () => ({
+      ...DEFAULT_SAFETY_LIMITS,
+      maxSpeed: maxSpeedCap,
+      maxSignedDrive: maxSpeedCap,
+      maxSteerDeviation: maxSteerCap,
+    }),
+    [maxSpeedCap, maxSteerCap],
+  );
 
   // ---- Relays for non-robocar categories ----
   const [relays, setRelays] = useState<Record<number, boolean>>({});
@@ -810,6 +825,13 @@ export function useControlHub(routeCategory?: string) {
 
   const mountedRef = useRef(true);
   const manualCloseRef = useRef(false);
+  // One token per connect attempt. Cancel (or any manual disconnect) bumps it,
+  // so an in-flight multi-try dial stops at its next checkpoint instead of
+  // reconnecting behind the user's back after Cancel.
+  const connectAttemptRef = useRef(0);
+  // App "Restart car" state (button in the Remote settings panel).
+  const [carRestarting, setCarRestarting] = useState(false);
+  const carRestartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // T10 (2026-12-02): one pending FACTORY;RESET acknowledgement at a time.
   // The car answers on REPLY=FACTORY;CLEARED; the reset path waits for it
   // before deleting cloud/local data or reporting success.
@@ -1003,6 +1025,17 @@ export function useControlHub(routeCategory?: string) {
           if (resolved.servo != null) setServo(resolved.servo);
           if (resolved.steerLimit != null) setSteerLimit(resolved.steerLimit);
           if (resolved.trim != null) setTrim(resolved.trim);
+          if (typeof resolved.maxSpeedCap === "number")
+            setMaxSpeedCapState(
+              Math.max(SPEED_MIN, Math.min(SPEED_MAX, resolved.maxSpeedCap)),
+            );
+          if (typeof resolved.maxSteerCap === "number")
+            setMaxSteerCapState(
+              Math.max(
+                STEER_LIMIT_MIN,
+                Math.min(STEER_LIMIT_MAX, resolved.maxSteerCap),
+              ),
+            );
           if (resolved.useJoystick != null)
             setUseJoystickState(resolved.useJoystick);
           const rememberedRouterEnabled =
@@ -1255,6 +1288,9 @@ export function useControlHub(routeCategory?: string) {
         // changes it; a factory reset of the car never clears it (the pick is
         // a device choice, not a car fact).
         connMethod,
+        // Beginner caps on top speed and steering travel (saved per car).
+        maxSpeedCap,
+        maxSteerCap,
         // Most recently selected transport for command routing during a
         // connection transition.
         wirelessMethod,
@@ -1329,6 +1365,8 @@ export function useControlHub(routeCategory?: string) {
       carSsidAnswer,
       connMethod,
       wirelessMethod,
+      maxSpeedCap,
+      maxSteerCap,
     ],
   );
 
@@ -1595,6 +1633,10 @@ export function useControlHub(routeCategory?: string) {
       if (telemetryFlushTimerRef.current) {
         clearTimeout(telemetryFlushTimerRef.current);
         telemetryFlushTimerRef.current = null;
+      }
+      if (carRestartTimerRef.current) {
+        clearTimeout(carRestartTimerRef.current);
+        carRestartTimerRef.current = null;
       }
     };
   }, []);
@@ -2507,6 +2549,10 @@ export function useControlHub(routeCategory?: string) {
       // the bluetooth is already connected").
       setConnMethodState("bluetooth");
       persistPrefsRef.current?.({ connMethod: "bluetooth" });
+      // A new attempt supersedes any earlier in-flight attempt.
+      const attemptId = ++connectAttemptRef.current;
+      const cancelled = () =>
+        !mountedRef.current || connectAttemptRef.current !== attemptId;
       setConnectingAddress(device.address);
       setError(null);
       const switchingFromWifi =
@@ -2524,9 +2570,15 @@ export function useControlHub(routeCategory?: string) {
         }
         await waitForTransportHandoff();
         manualCloseRef.current = false;
+        if (cancelled()) {
+          setConnecting(false);
+          setConnectingAddress(null);
+          return { ok: false, reason: "Cancelled." };
+        }
         let lastBtError: unknown = null;
         const btAttempts = switchingFromWifi ? BT_HANDOFF_ATTEMPTS : 1;
         for (let attempt = 0; attempt < btAttempts; attempt++) {
+          if (cancelled()) break;
           try {
             await sppService.connect(device.address);
             lastBtError = null;
@@ -2537,6 +2589,18 @@ export function useControlHub(routeCategory?: string) {
               await sleepMs(TRANSPORT_RETRY_GAP_MS);
             }
           }
+        }
+        if (cancelled()) {
+          if (sppService.isConnected) {
+            try {
+              await sppService.disconnect();
+            } catch {
+              /* ignore */
+            }
+          }
+          setConnecting(false);
+          setConnectingAddress(null);
+          return { ok: false, reason: "Cancelled." };
         }
         if (lastBtError !== null) throw lastBtError;
         sppLastAddressRef.current = device.address;
@@ -2673,7 +2737,11 @@ export function useControlHub(routeCategory?: string) {
   // The firmware grants one transport ownership at a time. Switching methods
   // must close the current transport before dialing the requested one.
   const handleWifiConnect = useCallback(
-    async (overrideUrl?: string) => {
+    async (overrideUrl?: string, singleAttempt?: boolean) => {
+      // A new attempt supersedes any earlier in-flight attempt.
+      const attemptId = ++connectAttemptRef.current;
+      const cancelled = () =>
+        !mountedRef.current || connectAttemptRef.current !== attemptId;
       // A failed connect is indistinguishable from success just by looking at
       // the flags; clear everything stale so the next attempt starts from a
       // clean board. (U-69: the old code stored the failure and returned
@@ -2730,6 +2798,10 @@ export function useControlHub(routeCategory?: string) {
         sppService.isConnected ||
         sppService.isConnecting ||
         bleService.isConnected;
+      // Reconnect (from the dialog) makes ONE clean attempt: no retry loop and
+      // no background discovery sweep. A full Connect keeps its retries.
+      const dialTargets = singleAttempt ? dialUrls.slice(0, 1) : dialUrls;
+      const dialTries = singleAttempt ? 1 : WIFI_HANDOFF_ATTEMPTS;
       manualCloseRef.current = switchingFromBluetooth;
       setWirelessMethod("wifi");
       setConnecting(true);
@@ -2747,20 +2819,36 @@ export function useControlHub(routeCategory?: string) {
           setLinkVerified(false);
         }
         await waitForTransportHandoff();
+        if (cancelled()) {
+          setConnecting(false);
+          return { ok: false, reason: "Cancelled." };
+        }
         manualCloseRef.current = false;
         // Retry the dial. After a Bluetooth handoff the car must restart
         // its hotspot and serving stack. At low free memory serving can
         // still be parked on first try. connect() alone proves nothing.
         // waitForCarAnswer proves car replied. So each try is both.
         let answered = false;
-        let workingUrl = dialUrls[0];
-        for (const wsUrl of dialUrls) {
-        for (let attempt = 0; attempt < WIFI_HANDOFF_ATTEMPTS; attempt++) {
+        let workingUrl = dialTargets[0];
+        for (const wsUrl of dialTargets) {
+        if (cancelled()) break;
+        for (let attempt = 0; attempt < dialTries; attempt++) {
+          if (cancelled()) break;
           await wifiService.connect(wsUrl);
+          if (cancelled()) {
+            try { await wifiService.disconnect(); } catch { /* ignore */ }
+            setConnecting(false);
+            return { ok: false, reason: "Cancelled." };
+          }
           answered = await wifiService.waitForCarAnswer();
+          if (cancelled()) {
+            try { await wifiService.disconnect(); } catch { /* ignore */ }
+            setConnecting(false);
+            return { ok: false, reason: "Cancelled." };
+          }
           if (answered) workingUrl = wsUrl;
           if (answered || !mountedRef.current) break;
-          if (attempt + 1 < WIFI_HANDOFF_ATTEMPTS) {
+          if (attempt + 1 < dialTries) {
             try {
               await wifiService.disconnect();
             } catch {
@@ -2769,6 +2857,10 @@ export function useControlHub(routeCategory?: string) {
             manualCloseRef.current = false;
             await sleepMs(TRANSPORT_RETRY_GAP_MS);
           }
+        }
+        if (cancelled()) {
+          setConnecting(false);
+          return { ok: false, reason: "Cancelled." };
         }
         if (!mountedRef.current) {
           return {
@@ -2800,7 +2892,13 @@ export function useControlHub(routeCategory?: string) {
         // do NOT give up here -- the address may simply be stale (the car moved
         // routers and this is the old lease). Look, exactly like the refused
         // path below.
-        const lookedHalf = await findCarForUser();
+        const lookedHalf = singleAttempt
+          ? { ok: false, host: null }
+          : await findCarForUser();
+        if (cancelled()) {
+          setConnecting(false);
+          return { ok: false, reason: "Cancelled." };
+        }
         if (lookedHalf.ok && lookedHalf.host) {
           try {
             await wifiService.connect(CAR_WS_URL(lookedHalf.host));
@@ -2842,7 +2940,13 @@ export function useControlHub(routeCategory?: string) {
         // probe), then a bounded /24 sweep of the phone's own subnet. Every
         // ingredient is app-local (NetInfo + the car's own /status), so this
         // needs no new APK and costs nothing when the phone is somewhere else.
-        const looked = await findCarForUser();
+        const looked = singleAttempt
+          ? { ok: false, host: null }
+          : await findCarForUser();
+        if (cancelled()) {
+          setConnecting(false);
+          return { ok: false, reason: "Cancelled." };
+        }
         if (looked.ok && looked.host) {
           try {
             await wifiService.connect(CAR_WS_URL(looked.host));
@@ -2891,7 +2995,10 @@ export function useControlHub(routeCategory?: string) {
       }
     },
     [wifiUrl, phoneIp, showConnectionMessage, wirelessMethod, findCarForUser],
-  ) as (overrideUrl?: string) => Promise<ConnectOutcome>;
+  ) as (
+    overrideUrl?: string,
+    singleAttempt?: boolean,
+  ) => Promise<ConnectOutcome>;
 
   // U-80b: AUTO-discover when the PHONE lands on a new network.
   //
@@ -2999,6 +3106,7 @@ export function useControlHub(routeCategory?: string) {
   const handleWifiDisconnect = useCallback(async () => {
     if (disconnectingRef.current) return;
     disconnectingRef.current = true;
+    connectAttemptRef.current += 1;
     setDisconnectingLink("wifi");
     manualCloseRef.current = true;
     wifiService.markManualClose();
@@ -3059,6 +3167,7 @@ export function useControlHub(routeCategory?: string) {
   const handleBtDisconnect = useCallback(async () => {
     if (disconnectingRef.current) return;
     disconnectingRef.current = true;
+    connectAttemptRef.current += 1;
     setDisconnectingLink("bluetooth");
     manualCloseRef.current = true;
     sppService.manualClose = true;
@@ -3379,6 +3488,7 @@ export function useControlHub(routeCategory?: string) {
     // Persist everything before tearing down so the car remembers for next
     // power cycle (owner: "remember state after restart").
     persistPrefsRef.current?.({ modeId: activeMode.id });
+    connectAttemptRef.current += 1;
     manualCloseRef.current = true;
     sppService.manualClose = true;
     wifiService.markManualClose();
@@ -4028,9 +4138,64 @@ export function useControlHub(routeCategory?: string) {
   const handleEStop = useCallback(() => {
     setDriveDirOnce("S");
     setDriveStatusOnce("EMERGENCY STOP");
-    sendCommand("ESTOP");
+    // The car firmware has no ESTOP handler: stop with the lines it DOES obey.
+    sendCommand("S");
     sendCommand("SPD0");
     sendCommand("SERVO90");
+  }, [sendCommand]);
+
+  // Beginner caps (Remote settings): clamp, send the new value to the car when
+  // it is lowered below the current setting, and persist per car.
+  const setMaxSpeedCap = useCallback(
+    (value: number) => {
+      const next = Math.max(SPEED_MIN, Math.min(SPEED_MAX, Math.round(value)));
+      setMaxSpeedCapState(next);
+      persistPrefsRef.current?.({ maxSpeedCap: next });
+      if (speed > next) {
+        setSpeed(next);
+        sendCommand(`#${next}`);
+      }
+    },
+    [speed, sendCommand],
+  );
+  const setMaxSteerCap = useCallback(
+    (value: number) => {
+      const next = Math.max(
+        STEER_LIMIT_MIN,
+        Math.min(STEER_LIMIT_MAX, Math.round(value)),
+      );
+      setMaxSteerCapState(next);
+      persistPrefsRef.current?.({ maxSteerCap: next });
+      if (steerLimit > next) {
+        setSteerLimit(next);
+        sendCommand(buildSteer(next));
+      }
+    },
+    [steerLimit, sendCommand],
+  );
+
+  // App "Restart car" button: warn all links, stop the drive, send RESTART
+  // (ack RESTART;OK on STATE), and let the standard reconnect prompt handle
+  // the restart drop. Works for every car that carries the RESTART handler.
+  const restartCar = useCallback((): { ok: boolean; error?: string } => {
+    const live =
+      sppService.isConnected || bleService.isConnected || wifiService.isConnected;
+    if (!live) {
+      return { ok: false, error: "Connect to the car first, then tap Restart car." };
+    }
+    sendCommand("S");
+    sendCommand("SPD0");
+    sendCommand("SERVO90");
+    sendCommand(RESTART_CAR_LINE);
+    setDriveDirOnce("S");
+    setDriveStatusOnce("Restarting car");
+    setCarRestarting(true);
+    if (carRestartTimerRef.current) clearTimeout(carRestartTimerRef.current);
+    carRestartTimerRef.current = setTimeout(() => {
+      carRestartTimerRef.current = null;
+      setCarRestarting(false);
+    }, 20000);
+    return { ok: true };
   }, [sendCommand]);
 
   // Mode select = the ESP confirm path: clear the queue, send the token
@@ -4137,8 +4302,10 @@ export function useControlHub(routeCategory?: string) {
   const handleReconnectConfirm = useCallback((): Promise<unknown> => {
     setReconnectDue(false);
     setCarRestartNotice(null);
+    // Reconnect makes ONE clean attempt of the method that dropped (the card
+    // promises that). No retry loop, no background discovery sweep.
     return reconnectMethod === "Wi-Fi"
-      ? handleWifiConnect()
+      ? handleWifiConnect(undefined, true)
       : handleSppsRetry();
   }, [reconnectMethod, handleWifiConnect, handleSppsRetry]);
 
@@ -4154,6 +4321,11 @@ export function useControlHub(routeCategory?: string) {
     // restart-raised prompt could never be dismissed (F-85: when the cause
     // clears, so does the prompt).
     setCarRestartNotice(null);
+    // Cancel is final: stop any in-flight connect/reconnect attempt and do
+    // not let it dial again behind the user's back.
+    connectAttemptRef.current += 1;
+    setConnecting(false);
+    setConnectingAddress(null);
     manualCloseRef.current = true;
     sppService.manualClose = true;
     wifiService.markManualClose();
@@ -4503,6 +4675,12 @@ export function useControlHub(routeCategory?: string) {
     carRestartNotice,
     sppSupported,
     canControl,
+    carRestarting,
+    restartCar,
+    maxSpeedCap,
+    maxSteerCap,
+    setMaxSpeedCap,
+    setMaxSteerCap,
     setWifiUrl,
     handleScan,
     forgetBluetoothDevice,

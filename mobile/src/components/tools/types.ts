@@ -68,6 +68,10 @@ export type DevicePrefs = {
   servo: number;
   /** Last steer limit the user set (2WD1M style). */
   steerLimit: number;
+  /** Beginner cap on top speed (Remote settings). Absent = full range. */
+  maxSpeedCap?: number;
+  /** Beginner cap on steering travel (Remote settings). Absent = full range. */
+  maxSteerCap?: number;
   /** Last trim value the user set (car-persisted trim). */
   trim: number;
   /** Last joystick control style the user chose. */

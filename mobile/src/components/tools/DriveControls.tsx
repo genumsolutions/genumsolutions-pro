@@ -436,6 +436,13 @@ function DualDpad({
       className={`flex-1 ${pad === "L" ? "items-start pl-2" : "items-end pr-2"} justify-center`}
     >
       <View style={{ width: cellSize * 3 + gap * 2 }}>
+        {compact ? (
+          <Text
+            className={`mb-1 text-[9px] font-black uppercase tracking-[0.22em] text-muted ${pad === "L" ? "text-left" : "text-right"}`}
+          >
+            {pad === "L" ? "Drive" : en.R.length > 0 ? "Steer" : "Unused"}
+          </Text>
+        ) : null}
         {/* Row 0: empty · F · empty */}
         <View style={{ flexDirection: "row", gap, marginBottom: gap }}>
           <DpadGap size={cellSize} />
@@ -553,6 +560,10 @@ function DualJoystick({
   const touchesRef = useRef(new Map<string, { stick: "L" | "R" }>());
   const [knobL, setKnobL] = useState({ x: 0, y: 0 });
   const [knobR, setKnobR] = useState({ x: 0, y: 0 });
+  // Ref mirrors for the 30 ms hold-resend interval: keeping the timer stable
+  // (no knob state in the effect deps) stops it restarting on every move.
+  const knobLRef = useRef({ x: 0, y: 0 });
+  const knobRRef = useRef({ x: 0, y: 0 });
 
   const canControlRef = useRef(canControl);
   canControlRef.current = canControl;
@@ -600,6 +611,7 @@ function DualJoystick({
         ny = (ny / dist) * cap;
       }
       if (stick === "L") {
+        knobLRef.current = { x: nx, y: ny };
         setKnobL({ x: nx, y: ny });
         if (report) {
           const nX = nx / cap,
@@ -615,6 +627,7 @@ function DualJoystick({
           onLeftRef.current(nX, nY);
         }
       } else {
+        knobRRef.current = { x: nx, y: ny };
         setKnobR({ x: nx, y: ny });
         if (report) {
           const nX = nx / cap;
@@ -737,18 +750,18 @@ function DualJoystick({
         if (v.stick === "R") hasR = true;
       }
       if (hasL) {
-        const knob = knobL;
+        const knob = knobLRef.current;
         const cap = radius || 1;
         onLeftRef.current(knob.x / cap, knob.y / cap);
       }
       if (hasR && rightEnabledRef.current) {
-        const knob = knobR;
+        const knob = knobRRef.current;
         const cap = radius || 1;
         onRightRef.current(knob.x / cap);
       }
     }, DRIVE_CMD_MIN_INTERVAL_MS);
     return () => clearInterval(id);
-  }, [canControl, navActiveRef, radius, knobL, knobR]);
+  }, [canControl, navActiveRef, radius]);
 
   const base = radius + 8;
   const knobSize = fill ? 52 : 40;
@@ -964,12 +977,24 @@ export function DriveControls({
     onServo(limits.servoCenter);
   }, [hapticTap, onSignedDrive, onServo, limits]);
 
+  // Stick dead zones + haptics: small thumb rest must not move the car, and a
+  // short tap tells the user the stick engaged / released.
+  const prevDriveEngagedRef = useRef(false);
+  const prevSteerEngagedRef = useRef(false);
+  const LEFT_STICK_DEADZONE = 0.15;
+  const RIGHT_STICK_DEADZONE = 0.08;
+
   const handleLeftJoy = useCallback(
     (x: number, y: number) => {
       if (!canControl) return;
+      const engaged = Math.abs(y) > LEFT_STICK_DEADZONE;
+      if (engaged !== prevDriveEngagedRef.current) {
+        prevDriveEngagedRef.current = engaged;
+        hapticTap();
+      }
       if (is2wd1m && onSignedDrive) {
-        if (Math.abs(y) <= 0.05) {
-          onSignedDrive(0);
+        if (Math.abs(y) <= LEFT_STICK_DEADZONE) {
+          if (prevDriveEngagedRef.current === false) onSignedDrive(0);
           return;
         }
         const raw = Math.round((Math.min(1, Math.abs(y)) * 255) / 5) * 5;
@@ -978,9 +1003,9 @@ export function DriveControls({
         return;
       }
       const d = is2wd1m
-        ? y < -0.25
+        ? y < -LEFT_STICK_DEADZONE
           ? "F"
-          : y > 0.25
+          : y > LEFT_STICK_DEADZONE
             ? "B"
             : "S"
         : Math.abs(x) < 0.25 && Math.abs(y) < 0.25
@@ -1000,6 +1025,15 @@ export function DriveControls({
   const handleRightJoy = useCallback(
     (x: number) => {
       if (!canControl || !is2wd1m) return;
+      const engaged = Math.abs(x) > RIGHT_STICK_DEADZONE;
+      if (engaged !== prevSteerEngagedRef.current) {
+        prevSteerEngagedRef.current = engaged;
+        hapticTap();
+      }
+      if (!engaged) {
+        onServo(limits.servoCenter);
+        return;
+      }
       let dev = Math.round(x * 90);
       if (onSignedDrive && steerLimit != null) {
         dev = Math.max(-steerLimit, Math.min(steerLimit, dev));

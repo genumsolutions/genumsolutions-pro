@@ -88,6 +88,21 @@ export class SppService {
    */
   manualClose = false;
 
+  /**
+   * Second-connect fix: the native layer (and the ESP32) need a short moment
+   * after a disconnect before a new RFCOMM socket can be opened. Dialling
+   * inside this window produced the "java.io.IOException: socket might be
+   * closed" failure on the second Bluetooth connect.
+   */
+  private static readonly DISCONNECT_SETTLE_MS = 600;
+  /** Time of the last explicit disconnect (ms since epoch). */
+  private lastDisconnectAt = 0;
+  /** One in-flight connect per address; a second caller joins it. */
+  private connectPromise: { address: string; promise: Promise<void> } | null =
+    null;
+  /** Native disconnect events newer than this instant are ignored. */
+  private nativeDisconnectGuardUntil = 0;
+
   /** True on Android when the classic-BT native module is present. */
   get supported(): boolean {
     return (
@@ -283,13 +298,27 @@ export class SppService {
     }
 
     // Re-entry guards: treat an already-connected car as success, and never
-    // start a second native connect while one is in flight.
+    // start a second native connect while one is in flight. A second caller
+    // for the SAME address joins the in-flight promise instead of returning
+    // early (the old early-return made the caller believe it had connected).
     if (this.connectedAddress === address) {
       this.emitStatus("connected", address);
       return;
     }
-    if (this.connectingAddress === address) return;
+    if (this.connectPromise && this.connectPromise.address === address) {
+      return this.connectPromise.promise;
+    }
 
+    const promise = this.openConnection(address);
+    this.connectPromise = { address, promise };
+    try {
+      await promise;
+    } finally {
+      if (this.connectPromise?.promise === promise) this.connectPromise = null;
+    }
+  }
+
+  private async openConnection(address: string): Promise<void> {
     const mod = await this.getModule();
 
     // Bugfix (connect-button dead until restart): a previous failed attempt
@@ -311,8 +340,26 @@ export class SppService {
       this.connectedName = null;
     }
 
+    // Clear any stale native connection for THIS address (a socket the native
+    // layer still holds after an earlier drop). Ignore the "not connected"
+    // rejection when there is nothing to clear.
+    try {
+      await mod.disconnectFromDevice(address);
+    } catch {
+      /* not connected natively — normal */
+    }
+    // Let the closed RFCOMM socket release on the phone AND on the car before
+    // dialling again. Without this pause the second connect failed with
+    // "java.io.IOException: socket might be closed".
+    const sinceDisconnect = Date.now() - this.lastDisconnectAt;
+    if (sinceDisconnect >= 0 && sinceDisconnect < SppService.DISCONNECT_SETTLE_MS) {
+      await new Promise((r) =>
+        setTimeout(r, SppService.DISCONNECT_SETTLE_MS - sinceDisconnect),
+      );
+    }
+
     // A new dial is the opposite of a manual close: unexpected losses from
-    // here on must be able to trigger the hub's silent auto-reconnect again.
+    // here on must be able to trigger the hub's reconnect dialog again.
     this.manualClose = false;
 
     // Immediate: show connecting status
@@ -320,18 +367,38 @@ export class SppService {
     this.lastAddress = address;
     this.emitStatus("connecting", address);
 
-    try {
-      await this.withTimeout(
+    const dial = () =>
+      this.withTimeout(
         mod.connectToDevice(address, { delimiter: "\n", charset: "utf-8" }),
         CONNECT_TIMEOUT_MS,
         "Bluetooth connect timed out. Is the car powered on and in range?",
       );
+
+    try {
+      try {
+        await dial();
+      } catch (first) {
+        // One clean retry for a socket/IO failure left over from the previous
+        // connection ("socket might be closed" / "read failed" / "Broken pipe").
+        const msg = first instanceof Error ? first.message : String(first);
+        if (!/socket|closed|IOException|read failed|broken pipe/i.test(msg)) {
+          throw first;
+        }
+        try {
+          await mod.disconnectFromDevice(address);
+        } catch {
+          /* ignore */
+        }
+        await new Promise((r) => setTimeout(r, 700));
+        await dial();
+      }
 
       // Immediate: show connected status
       this.connectedAddress = address;
       this.connectedName = address;
       this.connectingAddress = null;
       this.lastKnownMode = null; // Reset, will be updated by STATE telemetry
+      this.nativeDisconnectGuardUntil = 0;
 
       // Start listening for the newline-delimited telemetry stream. The
       // read event is emitted per message by the native 'delimited'
@@ -366,6 +433,10 @@ export class SppService {
       this.emitStatus("connected", address);
     } catch (e) {
       this.connectingAddress = null;
+      if (this.connectedAddress === address) {
+        this.connectedAddress = null;
+        this.connectedName = null;
+      }
       // The socket may have half-opened natively even though the promise
       // rejected — drop it so the next attempt starts clean.
       try {
@@ -373,6 +444,7 @@ export class SppService {
       } catch {
         /* ignore */
       }
+      this.lastDisconnectAt = Date.now();
       this.emitStatus(
         "error",
         e instanceof Error ? e.message : "Classic BT connection failed",
@@ -436,6 +508,10 @@ export class SppService {
    */
   async disconnect(): Promise<void> {
     this.manualClose = true;
+    this.lastDisconnectAt = Date.now();
+    // Ignore the late native DEVICE_DISCONNECTED event from this close so it
+    // cannot tear down the NEXT connection.
+    this.nativeDisconnectGuardUntil = Date.now() + 2500;
     if (this.connectedAddress) {
       try {
         const mod = await this.getModule();
@@ -467,8 +543,12 @@ export class SppService {
         this.disconnectSubscription = mod.onDeviceDisconnected(
           (event: { deviceAddress?: string }) => {
             const addr = event?.deviceAddress;
+            // A late event from our own disconnect must not kill a fresh link.
+            if (this.manualClose && Date.now() < this.nativeDisconnectGuardUntil)
+              return;
             if (addr && this.connectedAddress && addr !== this.connectedAddress)
               return;
+            if (this.connectPromise?.address === addr) return;
             if (!this.connectedAddress && !this.connectingAddress) return;
             this.connectedAddress = null;
             this.connectedName = null;

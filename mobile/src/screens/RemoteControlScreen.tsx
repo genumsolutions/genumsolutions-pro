@@ -182,6 +182,10 @@ import {
 
   SPEED_STEP,
 
+  STEER_LIMIT_MIN,
+
+  STEER_LIMIT_MAX,
+
   canonicalCarToken,
 
   modeAvailStatus,
@@ -189,6 +193,7 @@ import {
 } from "../services/carProtocol";
 
 import { feedbackTap } from "../services/hapticsService";
+import { getProjectCategory } from "../config/project-catalog";
 
 import type { SafetyLimits } from "../components/tools/types";
 import { useAccentColor } from "../theme/accent";
@@ -419,6 +424,8 @@ function ValueStrip({
 
   onCommit,
 
+  onStep,
+
   dark,
 
 }: {
@@ -440,6 +447,8 @@ function ValueStrip({
   onChange: (v: number) => void;
 
   onCommit: () => void;
+
+  onStep?: (delta: number) => void;
 
   dark: boolean;
 
@@ -506,6 +515,19 @@ function ValueStrip({
 
       />
 
+      {onStep ? (
+        <Pressable
+          onPress={() => onStep(-SPEED_STEP)}
+          disabled={!canControl || locked}
+          accessibilityRole="button"
+          accessibilityLabel="Decrease speed"
+          hitSlop={8}
+          className="h-6 w-6 items-center justify-center rounded-full border border-line bg-card active:opacity-70"
+        >
+          <Feather name="minus" size={12} color="#64748b" />
+        </Pressable>
+      ) : null}
+
       <Text
 
         className={`w-7 shrink-0 text-right font-mono text-[12px] font-bold ${highlight ? "text-navy-dark" : "text-ink"}`}
@@ -515,6 +537,19 @@ function ValueStrip({
         {Math.round(value)}
 
       </Text>
+
+      {onStep ? (
+        <Pressable
+          onPress={() => onStep(SPEED_STEP)}
+          disabled={!canControl || locked}
+          accessibilityRole="button"
+          accessibilityLabel="Increase speed"
+          hitSlop={8}
+          className="h-6 w-6 items-center justify-center rounded-full border border-line bg-card active:opacity-70"
+        >
+          <Feather name="plus" size={12} color="#64748b" />
+        </Pressable>
+      ) : null}
 
     </View>
 
@@ -603,6 +638,20 @@ export function RemoteControlScreen({ navigation }: Props) {
     maxSteer,
 
     handleDirection,
+
+    handleEStop,
+
+    carRestarting,
+
+    restartCar,
+
+    maxSpeedCap,
+
+    maxSteerCap,
+
+    setMaxSpeedCap,
+
+    setMaxSteerCap,
 
     handleSpeed,
 
@@ -1263,11 +1312,32 @@ export function RemoteControlScreen({ navigation }: Props) {
   // compact OLED mirror again (RESTORED) — the readings no longer sit there.
 
     // One active method only: Bluetooth OR Wi-Fi, never both at once.
-  const linkLabel = connected
+    // Method truth: Bluetooth only when a BT transport is really up (SPP or
+  // BLE), Wi-Fi only when the socket is up. `connected` is the shared "some
+  // link" flag, so using it here showed "Bluetooth" over Wi-Fi.
+  const linkLabel = btLinked
     ? "Bluetooth"
     : wifiConnected
-      ? "WiFi"
+      ? "Wi-Fi"
       : "Offline";
+
+  // Project (category) being controlled, e.g. "Robo Car".
+  const projectLabel =
+    getProjectCategory(activeCategory)?.name ??
+    (activeCategory ? activeCategory : "Car");
+
+  // The IP involved: the car's page/telemetry address, or the socket host.
+  const linkIp =
+    pageIp ??
+    telemetry.ip ??
+    (wifiUrl
+      ? wifiUrl.replace(/^wss?:\/\//i, "").split("/")[0]?.split(":")[0] ?? null
+      : null);
+
+  // One compact connection line: method · project · IP (IP when known).
+  const connectionSummary = linked
+    ? [linkLabel, projectLabel, linkIp].filter(Boolean).join(" · ")
+    : `Offline · ${projectLabel}`;
 
   // U-113 P2 (owner issue 10): the long BT name helper ("BT
 
@@ -1325,7 +1395,7 @@ export function RemoteControlScreen({ navigation }: Props) {
 
     isNonRobocar,
 
-    linkKind: connected
+    linkKind: btLinked
 
       ? ("spp" as const)
 
@@ -1823,6 +1893,17 @@ export function RemoteControlScreen({ navigation }: Props) {
 
                 onCommit={commitSpeed}
 
+                onStep={(delta) => {
+                  const next = clampStep(
+                    speed + delta,
+                    SPEED_MIN,
+                    Math.min(maxSpeedCap, SPEED_MAX),
+                    SPEED_STEP,
+                  );
+                  handleSpeed(next);
+                  commitSpeed();
+                }}
+
                 dark={themeMode === "dark"}
 
               />
@@ -1836,6 +1917,22 @@ export function RemoteControlScreen({ navigation }: Props) {
           {isRobocar && (
 
             <View className="shrink-0 flex-row items-center gap-2">
+
+              <Pressable
+                onPress={() => {
+                  feedbackTap();
+                  handleEStop();
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Stop the car"
+                testID="remote-stop-all"
+                disabled={!linked}
+                hitSlop={8}
+                className={`h-9 flex-row items-center gap-1.5 rounded-full bg-red-600 px-3 active:opacity-70 ${!linked ? "opacity-40" : ""}`}
+              >
+                <Feather name="square" size={13} color="#fff" />
+                <Text className="text-[11px] font-black text-white">STOP</Text>
+              </Pressable>
 
               <Pressable
 
@@ -2071,9 +2168,15 @@ export function RemoteControlScreen({ navigation }: Props) {
 
               on the Telemetry tab and the readout column. */}
 
-          {isRobocar && width >= MERGED_ROW_TELEMETRY_MIN_PX ? (
+          {isRobocar ? (
 
-            <TelemetryLine {...driveTelemetryArgs} />
+            <Text
+              numberOfLines={1}
+              testID="remote-connection-summary"
+              className="min-w-0 flex-shrink text-[11px] font-bold text-muted"
+            >
+              {connectionSummary}
+            </Text>
 
           ) : null}
 
@@ -3224,7 +3327,90 @@ export function RemoteControlScreen({ navigation }: Props) {
 
             </SettingsGroup>
 
-            {/* Group 3 — Danger zone, always LAST. Reset is a real action:
+            {/* Group 3 — Car: restart + beginner limits. Restart never
+                wipes stored settings; the limits cap speed / steering. */}
+            <SettingsGroup title="Car">
+              <View className="mt-1 min-h-11 flex-row items-center justify-between">
+                <View className="flex-1 pr-3">
+                  <Text className="text-[10px] font-bold uppercase tracking-wide text-ink">
+                    Restart car
+                  </Text>
+                  <Text className="mt-0.5 text-[9px] text-muted">
+                    Reboots the car. Saved settings stay.
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={() => {
+                    feedbackTap();
+                    const res = restartCar();
+                    if (!res.ok && res.error) {
+                      showConnectionMessage(res.error, "error");
+                    }
+                  }}
+                  disabled={!linked || carRestarting}
+                  accessibilityRole="button"
+                  accessibilityLabel="Restart car"
+                  testID="remote-restart-car"
+                  className={`rounded-full bg-navy px-4 py-2 active:opacity-70 ${!linked || carRestarting ? "opacity-40" : ""}`}
+                >
+                  <Text className="text-[11px] font-black text-white">
+                    {carRestarting ? "Restarting…" : "Restart"}
+                  </Text>
+                </Pressable>
+              </View>
+              <View className="mt-1 min-h-11 flex-row items-center justify-between border-t border-line pt-1">
+                <View className="flex-1 pr-3">
+                  <Text className="text-[10px] font-bold uppercase tracking-wide text-muted">
+                    Max speed
+                  </Text>
+                  <Text className="mt-0.5 text-[9px] text-muted">
+                    Cap on top speed for this car.
+                  </Text>
+                </View>
+                <View className="flex-row items-center gap-1">
+                  <Text className="font-mono text-[10px] font-bold text-ink">
+                    {maxSpeedCap}
+                  </Text>
+                  <StepperPill
+                    onPress={() => setMaxSpeedCap(maxSpeedCap - 5)}
+                    disabled={!canControl || maxSpeedCap <= SPEED_MIN}
+                    icon="minus"
+                  />
+                  <StepperPill
+                    onPress={() => setMaxSpeedCap(maxSpeedCap + 5)}
+                    disabled={!canControl || maxSpeedCap >= SPEED_MAX}
+                    icon="plus"
+                  />
+                </View>
+              </View>
+              <View className="mt-1 min-h-11 flex-row items-center justify-between border-t border-line pt-1">
+                <View className="flex-1 pr-3">
+                  <Text className="text-[10px] font-bold uppercase tracking-wide text-muted">
+                    Max steering
+                  </Text>
+                  <Text className="mt-0.5 text-[9px] text-muted">
+                    Limit how far the wheel turns.
+                  </Text>
+                </View>
+                <View className="flex-row items-center gap-1">
+                  <Text className="font-mono text-[10px] font-bold text-ink">
+                    {maxSteerCap}°
+                  </Text>
+                  <StepperPill
+                    onPress={() => setMaxSteerCap(maxSteerCap - 5)}
+                    disabled={!canControl || maxSteerCap <= STEER_LIMIT_MIN}
+                    icon="minus"
+                  />
+                  <StepperPill
+                    onPress={() => setMaxSteerCap(maxSteerCap + 5)}
+                    disabled={!canControl || maxSteerCap >= STEER_LIMIT_MAX}
+                    icon="plus"
+                  />
+                </View>
+              </View>
+            </SettingsGroup>
+
+            {/* Group 4 — Danger zone, always LAST. Reset is a real action:
                 it sends FACTORY;RESET, waits for FACTORY;CLEARED, wipes the
                 phone's car data, and the car restarts itself with defaults. */}
             <SettingsGroup title="Danger zone">

@@ -228,21 +228,14 @@ describe("Q2 (owner 2026-10-22) — the merged row drops telemetry FIRST", () =>
     expect(screen.length).toBeGreaterThan(5000);
   });
 
-  it("the compact telemetry line is the ONLY width-gated thing in the row", () => {
-    // The Q2 default: on a narrow phone the telemetry fields shrink/drop
-    // first; the disconnect chips and the tab pills are controls and always
-    // fit. Exactly ONE width gate exists in the whole screen and it wraps
-    // TelemetryLine — a second gate would mean a control started hiding too,
-    // and no gate would mean the telemetry line overflows the row again.
-    expect(screen).toContain("const MERGED_ROW_TELEMETRY_MIN_PX = 860;");
-    expect(count(screen, "width >= MERGED_ROW_TELEMETRY_MIN_PX")).toBe(1);
-    // (U-121: the phone-network chip added to this row TRUNCATES instead of
-    // hiding, so the single width gate stays telemetry-only.)
-    expect(
-      /width >= MERGED_ROW_TELEMETRY_MIN_PX \? \(\s*<TelemetryLine \{\.\.\.driveTelemetryArgs\} \/>\s*\) : null/.test(
-        screen,
-      ),
-    ).toBe(true);
+  it("the merged row shows one truncating connection summary (no width gate)", () => {
+    // The full telemetry line left the row; in its place is ONE compact
+    // connection summary (method · project · IP) that truncates with
+    // numberOfLines={1} instead of hiding behind a width gate.
+    expect(screen).toContain('testID="remote-connection-summary"');
+    expect(screen).toContain("{connectionSummary}");
+    expect(count(screen, "numberOfLines={1}")).toBeGreaterThanOrEqual(1);
+    expect(count(screen, "width >= MERGED_ROW_TELEMETRY_MIN_PX")).toBe(0);
   });
 
   it("the chips and pills render ungated inside the one merged row", () => {
@@ -348,8 +341,8 @@ describe("U-121 — the chrome chip is the broadcast IP, only while the page is 
     expect(screen).not.toContain('testID="remote-phone-network"');
     expect(screen).not.toContain("{phoneNetworkLabel}");
     expect(screen).not.toContain('name="smartphone"');
-    // Q2's telemetry drop rule remains the only width gate.
-    expect(count(screen, "width >= MERGED_ROW_TELEMETRY_MIN_PX")).toBe(1);
+    // The merged row shows the compact connection summary, not a width gate.
+    expect(count(screen, "width >= MERGED_ROW_TELEMETRY_MIN_PX")).toBe(0);
   });
 
   it("items 5+6: real tap sizes and a real disconnect mark", () => {
@@ -366,10 +359,10 @@ describe("U-121 — the chrome chip is the broadcast IP, only while the page is 
     // variants and each variant must keep its own ✕ (the owner's "not proper
     // disconnect icon"). The pin was 2 before that split.
     expect(count(screen, 'name="x-circle"')).toBe(2);
-    // The Q2 owner-default: the compact telemetry line is the FIRST thing
-    // dropped on narrow screens — controls never hide. Exactly ONE width gate
-    // wraps TelemetryLine, so the chips and pills are ungated.
-    expect(count(screen, "width >= MERGED_ROW_TELEMETRY_MIN_PX")).toBe(1);
+    // The compact telemetry line is replaced by the truncating connection
+    // summary, so no width gate remains in the row: the chips and pills are
+    // ungated.
+    expect(count(screen, "width >= MERGED_ROW_TELEMETRY_MIN_PX")).toBe(0);
     // The old 9 px sliver sizing is gone from the row.
     expect(count(screen, "px-2.5 py-0.5")).toBe(0);
   });
@@ -433,7 +426,7 @@ describe("U-123 — the type scale, the settings rhythm, the honest chip", () =>
     expect(screen).not.toContain(
       "max-w-[168px] rounded-full border border-line",
     );
-    expect(count(screen, "width >= MERGED_ROW_TELEMETRY_MIN_PX")).toBe(1);
+    expect(count(screen, "width >= MERGED_ROW_TELEMETRY_MIN_PX")).toBe(0);
   });
 });
 

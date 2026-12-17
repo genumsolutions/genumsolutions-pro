@@ -316,6 +316,13 @@ export function buildTrim(value: number): string {
 export const ESTOP_LINE = "ESTOP";
 export const REQ_STATE_LINE = "REQ_STATE";
 
+/**
+ * Restart the car without wiping any stored setting. The car stops the drive,
+ * replies `RESTART;OK` on STATE, then reboots. Works over any live link and in
+ * every mode (2WD1M and 4WD4M firmware).
+ */
+export const RESTART_CAR_LINE = "RESTART";
+
 /** Build the on-connect epoch sync line: TIME;<unixEpoch>. */
 export function buildTimeLine(epochSeconds: number): string {
   return `TIME;${Math.floor(epochSeconds)}`;
