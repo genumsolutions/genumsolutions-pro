@@ -1322,9 +1322,12 @@ export function RemoteControlScreen({ navigation }: Props) {
       : "Offline";
 
   // Project (category) being controlled, e.g. "Robo Car".
-  const projectLabel =
+  const baseProjectLabel =
     getProjectCategory(activeCategory)?.name ??
     (activeCategory ? activeCategory : "Car");
+  const projectLabel = is2wd1mActive
+    ? `${baseProjectLabel} (2WD1M CAR)`
+    : baseProjectLabel;
 
   // The IP involved: the car's page/telemetry address, or the socket host.
   const linkIp =
@@ -3416,7 +3419,7 @@ export function RemoteControlScreen({ navigation }: Props) {
                 it sends FACTORY;RESET, waits for FACTORY;CLEARED, wipes the
                 phone's car data, and the car restarts itself with defaults. */}
             <SettingsGroup title="Danger zone">
-              <View className="mt-1 min-h-11 flex-row items-center justify-between">
+              <View className="mt-1 mb-4 min-h-11 flex-row items-center justify-between">
                 <View className="flex-1 pr-3">
                   <Text className="text-[10px] font-bold uppercase tracking-wide text-red-600">
                     Reset car

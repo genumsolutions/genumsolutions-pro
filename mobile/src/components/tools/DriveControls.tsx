@@ -1151,9 +1151,28 @@ export function DriveControls({
             <Text className="text-sm font-bold uppercase tracking-wide text-muted">
               Speed
             </Text>
-            <Text className="font-mono text-sm font-bold text-navy">
-              {clampSpeed(speed, limits)}
-            </Text>
+            <View className="flex-row items-center gap-2">
+              {onRampToggle ? (
+                <Pressable
+                  onPress={() => {
+                    const next = !rampOn;
+                    setRampOn(next);
+                    hapticTap();
+                    onRampToggle(next);
+                  }}
+                  disabled={!canControl}
+                  className="flex-row items-center gap-1 rounded-full border border-line bg-card px-3 py-1 disabled:opacity-40"
+                >
+                  <Feather name="activity" size={11} color={accent} />
+                  <Text className="text-[10px] font-bold text-navy">
+                    Ramp {rampOn ? "ON" : "OFF"}
+                  </Text>
+                </Pressable>
+              ) : null}
+              <Text className="font-mono text-sm font-bold text-navy">
+                {clampSpeed(speed, limits)}
+              </Text>
+            </View>
           </View>
           <Slider
             value={speed}
@@ -1178,23 +1197,6 @@ export function DriveControls({
               icon="plus"
             />
           </View>
-          {onRampToggle ? (
-            <Pressable
-              onPress={() => {
-                const next = !rampOn;
-                setRampOn(next);
-                hapticTap();
-                onRampToggle(next);
-              }}
-              disabled={!canControl}
-              className="mt-2 flex-row items-center justify-center gap-2 rounded-full border border-line bg-card px-4 py-1.5 disabled:opacity-40"
-            >
-              <Feather name="activity" size={12} color={accent} />
-              <Text className="text-[11px] font-bold text-navy">
-                Ramp {rampOn ? "ON" : "OFF"}
-              </Text>
-            </Pressable>
-          ) : null}
         </View>
       )}
 
