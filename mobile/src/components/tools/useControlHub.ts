@@ -2737,7 +2737,7 @@ export function useControlHub(routeCategory?: string) {
   // The firmware grants one transport ownership at a time. Switching methods
   // must close the current transport before dialing the requested one.
   const handleWifiConnect = useCallback(
-    async (overrideUrl?: string, singleAttempt?: boolean) => {
+    async (overrideUrl?: string) => {
       // A new attempt supersedes any earlier in-flight attempt.
       const attemptId = ++connectAttemptRef.current;
       const cancelled = () =>
@@ -2798,10 +2798,6 @@ export function useControlHub(routeCategory?: string) {
         sppService.isConnected ||
         sppService.isConnecting ||
         bleService.isConnected;
-      // Reconnect (from the dialog) makes ONE clean attempt: no retry loop and
-      // no background discovery sweep. A full Connect keeps its retries.
-      const dialTargets = singleAttempt ? dialUrls.slice(0, 1) : dialUrls;
-      const dialTries = singleAttempt ? 1 : WIFI_HANDOFF_ATTEMPTS;
       manualCloseRef.current = switchingFromBluetooth;
       setWirelessMethod("wifi");
       setConnecting(true);
@@ -2829,10 +2825,10 @@ export function useControlHub(routeCategory?: string) {
         // still be parked on first try. connect() alone proves nothing.
         // waitForCarAnswer proves car replied. So each try is both.
         let answered = false;
-        let workingUrl = dialTargets[0];
-        for (const wsUrl of dialTargets) {
+        let workingUrl = dialUrls[0];
+        for (const wsUrl of dialUrls) {
         if (cancelled()) break;
-        for (let attempt = 0; attempt < dialTries; attempt++) {
+        for (let attempt = 0; attempt < WIFI_HANDOFF_ATTEMPTS; attempt++) {
           if (cancelled()) break;
           await wifiService.connect(wsUrl);
           if (cancelled()) {
@@ -2848,7 +2844,7 @@ export function useControlHub(routeCategory?: string) {
           }
           if (answered) workingUrl = wsUrl;
           if (answered || !mountedRef.current) break;
-          if (attempt + 1 < dialTries) {
+          if (attempt + 1 < WIFI_HANDOFF_ATTEMPTS) {
             try {
               await wifiService.disconnect();
             } catch {
@@ -2892,9 +2888,7 @@ export function useControlHub(routeCategory?: string) {
         // do NOT give up here -- the address may simply be stale (the car moved
         // routers and this is the old lease). Look, exactly like the refused
         // path below.
-        const lookedHalf = singleAttempt
-          ? { ok: false, host: null }
-          : await findCarForUser();
+        const lookedHalf = await findCarForUser();
         if (cancelled()) {
           setConnecting(false);
           return { ok: false, reason: "Cancelled." };
@@ -2940,9 +2934,7 @@ export function useControlHub(routeCategory?: string) {
         // probe), then a bounded /24 sweep of the phone's own subnet. Every
         // ingredient is app-local (NetInfo + the car's own /status), so this
         // needs no new APK and costs nothing when the phone is somewhere else.
-        const looked = singleAttempt
-          ? { ok: false, host: null }
-          : await findCarForUser();
+        const looked = await findCarForUser();
         if (cancelled()) {
           setConnecting(false);
           return { ok: false, reason: "Cancelled." };
@@ -2995,10 +2987,7 @@ export function useControlHub(routeCategory?: string) {
       }
     },
     [wifiUrl, phoneIp, showConnectionMessage, wirelessMethod, findCarForUser],
-  ) as (
-    overrideUrl?: string,
-    singleAttempt?: boolean,
-  ) => Promise<ConnectOutcome>;
+  ) as (overrideUrl?: string) => Promise<ConnectOutcome>;
 
   // U-80b: AUTO-discover when the PHONE lands on a new network.
   //
@@ -4302,10 +4291,10 @@ export function useControlHub(routeCategory?: string) {
   const handleReconnectConfirm = useCallback((): Promise<unknown> => {
     setReconnectDue(false);
     setCarRestartNotice(null);
-    // Reconnect makes ONE clean attempt of the method that dropped (the card
-    // promises that). No retry loop, no background discovery sweep.
+    // Stable behaviour: Wi-Fi reconnect keeps the full retry loop and the
+    // address search (the car may have moved routers or be restarting its AP).
     return reconnectMethod === "Wi-Fi"
-      ? handleWifiConnect(undefined, true)
+      ? handleWifiConnect()
       : handleSppsRetry();
   }, [reconnectMethod, handleWifiConnect, handleSppsRetry]);
 

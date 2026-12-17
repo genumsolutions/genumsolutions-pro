@@ -342,7 +342,10 @@ export class SppService {
 
     // Clear any stale native connection for THIS address (a socket the native
     // layer still holds after an earlier drop). Ignore the "not connected"
-    // rejection when there is nothing to clear.
+    // rejection when there is nothing to clear. Guard the native disconnect
+    // event this call can raise: if it lands after the new connect succeeds,
+    // it must NOT tear down the fresh link as "Connection lost".
+    this.nativeDisconnectGuardUntil = Date.now() + 2500;
     try {
       await mod.disconnectFromDevice(address);
     } catch {
@@ -384,6 +387,7 @@ export class SppService {
         if (!/socket|closed|IOException|read failed|broken pipe/i.test(msg)) {
           throw first;
         }
+        this.nativeDisconnectGuardUntil = Date.now() + 2500;
         try {
           await mod.disconnectFromDevice(address);
         } catch {
@@ -398,7 +402,8 @@ export class SppService {
       this.connectedName = address;
       this.connectingAddress = null;
       this.lastKnownMode = null; // Reset, will be updated by STATE telemetry
-      this.nativeDisconnectGuardUntil = 0;
+      // Keep the guard until its short window ends: a late event from the
+      // pre-dial cleanup must not kill this brand-new link.
 
       // Start listening for the newline-delimited telemetry stream. The
       // read event is emitted per message by the native 'delimited'
@@ -438,7 +443,9 @@ export class SppService {
         this.connectedName = null;
       }
       // The socket may have half-opened natively even though the promise
-      // rejected — drop it so the next attempt starts clean.
+      // rejected — drop it so the next attempt starts clean. Guard the event
+      // it raises so a quick retry's fresh link is not torn down by it.
+      this.nativeDisconnectGuardUntil = Date.now() + 2500;
       try {
         await mod.disconnectFromDevice(address);
       } catch {
@@ -543,9 +550,9 @@ export class SppService {
         this.disconnectSubscription = mod.onDeviceDisconnected(
           (event: { deviceAddress?: string }) => {
             const addr = event?.deviceAddress;
-            // A late event from our own disconnect must not kill a fresh link.
-            if (this.manualClose && Date.now() < this.nativeDisconnectGuardUntil)
-              return;
+            // A late event from our own disconnect (manual close or the
+            // pre-dial cleanup) must not kill a fresh link.
+            if (Date.now() < this.nativeDisconnectGuardUntil) return;
             if (addr && this.connectedAddress && addr !== this.connectedAddress)
               return;
             if (this.connectPromise?.address === addr) return;
