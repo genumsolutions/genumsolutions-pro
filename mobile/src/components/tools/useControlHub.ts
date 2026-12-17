@@ -1370,6 +1370,7 @@ export function useControlHub(routeCategory?: string) {
       wirelessMethod,
       maxSpeedCap,
       maxSteerCap,
+      rampEnabled,
     ],
   );
 
@@ -1768,6 +1769,7 @@ export function useControlHub(routeCategory?: string) {
           Math.min(STEER_LIMIT_MAX, Math.round(t.steerLimit)),
         );
         setSteerLimit((prev) => (prev === lim ? prev : lim));
+        persistPrefsRef.current?.({ steerLimit: lim });
       }
       if (t.maxSpeedCap != null && t.maxSpeedCap > 0) {
         const cap = Math.max(
@@ -1775,9 +1777,11 @@ export function useControlHub(routeCategory?: string) {
           Math.min(SPEED_MAX, Math.round(t.maxSpeedCap)),
         );
         setMaxSpeedCapState((prev) => (prev === cap ? prev : cap));
+        persistPrefsRef.current?.({ maxSpeedCap: cap });
       }
       if (t.rampEnabled != null) {
         setRampEnabledState((prev) => (prev === t.rampEnabled ? prev : t.rampEnabled!));
+        persistPrefsRef.current?.({ rampEnabled: t.rampEnabled! });
       }
       // PID telemetry from TEL; frames (self-balancing live values).
       if (t.kp != null) setPidKp(t.kp);
