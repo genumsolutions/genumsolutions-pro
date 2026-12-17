@@ -1029,13 +1029,10 @@ export function useControlHub(routeCategory?: string) {
             setMaxSpeedCapState(
               Math.max(SPEED_MIN, Math.min(SPEED_MAX, resolved.maxSpeedCap)),
             );
-          if (typeof resolved.maxSteerCap === "number")
-            setMaxSteerCapState(
-              Math.max(
-                STEER_LIMIT_MIN,
-                Math.min(STEER_LIMIT_MAX, resolved.maxSteerCap),
-              ),
-            );
+          // Max steering cap removed from UI (steering travel limit = steerLimit).
+          // Keep the beginner cap at the car's full ceiling so stale saved
+          // values never clamp steering below the chosen travel limit.
+          setMaxSteerCapState(STEER_LIMIT_MAX);
           if (resolved.useJoystick != null)
             setUseJoystickState(resolved.useJoystick);
           const rememberedRouterEnabled =

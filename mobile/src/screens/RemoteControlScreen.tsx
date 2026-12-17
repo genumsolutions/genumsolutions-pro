@@ -648,11 +648,7 @@ export function RemoteControlScreen({ navigation }: Props) {
 
     maxSpeedCap,
 
-    maxSteerCap,
-
     setMaxSpeedCap,
-
-    setMaxSteerCap,
 
     handleSpeed,
 
@@ -3402,31 +3398,6 @@ export function RemoteControlScreen({ navigation }: Props) {
                   <StepperPill
                     onPress={() => setMaxSpeedCap(maxSpeedCap + 5)}
                     disabled={!canControl || maxSpeedCap >= SPEED_MAX}
-                    icon="plus"
-                  />
-                </View>
-              </View>
-              <View className="mt-1 min-h-11 flex-row items-center justify-between border-t border-line pt-1">
-                <View className="flex-1 pr-3">
-                  <Text className="text-[10px] font-bold uppercase tracking-wide text-muted">
-                    Max steering
-                  </Text>
-                  <Text className="mt-0.5 text-[9px] text-muted">
-                    Limit how far the wheel turns.
-                  </Text>
-                </View>
-                <View className="flex-row items-center gap-1">
-                  <Text className="font-mono text-[10px] font-bold text-ink">
-                    {maxSteerCap}°
-                  </Text>
-                  <StepperPill
-                    onPress={() => setMaxSteerCap(maxSteerCap - 5)}
-                    disabled={!canControl || maxSteerCap <= STEER_LIMIT_MIN}
-                    icon="minus"
-                  />
-                  <StepperPill
-                    onPress={() => setMaxSteerCap(maxSteerCap + 5)}
-                    disabled={!canControl || maxSteerCap >= STEER_LIMIT_MAX}
                     icon="plus"
                   />
                 </View>
