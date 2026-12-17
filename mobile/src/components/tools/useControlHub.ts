@@ -2055,6 +2055,9 @@ export function useControlHub(routeCategory?: string) {
               .catch(() => {});
             sppService.requestState().catch(() => {});
           }, 200);
+          setTimeout(() => {
+            sppService.requestState().catch(() => {});
+          }, 1500);
           break;
         case "disconnected": {
           const hadLiveConnection = sppWasConnectedRef.current;
@@ -2882,6 +2885,9 @@ export function useControlHub(routeCategory?: string) {
           setTimeout(() => {
             wifiService.requestState().catch(() => {});
           }, 200);
+          setTimeout(() => {
+            wifiService.requestState().catch(() => {});
+          }, 1500);
           return { ok: true, message: "Connected." };
         }
         // The socket opened but the car never spoke -- a half-open link. U-93:
