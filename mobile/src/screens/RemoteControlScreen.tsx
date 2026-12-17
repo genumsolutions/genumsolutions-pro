@@ -580,6 +580,7 @@ export function RemoteControlScreen({ navigation }: Props) {
   const route = useRoute<Route>();
   const routeCategory = route.params?.category;
   const hub = useControlHub(routeCategory);
+  const [rampOn, setRampOn] = useState(true);
   const { width, height, isLandscape } = useViewport();
   const insets = useSafeAreaInsets();
   const { themeMode } = useApp();
@@ -1917,6 +1918,21 @@ export function RemoteControlScreen({ navigation }: Props) {
 
               />
 
+              <Pressable
+                onPress={() => {
+                  const next = !rampOn;
+                  setRampOn(next);
+                  hub.sendCommand(next ? "RAMP;ON" : "RAMP;OFF");
+                }}
+                disabled={!canControl}
+                className="flex-row items-center gap-1 rounded-full border border-line bg-card px-3 py-1 disabled:opacity-40"
+              >
+                <Feather name="activity" size={11} color={accent} />
+                <Text className="text-[10px] font-bold text-navy">
+                  Ramp {rampOn ? "ON" : "OFF"}
+                </Text>
+              </Pressable>
+
             </View>
 
           )}
@@ -2637,8 +2653,6 @@ export function RemoteControlScreen({ navigation }: Props) {
 
                                     steerLimit={is2wd1mActive ? steerLimit : undefined}
                   safetyLimits={hub.safetyLimits}
-                  onRampToggle={(on) => hub.sendCommand(on ? "RAMP;ON" : "RAMP;OFF")}
-
                   compact
 
                   navActiveRef={navActiveRef}
