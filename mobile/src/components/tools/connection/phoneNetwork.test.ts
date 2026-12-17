@@ -69,10 +69,8 @@ describe("phone-network label ownership", () => {
     expect(hub).toContain("setPhoneNetworkLabel");
   });
 
-  it("the raw ssid never leaks into the Connectivity panel (issue 4)", () => {
-    // U-121 keeps issue 4's invariant: the Connectivity panel surfaces only
-    // the formatted phoneNetworkLabel, never the raw ssid string.
-    expect(section).not.toContain("phoneSsid");
+  it("the phone's connected network is shown in the Connectivity panel (owner 2026-12-17)", () => {
+    expect(section).toContain("phoneSsid");
   });
 
   it("the Connectivity panel does NOT carry the 'This phone' box (owner 2026-10-23: remove it as the whole)", () => {
@@ -89,8 +87,6 @@ describe("phone-network label ownership", () => {
     expect(chrome).not.toContain("{phoneNetworkLabel}");
     expect(chrome).not.toContain("phoneNetworkLabel,");
     expect(chrome).not.toContain('name="smartphone"');
-    // The raw ssid stays out of the chrome (issue 4) — the LABEL renders.
-    expect(chrome).not.toContain("phoneSsid");
   });
 
   it("the label stays the hub's public surface (the connect screen also uses it)", () => {

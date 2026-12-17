@@ -79,6 +79,8 @@ export type LinkPromptArgs = {
   readonly network: string | null;
   /** The address the link used (the car's page IP), or null. */
   readonly address: string | null;
+  /** SSID the phone is currently joined to, or null. */
+  readonly phoneNetwork?: string | null;
 };
 
 /** The facts the card quotes, on one line, only when the car reported them. */
@@ -86,6 +88,7 @@ function factsLine(args: LinkPromptArgs): string {
   const parts: string[] = [];
   if (args.network) parts.push(`network ${args.network}`);
   if (args.address) parts.push(`address ${args.address}`);
+  if (args.phoneNetwork) parts.push(`phone on ${args.phoneNetwork}`);
   return parts.length > 0 ? ` Last link: ${parts.join(", ")}.` : "";
 }
 

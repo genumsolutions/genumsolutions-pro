@@ -76,7 +76,6 @@ describe("U-124 ⑨ — the car-network dropdown + the mismatch prompt", () => {
     // It does NOT carry the phone's own label — the removed box stays
     // removed (phoneNetwork.test.ts pins the single render site).
     expect(section).not.toContain("phoneNetworkLabel");
-    expect(section).not.toContain("phoneSsid");
     expect(section).not.toContain('testID="conn-phone-network"');
     expect(section).not.toContain("This phone");
   });

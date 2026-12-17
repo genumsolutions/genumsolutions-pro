@@ -35,6 +35,7 @@ import {
   quantizeSpeedToStep,
 } from "../../services/carProtocol";
 import { feedbackTap } from "../../services/hapticsService";
+import { useAccentColor } from "../../theme/accent";
 
 type IconName = ComponentProps<typeof Feather>["name"];
 
@@ -149,6 +150,7 @@ function DualDpad({
   onServo: (v: number) => void;
   limits: SafetyLimits;
   compact?: boolean;
+  onRampToggle?: (on: boolean) => void;
   navActiveRef?: { current: boolean };
   onNavInput?: (a: "x" | "y", v: -1 | 0 | 1) => void;
   telemetrySlot?: React.ReactNode;
@@ -938,8 +940,11 @@ export function DriveControls({
   navActiveRef,
   onNavInput,
   telemetrySlot,
+  onRampToggle,
 }: DriveControlsProps & { safetyLimits?: SafetyLimits }) {
+  const accent = useAccentColor();
   const limits = safetyLimits ?? DEFAULT_LIMITS;
+  const [rampOn, setRampOn] = useState(true);
   const showSpeed =
     activeMode.controls.includes("drive-tank") ||
     activeMode.controls.includes("drive-2wd1m");
@@ -969,7 +974,7 @@ export function DriveControls({
     feedbackTap();
   }, []);
 
-  const maxSteer = steerLimit != null ? steerLimit : limits.maxSteerDeviation;
+  const maxSteer = steerLimit != null ? Math.min(steerLimit, limits.maxSteerDeviation) : limits.maxSteerDeviation;
 
   const stopAll2wd1m = useCallback(() => {
     hapticTap();
@@ -1035,8 +1040,9 @@ export function DriveControls({
         return;
       }
       let dev = Math.round(x * 90);
-      if (onSignedDrive && steerLimit != null) {
-        dev = Math.max(-steerLimit, Math.min(steerLimit, dev));
+      if (onSignedDrive) {
+        const cap = steerLimit != null ? Math.min(steerLimit, limits.maxSteerDeviation) : limits.maxSteerDeviation;
+        dev = Math.max(-cap, Math.min(cap, dev));
       }
       const rawServo = limits.servoCenter + dev;
       onServo(clampServo(rawServo, limits));
@@ -1058,6 +1064,23 @@ export function DriveControls({
             : "opacity-40"
       }
     >
+      {compact && onRampToggle ? (
+        <Pressable
+          onPress={() => {
+            const next = !rampOn;
+            setRampOn(next);
+            hapticTap();
+            onRampToggle(next);
+          }}
+          disabled={!canControl}
+          className="mb-1 self-end flex-row items-center gap-1 rounded-full border border-line bg-card px-3 py-1 disabled:opacity-40"
+        >
+          <Feather name="activity" size={11} color={accent} />
+          <Text className="text-[10px] font-bold text-navy">
+            Ramp {rampOn ? "ON" : "OFF"}
+          </Text>
+        </Pressable>
+      ) : null}
       {useJoystick ? (
         <View className={compact ? "min-h-0 flex-1" : ""}>
           {!compact && (
@@ -1155,6 +1178,23 @@ export function DriveControls({
               icon="plus"
             />
           </View>
+          {onRampToggle ? (
+            <Pressable
+              onPress={() => {
+                const next = !rampOn;
+                setRampOn(next);
+                hapticTap();
+                onRampToggle(next);
+              }}
+              disabled={!canControl}
+              className="mt-2 flex-row items-center justify-center gap-2 rounded-full border border-line bg-card px-4 py-1.5 disabled:opacity-40"
+            >
+              <Feather name="activity" size={12} color={accent} />
+              <Text className="text-[11px] font-bold text-navy">
+                Ramp {rampOn ? "ON" : "OFF"}
+              </Text>
+            </Pressable>
+          ) : null}
         </View>
       )}
 

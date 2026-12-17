@@ -845,6 +845,7 @@ export function ConnectionSection({
                 is on a router, the fleet default only as a last resort). */}
             <View testID="switch-networks" style={fillHeight ? { flex: 1, minHeight: 0 } : undefined}>
               <WifiPanel
+                phoneSsid={hub.phoneSsid}
                 routers={routers}
                 scanned={carScan ?? []}
                 busy={busy}

@@ -379,6 +379,7 @@ export type DriveControlsProps = {
       (ESTOP protocol + auto safe-stop on link loss) is untouched, so no
       onEStop prop exists anymore. */
   compact?: boolean;
+  onRampToggle?: (on: boolean) => void;
   /** NAV routing (ESP-remote parity): the deck reads this ref's CURRENT
       value on every touch (never stale) and routes input to the NAV
       handler instead of driving while NAV is active. Optional — decks

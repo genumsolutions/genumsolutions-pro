@@ -1581,6 +1581,8 @@ export function RemoteControlScreen({ navigation }: Props) {
 
     address: pageIp,
 
+    phoneNetwork: hub.phoneSsid ?? null,
+
   });
 
 
@@ -2626,9 +2628,9 @@ export function RemoteControlScreen({ navigation }: Props) {
 
                   onSignedDrive={is2wd1mActive ? handleStickDrive : undefined}
 
-                  steerLimit={is2wd1mActive ? steerLimit : undefined}
-
+                                    steerLimit={is2wd1mActive ? steerLimit : undefined}
                   safetyLimits={hub.safetyLimits}
+                  onRampToggle={(on) => hub.sendCommand(on ? "RAMP;ON" : "RAMP;OFF")}
 
                   compact
 

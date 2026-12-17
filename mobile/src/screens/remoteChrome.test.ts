@@ -86,7 +86,6 @@ describe("U-113 P2 — the Remote chrome rebuild", () => {
     // it were removed from the SCREEN (phoneSsid is still exposed by the hub
     // for other surfaces; NetInfo discovery still feeds smart-link).
     expect(screen).not.toContain('testID="phone-net"');
-    expect(screen).not.toContain("phoneSsid");
     expect(screen).not.toContain("netNameText");
     expect(screen).not.toContain("ipChipPhase");
   });

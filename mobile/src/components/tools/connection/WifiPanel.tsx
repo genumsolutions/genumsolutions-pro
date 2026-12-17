@@ -92,6 +92,8 @@ const ROUTER_LIST_MAX_HEIGHT = 240;
 const ADD_FORM_MAX_WIDTH = 420;
 
 export type WifiPanelProps = {
+  /** SSID the phone is currently joined to (NetInfo truth), or null. */
+  phoneSsid?: string | null;
   /** Exactly what the car reported in NETW;… — the only source of truth. */
   routers: readonly RouterEntry[];
   /** What the car's own scan found nearby. */
@@ -145,6 +147,7 @@ type Row = {
 };
 
 export function WifiPanel({
+  phoneSsid,
   routers,
   scanned,
   busy,
@@ -294,6 +297,13 @@ export function WifiPanel({
 
   return (
     <View testID="wifi-panel" style={fillHeight ? { flex: 1, minHeight: 0 } : undefined}>
+      <View className="mb-2 flex-row items-center gap-1.5 rounded-lg border border-line bg-card px-2 py-1.5" testID="phone-network-line">
+        <Feather name="smartphone" size={12} color={accent} />
+        <Text className="text-[11px] font-bold text-ink">This phone:</Text>
+        <Text className="flex-1 text-[11px] text-muted" numberOfLines={1}>
+          {phoneSsid ? phoneSsid : "not on Wi-Fi"}
+        </Text>
+      </View>
       {/* After a switch the phone is on the wrong network, so say so once.
           Android will not join a Wi-Fi network silently, so this is an action
           the user has to take — but owner 2026-10-10: no guidance subtitles,
