@@ -212,7 +212,7 @@ export function AdminScreen() {
 }
 
 function AdminConsole() {
-  const { isAdmin, isOwner, signOut, user: currentUser } = useApp();
+  const { isAdmin, isOwner, signOut: _signOut, user: currentUser } = useApp();
   // Staff can operate every admin panel except deletions; isAdmin means
   // admin+owner (deletion rights). Only the sole owner may delete users
   // (see the Users tab).
@@ -1565,7 +1565,7 @@ function AdminConsole() {
             <LearningTab
               trainingPrograms={trainingPrograms}
               setTrainingPrograms={setTrainingPrograms}
-              onSaveProgram={async (program, isNew) => {
+              onSaveProgram={async (program, _isNew) => {
                 await upsertAdminTrainingProgram(program);
               }}
               onDeleteProgram={async (id) => {
@@ -1573,7 +1573,7 @@ function AdminConsole() {
               }}
               pilotCostLines={pilotCostLines}
               setPilotCostLines={setPilotCostLines}
-              onSavePilotLine={async (line, isNew) => {
+              onSavePilotLine={async (line, _isNew) => {
                 await upsertAdminPilotCostLine(line);
               }}
               onDeletePilotLine={async (id) => {
@@ -1581,7 +1581,7 @@ function AdminConsole() {
               }}
               curriculumHighlights={curriculumHighlights}
               setCurriculumHighlights={setCurriculumHighlights}
-              onSaveCurriculum={async (highlight, isNew) => {
+              onSaveCurriculum={async (highlight, _isNew) => {
                 await upsertAdminCurriculumHighlight(highlight);
               }}
               onDeleteCurriculum={async (id) => {
@@ -2569,7 +2569,7 @@ function ProjectTab({
   canDelete,
   onDelete,
   onToggleActive,
-  saveSaving,
+  saveSaving: _saveSaving,
 }: {
   title: string;
   products: AdminProduct[];
@@ -4828,8 +4828,8 @@ function UsersSection({
   total,
   page,
   totalPages,
-  query,
-  onQueryChange,
+  query: _query,
+  onQueryChange: _onQueryChange,
   onApply,
   onPage,
   canDelete,
@@ -4837,7 +4837,7 @@ function UsersSection({
   onToggleRole,
   onToggleTier,
   onDeleteUser,
-  currentUserId,
+  currentUserId: _currentUserId,
 }: {
   users: AdminUser[];
   total: number;
@@ -5115,7 +5115,7 @@ function ContentTab({
   onSave,
   saved,
   saving,
-  canDelete,
+  canDelete: _canDelete,
 }: {
   siteContent: { id: number; home_title: string; home_body: string } | null;
   contentTitle: string;
@@ -5127,8 +5127,6 @@ function ContentTab({
   saving: boolean;
   canDelete: boolean;
 }) {
-  const inputClass =
-    "rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink";
   return (
     <ScrollView
       className="flex-1"
@@ -5260,14 +5258,6 @@ function LearningTab({
       </View>
     </ScrollView>
   );
-}
-
-function slugify(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 80);
 }
 
 function formatNPR(amount: number): string {
@@ -6186,100 +6176,6 @@ function SystemLogsTab({
     </ScrollView>
   );
 }
-
-// U-R4 (2026-11-09): "User Logs" — the per-user audit log written by the app
-// (user_activity_log). Same data the website's AdminUserLogs panel renders,
-// read here with the signed-in admin session; staff can read, admins delete.
-function UserLogsTab({
-  logs,
-  page,
-  total,
-  totalPages,
-  onPage,
-  canDelete,
-  onDelete,
-}: {
-  logs: AdminUserLog[];
-  page: number;
-  total: number;
-  totalPages: number;
-  onPage: (page: number) => void;
-  canDelete: boolean;
-  onDelete: (row: AdminUserLog) => void;
-}) {
-  return (
-    <ScrollView
-      className="flex-1"
-      contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
-    >
-      <Text className="mb-1 text-base font-black text-ink">
-        User activity log
-      </Text>
-      <Text className="mb-3 text-xs text-muted">
-        Per-user audit entries written by the app, newest first.
-      </Text>
-      {logs.length === 0 ? (
-        <View className="items-center py-8">
-          <Feather name="activity" size={32} color="#cbd5e1" />
-          <Text className="mt-3 text-sm text-muted">
-            No user activity logged yet.
-          </Text>
-        </View>
-      ) : (
-        <>
-          {logs.map((row) => (
-            <View
-              key={row.id}
-              className="mb-2 rounded-xl border border-line bg-card px-4 py-3"
-            >
-              <View className="flex-row flex-wrap items-center gap-2">
-                <Text className="font-mono text-xs text-muted">
-                  {row.action || "(no action)"}
-                </Text>
-                {row.entityType ? (
-                  <Text className="text-xs text-muted">{row.entityType}</Text>
-                ) : null}
-                <Text className="ml-auto text-xs text-muted">
-                  {new Date(row.createdAt).toLocaleString()}
-                </Text>
-              </View>
-              {row.userId ? (
-                <Text className="mt-0.5 font-mono text-[10px] text-muted">
-                  user {row.userId.slice(0, 8)}…
-                </Text>
-              ) : null}
-              {Object.keys(row.details).length > 0 && (
-                <Text className="mt-1 break-words text-xs text-muted">
-                  {JSON.stringify(row.details)}
-                </Text>
-              )}
-              {canDelete && (
-                <View className="mt-2 flex-row gap-2">
-                  <AdminAction
-                    onPress={() => onDelete(row)}
-                    label="Delete"
-                    tone="red"
-                  />
-                </View>
-              )}
-            </View>
-          ))}
-          <PagePager
-            page={page}
-            totalPages={totalPages}
-            onPage={onPage}
-            label="entry"
-            totalItems={total}
-          />
-        </>
-      )}
-    </ScrollView>
-  );
-}
-
-// U-R4 (2026-11-09): "Profile Entries" — per-user car/project profiles
-// (user_profile_entries joined to profile_entry_types). Mirrors the website's
-// AdminProfileEntries panel.
 function ProfileEntriesTab({
   entries,
   types,
@@ -6287,8 +6183,8 @@ function ProfileEntriesTab({
   total,
   totalPages,
   onPage,
-  canDelete,
-  onDelete,
+  canDelete: _canDelete,
+  onDelete: _onDelete,
 }: {
   entries: AdminProfileEntry[];
   types: AdminProfileEntryType[];
@@ -6299,10 +6195,10 @@ function ProfileEntriesTab({
   canDelete: boolean;
   onDelete: (row: AdminProfileEntry) => void;
 }) {
-  const [isEditing, setIsEditing] = useState(false);
-  const [newTitle, setNewTitle] = useState<string>("");
-  const [newTypeName, setNewTypeName] = useState<string>("");
-  const [newBody, setNewBody] = useState<Record<string, unknown>>({});
+  const [_isEditing, setIsEditing] = useState(false);
+  const [_newTitle, _setNewTitle] = useState<string>("");
+  const [_newTypeName, _setNewTypeName] = useState<string>("");
+  const [_newBody, _setNewBody] = useState<Record<string, unknown>>({});
 
   return (
     <ScrollView
@@ -6553,7 +6449,7 @@ function MessagesTab({
 function SettingsTab({
   company,
   setCompany,
-  canDelete,
+  canDelete: _canDelete,
   section,
   onSectionChange,
   onCompanySaved,

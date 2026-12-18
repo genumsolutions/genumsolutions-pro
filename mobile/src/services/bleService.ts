@@ -23,10 +23,6 @@ import {
 export type CarTelemetry = CarTelemetryShared;
 
 // ESP32 UART (HM-10 / Nordic UART) service & characteristic UUIDs
-const UART_SERVICE = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
-const UART_TX_CHAR = "6e400002-b5a3-f393-e0a9-e50e24dcca9e"; // device writes here
-const UART_RX_CHAR = "6e400003-b5a3-f393-e0a9-e50e24dcca9e"; // device notifies here
-
 // Alternative UUID variants some ESP32 firmwares use
 const ALT_SERVICE_UUIDS = [
   "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
@@ -52,13 +48,6 @@ export type BleDevice = {
   adData?: { rssi: number };
 };
 
-type ConnectionState =
-  | { kind: "disconnected" }
-  | { kind: "scanning" }
-  | { kind: "connecting"; deviceName: string }
-  | { kind: "connected"; deviceId: string; deviceName: string }
-  | { kind: "error"; message: string };
-
 type TelemetryCallback = (t: CarTelemetry) => void;
 type StatusCallback = (
   kind: "connecting" | "connected" | "disconnected" | "error",
@@ -70,10 +59,8 @@ class BleService {
   private connectedDeviceId: string | null = null;
   private connectedDeviceName: string | null = null;
   private txCharacteristic: string | null = null;
-  private rxCharacteristic: string | null = null;
   private telemetryCallbacks: Set<TelemetryCallback> = new Set();
   private statusCallbacks: Set<StatusCallback> = new Set();
-  private monitoring: boolean = false;
   private lineBuffer: string = "";
 
   /** Lazily initialize BleManager on first use (prevents crash on import). */
@@ -248,7 +235,6 @@ class BleService {
       if (!rxChar) throw new Error("RX characteristic not found");
 
       this.txCharacteristic = txChar.id;
-      this.rxCharacteristic = rxChar.id;
       this.connectedDeviceId = deviceId;
       this.connectedDeviceName = device.name ?? "Device";
 
@@ -300,8 +286,6 @@ class BleService {
     this.connectedDeviceId = null;
     this.connectedDeviceName = null;
     this.txCharacteristic = null;
-    this.rxCharacteristic = null;
-    this.monitoring = false;
     this.lineBuffer = "";
     this.emitStatus("disconnected");
   }

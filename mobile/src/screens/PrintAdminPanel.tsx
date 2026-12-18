@@ -85,16 +85,6 @@ const emptyCategory: PrintCategory = {
   active: true,
 };
 
-const emptyMaterial: PrintMaterial = {
-  id: "",
-  name: "",
-  description: "",
-  ratePerGram: 0,
-  note: "",
-  sortOrder: 1000,
-  active: true,
-};
-
 const emptyPromotion: PrintPromotion = {
   id: "",
   title: "",

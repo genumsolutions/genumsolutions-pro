@@ -93,7 +93,6 @@ export class SppService {
   private connectingAddress: string | null = null;
   /** Last device address we tried to connect to, kept across failures for Retry. */
   private lastAddress: string | null = null;
-  private lastKnownMode: string | null = null;
   private readSubscription: { remove: () => void } | null = null;
   /** Native DEVICE_DISCONNECTED subscription (car power-off / walk-away). */
   private disconnectSubscription: { remove: () => void } | null = null;
@@ -431,7 +430,6 @@ export class SppService {
       this.connectedAddress = address;
       this.connectedName = address;
       this.connectingAddress = null;
-      this.lastKnownMode = null; // Reset, will be updated by STATE telemetry
       // Keep the guard until its short window ends: a late event from the
       // pre-dial cleanup must not kill this brand-new link.
 
@@ -452,7 +450,6 @@ export class SppService {
               this.emitTelemetry(telemetry);
               // Track last known mode for reconnect sync.
               if (telemetry.mode) {
-                this.lastKnownMode = telemetry.mode;
               }
             }
           } catch (e) {
@@ -562,7 +559,6 @@ export class SppService {
     this.connectedAddress = null;
     this.connectedName = null;
     this.connectingAddress = null;
-    this.lastKnownMode = null;
     this.emitStatus("disconnected");
   }
 

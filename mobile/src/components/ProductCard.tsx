@@ -23,13 +23,10 @@ type Nav = NativeStackNavigationProp<RootStackParamList, "ProductDetail">;
 function ProductCardBase({
   product,
   compact = false,
-  /** Deprecated (U-47): chips removed from the minimal card. */
-  chips = false,
 }: {
   product: Product;
   /** Kept for call-site compatibility; all cards are minimal now. */
   compact?: boolean;
-  chips?: boolean;
 }) {
   const navigation = useNavigation<Nav>();
   // U-47v4 (car-parity): fall back to the themed category photo like the

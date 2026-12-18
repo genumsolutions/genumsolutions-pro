@@ -1,6 +1,6 @@
 {
   "name": "mobile",
-  "version": "6.0.6",
+  "version": "6.0.7",
   "main": "index.ts",
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.2",

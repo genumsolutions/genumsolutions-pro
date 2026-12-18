@@ -16,8 +16,6 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { useNavigation } from "@react-navigation/native";
-import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Feather } from "@expo/vector-icons";
 import { getProducts } from "../services/productService";
 import { getProjectCategories } from "../services/projectCategoryService";
@@ -25,14 +23,11 @@ import { CategoryDropdown } from "../components/CategoryDropdown";
 import { PagePager } from "../components/PagePager";
 import { ProductCard } from "../components/ProductCard";
 import { type Product } from "../types";
-import type { RootStackParamList } from "../navigation/types";
 
-type Nav = NativeStackNavigationProp<RootStackParamList, "Projects">;
 
 type CategoryEntry = { id: string; name: string };
 
 export function ProjectsScreen() {
-  const navigation = useNavigation<Nav>();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<CategoryEntry[]>([]);
   const [loading, setLoading] = useState(true);

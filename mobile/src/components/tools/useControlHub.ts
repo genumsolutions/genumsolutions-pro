@@ -477,9 +477,6 @@ export function useControlHub(routeCategory?: string) {
   // can mention the car was stable before it went quiet, instead of only saying
   // it is silent now. `reconnectWindowMs` is generous enough that a real
   // freeze-and-reset cycle is still "fresh" when the user sees the dialog.
-  const RECONNECT_WINDOW_MS = 30_000;
-  const [reconnectWindowFresh, setReconnectWindowFresh] =
-    useState<boolean>(false);
   // U-121 Phase D (owner 2026-10-23): the app KNOWS when the car stops
   // answering. A live transport says nothing about a live car -- the owner's
   // freeze report (BT on, Wi-Fi drops, heap collapses to ~15 KB, the car
@@ -876,10 +873,6 @@ export function useControlHub(routeCategory?: string) {
    * the car went silent instead of only *that* it went silent (the owner's
    * freeze report is time-sensitive -- "it was fine and then it froze").
    */
-  const lastDisconnectAtRef = useRef<number | null>(null);
-  const [lastDisconnectAgo, setLastDisconnectAgo] = useState<number | null>(
-    null,
-  );
 
   // W5: refs to track previous telemetry IP/SSID for network switch detection
   const prevIpRef = useRef<string | undefined>(undefined);
@@ -887,18 +880,12 @@ export function useControlHub(routeCategory?: string) {
   // U-125: the auto-dismiss timer for the reconnection-notice chip, independent
   // of the reconnect dialog itself (the chip is a quiet hint; the dialog is the
   // decision point).
-  const reconnectNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null,
-  );
 
   /**
    * A reconnection notice the Remote deck shows instead of a silent fail. It is
    * the app's honest read of the drop -- not a second stack of safety lines, not
    * an automatic re-dial.
    */
-  const [reconnectingNotice, setReconnectingNotice] = useState<string | null>(
-    null,
-  );
 
   // U-125(2): the reconnect dialog chip is the quiet pre-dialog hint. When the
   // drop is fresh the chip mirrors the dialog title text; otherwise it is the
@@ -2164,7 +2151,7 @@ export function useControlHub(routeCategory?: string) {
     });
     // BLE status â€” mirrors SPP connected/disconnected handling so BLE-only
     // links trigger REQ_STATE and set connected=true.
-    const offBleStatus = bleService.onStatus((kind, message) => {
+    const offBleStatus = bleService.onStatus((kind, _message) => {
       if (!mountedRef.current) return;
       if (kind === "connected") {
         setConnected(true);
