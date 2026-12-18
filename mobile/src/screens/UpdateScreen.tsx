@@ -6,7 +6,7 @@
 // installer. The final INSTALL tap is always done by the user (Android does
 // not allow silent installs), so the screen shows the exact steps.
 // =====================================================================
-import React, { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Modal,

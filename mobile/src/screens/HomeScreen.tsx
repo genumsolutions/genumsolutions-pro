@@ -3,7 +3,7 @@
 // programs/curriculum from Supabase (shared tables), with the bundled
 // config as offline fallback.
 // =====================================================================
-import React, { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,

@@ -7,7 +7,7 @@
 // categories show as "coming soon". Grid = 2 per row, minimal cards
 // (photo, name, price — whole card opens the detail page).
 // =====================================================================
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,

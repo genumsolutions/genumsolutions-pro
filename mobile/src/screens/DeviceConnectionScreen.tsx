@@ -16,7 +16,7 @@
 // The screen also carries the U-120 item 9 phone-network row (this phone's
 // own network, known BEFORE any link is dialed). Placeholders say so in place.
 // =====================================================================
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,

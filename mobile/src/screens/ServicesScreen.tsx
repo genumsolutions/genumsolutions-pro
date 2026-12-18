@@ -5,7 +5,7 @@
 // Also mirrors website ServicesPage: training programs, pilot costs,
 // and curriculum highlights (same DB tables, same DB-first + fallback).
 // =====================================================================
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,

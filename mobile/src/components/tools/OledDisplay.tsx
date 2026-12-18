@@ -25,7 +25,6 @@
 // Bottom bar: always inverted, centered, status message
 // (drawBottomStatus in ui_misc.cpp ΓÇö drawBox + drawColor 0).
 // =====================================================================
-import React from "react";
 import { Text, View } from "react-native";
 import { MODE_NAMES } from "../../config/roboCarCatalog";
 import type { OledDisplayProps } from "./types";

@@ -1,7 +1,7 @@
 // =====================================================================
 // OpenToolsScreen - directory of open-source tools the team relies on.
 // =====================================================================
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   FlatList,
   Linking,
@@ -10,7 +10,6 @@ import {
   Text,
   View,
 } from "react-native";
-import { Feather } from "@expo/vector-icons";
 
 type Tool = { group: string; name: string; description: string; href: string };
 

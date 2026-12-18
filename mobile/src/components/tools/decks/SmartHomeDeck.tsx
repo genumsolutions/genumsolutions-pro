@@ -14,8 +14,6 @@
 //     real firmware protocol exists — the established U-47 pattern).
 //   · Motion/IR → DeckPlanned: "Ready for firmware" chip, disabled.
 // =====================================================================
-import React from "react";
-import { View } from "react-native";
 import { DECK_TILES } from "./deckkit";
 import { DeckCard, DeckGrid } from "./shared";
 import type { SensorData } from "../types";

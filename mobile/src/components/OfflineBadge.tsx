@@ -2,7 +2,6 @@
 // OfflineBadge — small amber pill shown when catalog data came from the
 // local AsyncStorage cache instead of the live Supabase catalog.
 // =====================================================================
-import React from "react";
 import { Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 

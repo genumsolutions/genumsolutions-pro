@@ -18,7 +18,7 @@
 //
 // Free users see the Pro explanation; signed-out users see sign-in.
 // =====================================================================
-import React, { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -40,7 +40,6 @@ import {
 import {
   fetchKnownDevices,
   renameDevice,
-  editDevice,
   forgetDevice,
   pushLocalDevicesToCloud,
   type KnownDevice,

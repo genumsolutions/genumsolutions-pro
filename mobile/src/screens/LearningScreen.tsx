@@ -6,7 +6,6 @@
 // content between Home and this screen; Home shows the summary, this
 // screen is the deep dive.
 // =====================================================================
-import React from "react";
 import { ScrollView, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { trainingPrograms, stemProjectHighlights } from "../config/programs";

@@ -3,7 +3,7 @@
 // Live stats from the same DB the storefront reads (products + project
 // categories), bundled fallback when the read has not resolved yet.
 // =====================================================================
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";

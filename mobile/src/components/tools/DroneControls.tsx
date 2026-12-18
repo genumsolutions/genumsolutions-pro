@@ -1,6 +1,5 @@
 // DroneControls — altitude slider, gimbal pan/tilt, takeoff/land/emergency.
 // C7: haptics via hapticsService (respects the Menu → Feedback toggle).
-import React from "react";
 import { Pressable, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import Slider from "@react-native-community/slider";

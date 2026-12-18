@@ -43,7 +43,7 @@ const DEFAULT_LIMITS: SafetyLimits = {
   maxSpeed: 255,
   maxSignedDrive: 255,
   servoCenter: 90,
-  maxSteerDeviation: 60,   // 2026-12-13: the car's STEER ceiling (was 90)
+  maxSteerDeviation: 60, // 2026-12-13: the car's STEER ceiling (was 90)
   maxTrim: 90,
 };
 
@@ -190,7 +190,10 @@ function DualDpad({
       );
       const padW = cell * 3 + 6 * 2;
       const pad: PadId = x < surf.w / 2 ? "L" : "R";
-      const cx = pad === "L" ? Math.min(padW / 2, surf.w / 2) : surf.w - Math.min(padW / 2, surf.w / 2);
+      const cx =
+        pad === "L"
+          ? Math.min(padW / 2, surf.w / 2)
+          : surf.w - Math.min(padW / 2, surf.w / 2);
       const pw = surf.w / 2;
       const dx = x - cx;
       const dy = y - surf.h / 2;
@@ -679,7 +682,7 @@ function DualJoystick({
           }
 
           // Any touch that disappeared between grant/move — clean up.
-          for (const [id, ent] of prev) {
+          for (const [id] of prev) {
             if (!nowActive.has(id)) touchesRef.current.delete(id);
           }
 
@@ -970,7 +973,10 @@ export function DriveControls({
     feedbackTap();
   }, []);
 
-  const maxSteer = steerLimit != null ? Math.min(steerLimit, limits.maxSteerDeviation) : limits.maxSteerDeviation;
+  const maxSteer =
+    steerLimit != null
+      ? Math.min(steerLimit, limits.maxSteerDeviation)
+      : limits.maxSteerDeviation;
 
   const stopAll2wd1m = useCallback(() => {
     hapticTap();
@@ -1048,7 +1054,10 @@ export function DriveControls({
       const curve = Math.sign(x) * Math.pow(Math.min(1, Math.abs(x)), 0.7);
       let dev = Math.round(curve * 90);
       if (onSignedDrive) {
-        const cap = steerLimit != null ? Math.min(steerLimit, limits.maxSteerDeviation) : limits.maxSteerDeviation;
+        const cap =
+          steerLimit != null
+            ? Math.min(steerLimit, limits.maxSteerDeviation)
+            : limits.maxSteerDeviation;
         dev = Math.round(curve * cap);
       }
       const rawServo = limits.servoCenter + dev;

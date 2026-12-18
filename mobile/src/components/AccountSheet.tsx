@@ -4,7 +4,7 @@
 // My Profile / Admin Panel / Sign out (with inline confirm). Built as a
 // drop-down card (no full-screen takeover, no duplicate content — the full
 // Account screen stays a separate page).
-import React, { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Modal,

@@ -7,7 +7,7 @@
 // the same products with category "3D Models" from the shared products
 // table that the website's /3d-printing page shows (unification parity).
 // =====================================================================
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Image,

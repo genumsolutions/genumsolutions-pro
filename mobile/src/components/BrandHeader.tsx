@@ -5,7 +5,6 @@
 // the sign-in sheet. The Menu destinations live on the Menu tab (a pager
 // page in the bottom bar), so nothing here needs a modal overlay.
 // =====================================================================
-import React from "react";
 import { Image, Pressable, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import * as Updates from "expo-updates";

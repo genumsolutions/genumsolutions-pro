@@ -12,7 +12,6 @@
 // Data comes from the shared company_info row (via getCompany), so a
 // link edited in the web admin Settings shows here after a reload.
 // =====================================================================
-import React from "react";
 import { Linking, Pressable, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import type { ComponentProps } from "react";

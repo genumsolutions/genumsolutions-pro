@@ -10,7 +10,7 @@
 // Step sizes match the firmware's significant bits.
 // OUT is display-only (computed by firmware, not user-adjustable).
 // =====================================================================
-import React, { useState } from "react";
+import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import type { BalanceControlsProps } from "./types";

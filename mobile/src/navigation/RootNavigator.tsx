@@ -5,7 +5,6 @@
 //     └─ ProductDetail, Checkout, OrderSuccess, Services, Projects,
 //        Contact, About, Tools
 // =====================================================================
-import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
 import { HomeScreen } from "../screens/HomeScreen";
@@ -34,7 +33,6 @@ import { PrintingScreen } from "../screens/PrintingScreen";
 import { OpenToolsScreen } from "../screens/OpenToolsScreen";
 import { LegalScreen } from "../screens/LegalScreen";
 import { FloatingRemoteButton } from "../components/FloatingRemoteButton";
-import { useApp } from "../context/AppContext";
 import { withErrorBoundary } from "../components/withErrorBoundary";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { useNavigation } from "@react-navigation/native";

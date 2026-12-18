@@ -21,7 +21,7 @@
 // No telemetry and no drive controls live here. This card answers "what do I
 // own and what is it called", which needs no connection at all.
 // =====================================================================
-import React, { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -39,7 +39,7 @@ import {
   setDeviceName,
   type UserDevice,
 } from "../../services/deviceRegistryService";
-import { deviceDetailRows, relativeTime } from "./deviceGarageFormat";
+import { relativeTime } from "./deviceGarageFormat";
 
 export type DeviceGarageCardProps = {
   /** Signed-in user id; null when signed out, in which case nothing renders. */

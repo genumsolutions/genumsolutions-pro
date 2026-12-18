@@ -11,7 +11,6 @@
 // rendering as 0, a real zero (a stopped car, 0 s uptime) is shown as itself,
 // and the values are the CAR's own — never the app's optimistic guess.
 // =====================================================================
-import React from "react";
 import { Text, View } from "react-native";
 import {
   DASH,

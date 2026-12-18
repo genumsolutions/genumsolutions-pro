@@ -12,7 +12,7 @@
 // App updates + theme toggles now live on the Menu tab (visible without
 // signing in); nothing here gates updates behind an account.
 // =====================================================================
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Image,

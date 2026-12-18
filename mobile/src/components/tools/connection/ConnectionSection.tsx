@@ -109,11 +109,9 @@ import {
   planSwitch,
   resolveDial,
   targetUnavailableReason,
-  validateRouterInput,
   type ConnectionMethodId,
   type ConnectionTarget,
   type ConnectionTargetId,
-  type RouterEntry,
 } from "./index";
 import { ActionButton, ConnectionCard, InlineMessage } from "./ConnectionCard";
 import { WifiPanel } from "./WifiPanel";

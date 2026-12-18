@@ -3,7 +3,7 @@
 // Form posts via the /contact edge function (persists to customer_messages
 // and emails GENUM via Resend), reads up to the website's ContactForm.
 // =====================================================================
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,

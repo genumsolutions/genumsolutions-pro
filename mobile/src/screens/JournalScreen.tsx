@@ -4,7 +4,7 @@
 // so both clients always show the same latest posts, with the bundled
 // posts as an offline fallback.
 // =====================================================================
-import React, { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Linking,

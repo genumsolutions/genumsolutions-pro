@@ -10,7 +10,6 @@
 // sync badge reports that mirror's state. Values are edited where they
 // belong (drive deck / WiFi panel / Router settings); this card shows what
 // will be restored and carries the user knobs that are not drive inputs.
-import React from "react";
 import { Switch, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import type { DevicePrefs } from "./types";

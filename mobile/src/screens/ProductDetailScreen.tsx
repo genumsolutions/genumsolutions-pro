@@ -3,7 +3,7 @@
 // ProductDetailPro). Retail kits add to the build list; Project packages /
 // out-of-stock items request a scoped quote instead.
 // =====================================================================
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,

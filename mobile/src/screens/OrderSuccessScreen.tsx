@@ -6,7 +6,7 @@
 // WhatsApp nudge ("I just placed an order") + social chips come from the
 // shared company_info row (hidden when unset, same rule as the web).
 // =====================================================================
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";

@@ -3,7 +3,7 @@
 // screen can't crash the whole app. Shows a friendly fallback with a
 // "Try again" button that resets the boundary.
 // =====================================================================
-import React, { Component, type ReactNode } from "react";
+import { Component, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { logger } from "../services/logger";
 

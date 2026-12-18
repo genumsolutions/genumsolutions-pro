@@ -1,8 +1,7 @@
 // SensorGrid — relay toggles and live sensor values for non-robocar categories.
-import React from "react";
 import { Switch, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import type { SensorGridProps, SensorData } from "./types";
+import type { SensorGridProps } from "./types";
 
 /**
  * A reading the app cannot actually source must never be printed as a number.

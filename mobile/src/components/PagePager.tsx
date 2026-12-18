@@ -9,7 +9,6 @@
 // Tap any number to jump straight there. Replaces the five copies of
 // the prev/next-only footer in Projects/Shop/Services/Admin lists.
 // =====================================================================
-import React from "react";
 import { Pressable, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 

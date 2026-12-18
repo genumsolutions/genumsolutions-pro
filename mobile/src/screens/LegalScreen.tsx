@@ -3,7 +3,7 @@
 // website's app/privacy and app/terms pages). Legal entity details come
 // from the shared company_info table (bundled copy as fallback).
 // =====================================================================
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useRoute } from "@react-navigation/native";
 import type { RouteProp } from "@react-navigation/native";

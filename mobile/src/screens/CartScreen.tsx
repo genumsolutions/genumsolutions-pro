@@ -9,7 +9,7 @@
 // so the badge (AppContext cartCount) and the list can never drift apart
 // from each other.
 // =====================================================================
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,

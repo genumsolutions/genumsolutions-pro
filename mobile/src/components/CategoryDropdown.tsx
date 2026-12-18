@@ -6,7 +6,7 @@
 // "type a new value" row so admins can introduce categories not yet in the
 // list.
 // =====================================================================
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   Modal,
   Pressable,

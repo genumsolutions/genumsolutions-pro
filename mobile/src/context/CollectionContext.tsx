@@ -8,7 +8,7 @@
 //   • every ProductCard / collection view reads the SAME state, so a
 //     heart on Shop shows on Projects and in the profile immediately
 // =====================================================================
-import React, {
+import {
   createContext,
   useCallback,
   useContext,

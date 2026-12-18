@@ -48,7 +48,6 @@ import {
 } from "../config/project-catalog";
 import { getProjectCategories } from "../services/projectCategoryService";
 import {
-  DECK_OPEN_DEBOUNCE_MS,
   queueDeckOpen,
 } from "../components/tools/toolsScreenFlow";
 import { useAccentColor } from "../theme/accent";

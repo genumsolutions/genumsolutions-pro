@@ -13,7 +13,7 @@
 //                               not wired yet. Listed so the user sees it.
 // "Continue" goes to DeviceConnectionScreen for the chosen kind.
 // =====================================================================
-import React, { useCallback, useState } from "react";
+import { useCallback, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";

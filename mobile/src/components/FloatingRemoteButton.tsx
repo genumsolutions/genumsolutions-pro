@@ -15,7 +15,7 @@
 //     every window-size change, so a portrait-dragged position cannot
 //     park the FAB off-screen in landscape.
 // =====================================================================
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Dimensions,
   PanResponder,

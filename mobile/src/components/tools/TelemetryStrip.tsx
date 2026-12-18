@@ -16,7 +16,6 @@
 //
 // All the numbers come from `telemetryFormat.ts`, which is pure and tested.
 // This file only draws.
-import React from "react";
 import { Text, View } from "react-native";
 
 import type { TelemetryField, TelemetryTone } from "./telemetryFormat";

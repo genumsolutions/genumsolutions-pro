@@ -8,13 +8,12 @@
 // no more hand-written, double-padded View+Switch markup. Each row keeps
 // a consistent 48pt-tall touch target and a muted icon chip.
 // =====================================================================
-import React, { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ScrollView, Text, View, Pressable, Switch } from "react-native";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { Feather } from "@expo/vector-icons";
 import type { ComponentProps, ReactNode } from "react";
 import { useApp } from "../context/AppContext";
-import type { RootStackParamList } from "../navigation/types";
 import {
   biometricsSupport,
   loadBiometricsPref,

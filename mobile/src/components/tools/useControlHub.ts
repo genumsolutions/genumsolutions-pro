@@ -19,7 +19,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useFocusEffect, useIsFocused } from "@react-navigation/native";
 import { useRoute, type RouteProp } from "@react-navigation/native";
 import type { RootStackParamList } from "../../navigation/types";
-import { APP_VERSION } from "../../config/site";
 import { sppService, type SppDevice } from "../../services/sppService";
 import type { CarPageServingState } from "./CarPageServingState";
 import {
@@ -67,8 +66,7 @@ import {
   type CarMode,
   isModeToken,
   nextCyclableToken,
-  sortRemoteModes,
-} from "../../config/roboCarCatalog";
+  } from "../../config/roboCarCatalog";
 import { getCarModes } from "../../services/carModeService";
 import { PROJECT_CATEGORIES } from "../../config/project-catalog";
 import {
@@ -110,15 +108,12 @@ import {
   isAllowedDriveStatus,
   statusToDirection,
   quantizeSpeedToStep,
-  parseTelemetryLine,
   buildWifiConfigLine,
   buildRouterCommand,
-  normalizeModeToken,
   canonicalCarToken,
   modeAvailStatus,
   SPEED_MIN,
   SPEED_MAX,
-  SPEED_STEP,
   STEER_LIMIT_MIN,
   STEER_LIMIT_MAX,
   STEER_LIMIT_DEFAULT,
