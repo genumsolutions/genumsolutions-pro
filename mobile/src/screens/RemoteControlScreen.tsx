@@ -580,7 +580,7 @@ export function RemoteControlScreen({ navigation }: Props) {
   const route = useRoute<Route>();
   const routeCategory = route.params?.category;
   const hub = useControlHub(routeCategory);
-  const rampOn = hub.rampEnabled ?? true;
+  const rampOn = hub.rampEnabled ?? false;
   const { width, height, isLandscape } = useViewport();
   const insets = useSafeAreaInsets();
   const { themeMode } = useApp();

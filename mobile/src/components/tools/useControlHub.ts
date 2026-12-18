@@ -624,7 +624,7 @@ export function useControlHub(routeCategory?: string) {
   // per car. Defaults keep the old full range (no hidden restriction).
   const [maxSpeedCap, setMaxSpeedCapState] = useState(SPEED_MAX);
   const [maxSteerCap, setMaxSteerCapState] = useState(STEER_LIMIT_MAX);
-  const [rampEnabled, setRampEnabledState] = useState(true);
+  const [rampEnabled, setRampEnabledState] = useState(false);
   const safetyLimits = React.useMemo(
     () => ({
       ...DEFAULT_SAFETY_LIMITS,
@@ -1161,7 +1161,7 @@ export function useControlHub(routeCategory?: string) {
         steerLimit: STEER_LIMIT_DEFAULT,
         trim: 0,
         maxSpeedCap: SPEED_MAX,
-        rampEnabled: true,
+        rampEnabled: false,
         useJoystick: false,
         fullscreen: false,
         joystickLayout: "dual",

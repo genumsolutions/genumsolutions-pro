@@ -202,13 +202,9 @@ function DualDpad({
             ? dy < 0
               ? "F"
               : "B"
-            : pad === "L"
-              ? dx < 0
-                ? "L"
-                : "R" // Left pad: left=L, right=R (natural)
-              : dx < 0
-                ? "R"
-                : "L"; // Right pad: swapped for ESP remote parity
+            : dx < 0
+              ? "L"
+              : "R"; // Standard: left arrow = left, right arrow = right on BOTH pads
       return { pad, zone };
     },
     [surf],
@@ -274,8 +270,8 @@ function DualDpad({
             : l === r
               ? limitsRef.current.servoCenter
               : l
-                ? limitsRef.current.servoCenter + s.steerLimit
-                : limitsRef.current.servoCenter - s.steerLimit;
+                ? limitsRef.current.servoCenter - s.steerLimit
+                : limitsRef.current.servoCenter + s.steerLimit;
         const sd = clampSigned(spd, limitsRef.current);
         lastDriveRef.current = sd;
         lastServoRef.current = clampServo(servo, limitsRef.current);
@@ -457,27 +453,27 @@ function DualDpad({
           </View>
           <DpadGap size={cellSize} />
         </View>
-        {/* Row 1: L · C · R (left pad natural, right pad swapped for ESP remote parity) */}
+        {/* Row 1: L · C · R (standard on both pads: left arrow left, right arrow right) */}
         <View style={{ flexDirection: "row", gap, marginBottom: gap }}>
           <View style={{ width: cellSize, height: cellSize }}>
             <DpadCell
-              icon={pad === "L" ? PAD_ICONS.L : PAD_ICONS.R}
-              active={cellActive(pad, pad === "L" ? "L" : "R")}
-              enabled={en[pad].includes(pad === "L" ? "L" : "R")}
+              icon={PAD_ICONS.L}
+              active={cellActive(pad, "L")}
+              enabled={en[pad].includes("L")}
             />
           </View>
           <View style={{ width: cellSize, height: cellSize }}>
             <DpadCell
-              icon={pad === "L" ? "stop-circle" : "circle"}
+              icon="stop-circle"
               active={cellActive(pad, "C")}
               enabled={en[pad].includes("C")}
             />
           </View>
           <View style={{ width: cellSize, height: cellSize }}>
             <DpadCell
-              icon={pad === "L" ? PAD_ICONS.L : PAD_ICONS.R}
-              active={cellActive(pad, pad === "L" ? "R" : "L")}
-              enabled={en[pad].includes(pad === "L" ? "R" : "L")}
+              icon={PAD_ICONS.R}
+              active={cellActive(pad, "R")}
+              enabled={en[pad].includes("R")}
             />
           </View>
         </View>
@@ -944,7 +940,7 @@ export function DriveControls({
 }: DriveControlsProps & { safetyLimits?: SafetyLimits }) {
   const accent = useAccentColor();
   const limits = safetyLimits ?? DEFAULT_LIMITS;
-  const [rampOn, setRampOn] = useState(true);
+  const [rampOn, setRampOn] = useState(false);
   const showSpeed =
     activeMode.controls.includes("drive-tank") ||
     activeMode.controls.includes("drive-2wd1m");
@@ -992,14 +988,18 @@ export function DriveControls({
   const handleLeftJoy = useCallback(
     (x: number, y: number) => {
       if (!canControl) return;
+      const wasEngaged = prevDriveEngagedRef.current;
       const engaged = Math.abs(y) > LEFT_STICK_DEADZONE;
-      if (engaged !== prevDriveEngagedRef.current) {
+      if (engaged !== wasEngaged) {
         prevDriveEngagedRef.current = engaged;
         hapticTap();
       }
       if (is2wd1m && onSignedDrive) {
-        if (Math.abs(y) <= LEFT_STICK_DEADZONE) {
-          if (prevDriveEngagedRef.current === false) onSignedDrive(0);
+        if (!engaged) {
+          // 2026-12-18: send the stop ONCE on the release edge. The hold-resend
+          // calls this every 38 ms, so re-sending SPD0 for a resting thumb only
+          // flooded the link.
+          if (wasEngaged) onSignedDrive(0);
           return;
         }
         const raw = Math.round((Math.min(1, Math.abs(y)) * 255) / 5) * 5;
@@ -1030,13 +1030,16 @@ export function DriveControls({
   const handleRightJoy = useCallback(
     (x: number) => {
       if (!canControl || !is2wd1m) return;
+      const wasEngaged = prevSteerEngagedRef.current;
       const engaged = Math.abs(x) > RIGHT_STICK_DEADZONE;
-      if (engaged !== prevSteerEngagedRef.current) {
+      if (engaged !== wasEngaged) {
         prevSteerEngagedRef.current = engaged;
         hapticTap();
       }
       if (!engaged) {
-        onServo(limits.servoCenter);
+        // 2026-12-18: centre ONCE on the release edge (the 38 ms hold-resend
+        // must not repeat SERVO90 for a resting thumb).
+        if (wasEngaged) onServo(limits.servoCenter);
         return;
       }
       // 2026-12-18: 2WD1M steering uses a 0.7 response curve over the stick
