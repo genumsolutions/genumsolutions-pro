@@ -4032,6 +4032,11 @@ export function useControlHub(routeCategory?: string) {
       if (cmd === "S" || cmd === "SPD0" || cmd === "SERVO90") {
         sendCommand(cmd);
         lastDriveCmdAtRef.current[kind] = now;
+        // 2026-12-18: a bypass line must also clear the duplicate-skip record.
+        // Without this, release (SERVO90) then a quick re-press to the same
+        // angle within 500 ms was skipped as a "duplicate" of the line sent
+        // before the release, so the wheel sat still for up to half a second.
+        lastSentCmdRef.current[kind] = { cmd, at: now };
         return;
       }
       // 2026-12-18: steering follows the thumb at ~60 Hz instead of the 30 ms
