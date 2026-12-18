@@ -78,6 +78,7 @@ export class SppService {
   private readSubscription: { remove: () => void } | null = null;
   /** Native DEVICE_DISCONNECTED subscription (car power-off / walk-away). */
   private disconnectSubscription: { remove: () => void } | null = null;
+  private txChain: Promise<void> = Promise.resolve();
   private telemetryCallbacks: Set<TelemetryCallback> = new Set();
   private statusCallbacks: Set<StatusCallback> = new Set();
   /**
@@ -604,6 +605,15 @@ export class SppService {
 
   /** Send one GENUM command line to the car (newline terminated). */
   async sendLine(line: string): Promise<void> {
+    // 2026-12-18: serialise writes. Rapid unawaited native writes could arrive
+    // out of order, so a late steering angle landed after the SERVO90 release
+    // (the wheel stuck turned). One chain keeps wire order == call order.
+    const run = this.txChain.then(() => this.writeLine(line));
+    this.txChain = run.catch(() => undefined);
+    return run;
+  }
+
+  private async writeLine(line: string): Promise<void> {
     if (!this.connectedAddress) throw new Error("Not connected");
     try {
       await this.writeToDevice(this.connectedAddress, `${line}\n`, "utf-8");

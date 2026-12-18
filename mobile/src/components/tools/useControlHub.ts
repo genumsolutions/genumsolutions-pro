@@ -4027,8 +4027,13 @@ export function useControlHub(routeCategory?: string) {
         lastDriveCmdAtRef.current[kind] = now;
         return;
       }
+      // 2026-12-18: steering follows the thumb at ~60 Hz instead of the 30 ms
+      // drive throttle, so move events are not dropped and the wheel does not
+      // lag behind the stick. SERVO90 (release) already bypasses above.
+      const minGap =
+        kind === "servo" ? 16 : DRIVE_CMD_MIN_INTERVAL_MS;
       const last = lastDriveCmdAtRef.current[kind] ?? 0;
-      if (now - last < DRIVE_CMD_MIN_INTERVAL_MS) return;
+      if (now - last < minGap) return;
       lastDriveCmdAtRef.current[kind] = now;
       sendCommand(cmd);
     },

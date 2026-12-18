@@ -1039,13 +1039,14 @@ export function DriveControls({
         onServo(limits.servoCenter);
         return;
       }
-      // 2026-12-18: 2WD1M steering scales over the full stick travel: a small
-      // deflection gives a small wheel angle. The old x*90 reached the steer
-      // cap at one third of travel, so most of the stick range did nothing.
-      let dev = Math.round(x * 90);
+      // 2026-12-18: 2WD1M steering uses a 0.7 response curve over the stick
+      // travel: a small deflection turns the wheel visibly, and the steer cap
+      // is reached at ~80% travel instead of only at the very end.
+      const curve = Math.sign(x) * Math.pow(Math.min(1, Math.abs(x)), 0.7);
+      let dev = Math.round(curve * 90);
       if (onSignedDrive) {
         const cap = steerLimit != null ? Math.min(steerLimit, limits.maxSteerDeviation) : limits.maxSteerDeviation;
-        dev = Math.max(-cap, Math.min(cap, Math.round(x * cap)));
+        dev = Math.round(curve * cap);
       }
       const rawServo = limits.servoCenter + dev;
       onServo(clampServo(rawServo, limits));
