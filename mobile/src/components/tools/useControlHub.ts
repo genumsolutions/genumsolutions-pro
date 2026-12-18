@@ -839,6 +839,13 @@ export function useControlHub(routeCategory?: string) {
   const factoryResetAckRef = useRef<FactoryResetAck | null>(null);
   const disconnectingRef = useRef(false);
   const lastDriveCmdAtRef = useRef<Record<string, number>>({});
+  // 2026-12-18: last line sent per lane. Repeating the exact same line sooner
+  // than this is skipped: the car holds its motor speed and steering angle on
+  // its own and its failsafe is 2 s, so a ~0.5 s keep-alive is plenty. This
+  // keeps the Bluetooth link clear for real steering changes.
+  const lastSentCmdRef = useRef<Record<string, { cmd: string; at: number }>>(
+    {},
+  );
   const connectionMsgTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
   );
@@ -4034,7 +4041,10 @@ export function useControlHub(routeCategory?: string) {
         kind === "servo" ? 16 : DRIVE_CMD_MIN_INTERVAL_MS;
       const last = lastDriveCmdAtRef.current[kind] ?? 0;
       if (now - last < minGap) return;
+      const prevSent = lastSentCmdRef.current[kind];
+      if (prevSent && prevSent.cmd === cmd && now - prevSent.at < 500) return;
       lastDriveCmdAtRef.current[kind] = now;
+      lastSentCmdRef.current[kind] = { cmd, at: now };
       sendCommand(cmd);
     },
     [sendCommand],

@@ -46,6 +46,25 @@ type StatusCallback = (
   message?: string,
 ) => void;
 
+/** One queued write: a command line and the callers waiting for it. */
+type OutboxItem = {
+  line: string;
+  lane: "steer" | "drive" | "speed" | "system";
+  resolve: () => void;
+  reject: (e: unknown) => void;
+};
+
+/** Which lane a line belongs to: only motion lines are coalesced. */
+function SpServiceLane(
+  upper: string,
+): "steer" | "drive" | "speed" | "system" {
+  if (/^SERVO-?\d+$/.test(upper)) return "steer";
+  if (/^SPD-?\d+$/.test(upper)) return "drive";
+  if (/^[FBLR]$/.test(upper)) return "drive";
+  if (/^#\d+$/.test(upper)) return "speed";
+  return "system";
+}
+
 /** Bluetooth MAC addresses look like 12:34:56:78:9A:BC. */
 const MAC_ADDRESS_RE = /^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$/;
 
@@ -78,7 +97,17 @@ export class SppService {
   private readSubscription: { remove: () => void } | null = null;
   /** Native DEVICE_DISCONNECTED subscription (car power-off / walk-away). */
   private disconnectSubscription: { remove: () => void } | null = null;
-  private txChain: Promise<void> = Promise.resolve();
+  /**
+   * Outbox (2026-12-18): writes are serialised AND coalesced. A Bluetooth SPP
+   * write can take longer than the steering cadence, so a plain promise chain
+   * grew without bound: the car kept executing old steering angles after the
+   * stick was released (laggy steer, horn stuck at full lock). Each lane
+   * (steer, drive, speed) keeps only its newest unsent line, and a stop or
+   * centre line drops the pending lines it supersedes before it is queued.
+   * Wire order == call order for every line that is actually sent.
+   */
+  private outbox: OutboxItem[] = [];
+  private pumping = false;
   private telemetryCallbacks: Set<TelemetryCallback> = new Set();
   private statusCallbacks: Set<StatusCallback> = new Set();
   /**
@@ -604,13 +633,68 @@ export class SppService {
   }
 
   /** Send one GENUM command line to the car (newline terminated). */
-  async sendLine(line: string): Promise<void> {
-    // 2026-12-18: serialise writes. Rapid unawaited native writes could arrive
-    // out of order, so a late steering angle landed after the SERVO90 release
-    // (the wheel stuck turned). One chain keeps wire order == call order.
-    const run = this.txChain.then(() => this.writeLine(line));
-    this.txChain = run.catch(() => undefined);
-    return run;
+  sendLine(line: string): Promise<void> {
+    const upper = line.trim().toUpperCase();
+    const lane = SpServiceLane(upper);
+    // A stop or centre line supersedes the pending motion lines it cancels:
+    // nothing older may be written after it, or the wheel/motor would move
+    // again after the user let go.
+    if (upper === "SERVO90") {
+      this.dropPending((it) => it.lane === "steer");
+    } else if (upper === "SPD0") {
+      this.dropPending((it) => it.lane === "drive");
+    } else if (upper === "S" || upper === "ESTOP") {
+      this.dropPending((it) => it.lane === "steer" || it.lane === "drive");
+    }
+    if (lane !== "system") {
+      // Latest wins per lane: the unsent older line of this lane is dropped.
+      this.dropPending((it) => it.lane === lane);
+    }
+    return new Promise<void>((resolve, reject) => {
+      this.outbox.push({ line, lane, resolve, reject });
+      void this.pump();
+    });
+  }
+
+  /** Resolve (drop) every pending item that matches; the rest keep order. */
+  private dropPending(match: (item: OutboxItem) => boolean): void {
+    const kept: OutboxItem[] = [];
+    for (const item of this.outbox) {
+      if (match(item)) item.resolve();
+      else kept.push(item);
+    }
+    this.outbox = kept;
+  }
+
+  /** Reject everything still pending after the link died. */
+  private failPending(e: unknown): void {
+    const items = this.outbox;
+    this.outbox = [];
+    for (const item of items) item.reject(e);
+  }
+
+  /** One writer at a time, always taking the newest line of each lane. */
+  private async pump(): Promise<void> {
+    if (this.pumping) return;
+    this.pumping = true;
+    try {
+      while (this.outbox.length > 0) {
+        const item = this.outbox.shift()!;
+        try {
+          await this.writeLine(item.line);
+          item.resolve();
+        } catch (e) {
+          item.reject(e);
+          // writeLine already marked the link dead: fail the rest instead of
+          // writing to a dead socket.
+          this.failPending(e);
+          break;
+        }
+      }
+    } finally {
+      this.pumping = false;
+      if (this.outbox.length > 0) void this.pump();
+    }
   }
 
   private async writeLine(line: string): Promise<void> {
