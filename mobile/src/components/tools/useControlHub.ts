@@ -1153,6 +1153,7 @@ export function useControlHub(routeCategory?: string) {
         servo: 90,
         steerLimit: STEER_LIMIT_DEFAULT,
         trim: 0,
+        maxSpeedCap: SPEED_MAX,
         rampEnabled: true,
         useJoystick: false,
         fullscreen: false,
@@ -1177,6 +1178,12 @@ export function useControlHub(routeCategory?: string) {
       if (merged.prefs.steerLimit != null)
         setSteerLimit(merged.prefs.steerLimit);
       if (merged.prefs.trim != null) setTrim(merged.prefs.trim);
+      if (typeof merged.prefs.maxSpeedCap === "number")
+        setMaxSpeedCapState(
+          Math.max(SPEED_MIN, Math.min(SPEED_MAX, merged.prefs.maxSpeedCap)),
+        );
+      if (typeof merged.prefs.rampEnabled === "boolean")
+        setRampEnabledState(merged.prefs.rampEnabled);
       if (merged.prefs.useJoystick != null)
         setUseJoystickState(merged.prefs.useJoystick);
       if (merged.prefs.joystickLayout)

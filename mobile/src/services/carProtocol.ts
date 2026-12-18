@@ -867,6 +867,12 @@ export function parseTelemetryLine(line: string): CarTelemetry {
       if (typeof j.page_on === "number") telemetry.pageOn = j.page_on !== 0;
       // Connections-Hub round: board-unique id (ESP.getEfuseMac(), last 6).
       if (typeof j.id === "string") telemetry.id = j.id;
+      // 2026-12-18: car-persisted driving settings on the WS JSON, same facts
+      // the Bluetooth STATE line carries (STEER / MAXSPD / RAMP). Without
+      // these a Wi-Fi-only connect showed ramp/max speed as defaults.
+      if (typeof j.steer_limit === "number") telemetry.steerLimit = j.steer_limit;
+      if (typeof j.max_speed_cap === "number") telemetry.maxSpeedCap = j.max_speed_cap;
+      if (typeof j.ramp_enabled === "boolean") telemetry.rampEnabled = j.ramp_enabled;
       // Connections-Hub round: car-side WiFi scan (reply to ROUTERS;SCAN).
       if (Array.isArray(j.scan)) {
         telemetry.scan = (j.scan as unknown[])

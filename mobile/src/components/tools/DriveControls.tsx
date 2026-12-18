@@ -409,7 +409,7 @@ function DualDpad({
       } else {
         emit(touchesRef.current);
       }
-    }, DRIVE_CMD_MIN_INTERVAL_MS);
+    }, DRIVE_CMD_MIN_INTERVAL_MS + 8); // 2026-12-18: +8 ms so the resend is never dropped by the 30 ms send throttle
     return () => clearInterval(id);
   }, [canControl, anyActive, emit]);
 
@@ -761,7 +761,7 @@ function DualJoystick({
         const cap = radius || 1;
         onRightRef.current(knob.x / cap);
       }
-    }, DRIVE_CMD_MIN_INTERVAL_MS);
+    }, DRIVE_CMD_MIN_INTERVAL_MS + 8); // 2026-12-18: +8 ms so the resend is never dropped by the 30 ms send throttle
     return () => clearInterval(id);
   }, [canControl, navActiveRef, radius]);
 
@@ -1039,10 +1039,13 @@ export function DriveControls({
         onServo(limits.servoCenter);
         return;
       }
+      // 2026-12-18: 2WD1M steering scales over the full stick travel: a small
+      // deflection gives a small wheel angle. The old x*90 reached the steer
+      // cap at one third of travel, so most of the stick range did nothing.
       let dev = Math.round(x * 90);
       if (onSignedDrive) {
         const cap = steerLimit != null ? Math.min(steerLimit, limits.maxSteerDeviation) : limits.maxSteerDeviation;
-        dev = Math.max(-cap, Math.min(cap, dev));
+        dev = Math.max(-cap, Math.min(cap, Math.round(x * cap)));
       }
       const rawServo = limits.servoCenter + dev;
       onServo(clampServo(rawServo, limits));
