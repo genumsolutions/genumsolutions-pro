@@ -158,16 +158,23 @@ function StepperPill({
  */
 function SettingsGroup({
   title,
+  icon,
   children,
 }: {
   title: string;
+  icon?: React.ComponentProps<typeof Feather>["name"];
   children: React.ReactNode;
 }) {
   return (
-    <View className="mt-1.5 border-t border-line pt-1">
-      <Text className="mb-0.5 text-[9px] font-black uppercase tracking-widest text-muted">
-        {title}
-      </Text>
+    <View className="mt-1.5 rounded-xl border border-line bg-surface p-2">
+      <View className="mb-1 flex-row items-center gap-1.5">
+        {icon ? (
+          <Feather name={icon} size={12} color="#475569" />
+        ) : null}
+        <Text className="text-[9px] font-black uppercase tracking-widest text-muted">
+          {title}
+        </Text>
+      </View>
       {children}
     </View>
   );
@@ -1350,7 +1357,7 @@ export function RemoteControlScreen({ navigation }: Props) {
                 left for the owner to switch, and a manual toggle could only
                 fight the arbitration. `WIFICFG;WIFI` / `WIFICFG;BT` stay as
                 debug commands over the link. */}
-            <SettingsGroup title="Car connection">
+            <SettingsGroup title="Car connection" icon="wifi">
               {/* Remembered network FIRST: it decides how the app finds the
                 car next boot. The car joins it when it is reachable, keeps its
                 own access point otherwise, and shows the choice on the OLED
@@ -1410,7 +1417,7 @@ export function RemoteControlScreen({ navigation }: Props) {
             {/* Group 2 — Driving: steering limit + trim (2WD1M only). It
                 renders BEFORE the danger zone — a destructive action never
                 sits above the settings it belongs with. */}
-            <SettingsGroup title="Driving">
+            <SettingsGroup title="Driving" icon="navigation">
               {/* Steering limit + Trim (2WD1M only) */}
               <View
                 className={`${is2wd1mActive ? "" : "opacity-40"}`}
@@ -1464,7 +1471,7 @@ export function RemoteControlScreen({ navigation }: Props) {
             </SettingsGroup>
             {/* Group 3 — Car: restart + beginner limits. Restart never
                 wipes stored settings; the limits cap speed / steering. */}
-            <SettingsGroup title="Car">
+            <SettingsGroup title="Car" icon="truck">
               <View className="mt-1 min-h-11 flex-row items-center justify-between">
                 <View className="flex-1 pr-3">
                   <Text className="text-[10px] font-bold uppercase tracking-wide text-ink">
@@ -1522,7 +1529,7 @@ export function RemoteControlScreen({ navigation }: Props) {
             {/* Group 4 — Danger zone, always LAST. Reset is a real action:
                 it sends FACTORY;RESET, waits for FACTORY;CLEARED, wipes the
                 phone's car data, and the car restarts itself with defaults. */}
-            <SettingsGroup title="Danger zone">
+            <SettingsGroup title="Danger zone" icon="alert-triangle">
               <View className="mt-1 mb-4 min-h-11 flex-row items-center justify-between">
                 <View className="flex-1 pr-3">
                   <Text className="text-[10px] font-bold uppercase tracking-wide text-red-600">
