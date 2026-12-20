@@ -357,6 +357,7 @@ export const OWN_AP_NAME = "4WD4MCar_WiFi";
 export const OWN_AP_NAMES: readonly string[] = [
   "4WD4MCar_WiFi",
   "2WD1MCar_WiFi",
+  "BalanceBot_WiFi",
 ];
 
 /**

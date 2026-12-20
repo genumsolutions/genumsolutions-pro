@@ -64,6 +64,7 @@ describe("P8 — buildDiscoveryPlan orders the methods honestly", () => {
     const plan = buildDiscoveryPlan({ hint: null, leaseHost: "192.168.1.9" });
     expect(plan.probes).toEqual([
       { host: CAR_MDNS_HOST, via: "mdns" },
+      { host: "balance-bot.local", via: "mdns" },
       { host: "192.168.1.9", via: "lease" },
     ]);
     // A lease equal to the hint is probed ONCE, at the hint's position.
@@ -359,9 +360,11 @@ describe("U-124 ⑩ — the right pane is ONE 'Car network' section", () => {
       .split("\n")
       .map((l) => l.replace(/\/\/.*$/, ""))
       .join("\n");
-    expect(panel).toContain("if (!r.switchable || busy || !reachable) return;");
-    expect(panel).toContain("disabled={!r.switchable || busy || !reachable}");
-    expect(panel).toContain("disabled: !r.switchable || !reachable");
+    expect(panel).toContain("if (busy || !reachable) return;");
+    expect(panel).toContain(
+      '(!r.switchable && !(manage && r.state === "nearby"))',
+    );
+    expect(panel).toContain("disabled:\n                      !reachable ||");
     expect(panel).toContain("disabled={!canAdd}");
     expect(panel).toContain(
       '(r.state === "saved" || r.state === "active") && manage',

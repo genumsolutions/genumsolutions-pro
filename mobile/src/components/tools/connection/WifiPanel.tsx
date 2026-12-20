@@ -341,19 +341,39 @@ export function WifiPanel({
               <View className="flex-row items-center">
                 <Pressable
                   onPress={() => {
-                    if (!r.switchable || busy || !reachable) return;
+                    if (busy || !reachable) return;
+                    if (r.state === "nearby") {
+                      if (!manage) return;
+                      // A network the car scanned: open the add form with its
+                      // name filled in, so a listed router can actually join.
+                      setEditingSsid(null);
+                      setSsid(r.ssid);
+                      setPass("");
+                      setError(null);
+                      setAdding(true);
+                      return;
+                    }
+                    if (!r.switchable) return;
                     onSwitch(r.ssid);
                   }}
-                  disabled={!r.switchable || busy || !reachable}
+                  disabled={
+                    busy ||
+                    !reachable ||
+                    (!r.switchable && !(manage && r.state === "nearby"))
+                  }
                   accessibilityRole="button"
                   accessibilityLabel={
                     r.switchable && reachable
                       ? `Use ${r.ssid}`
-                      : `${r.ssid}, ${r.meta ?? ""}`
+                      : manage && r.state === "nearby" && reachable
+                        ? `Connect to ${r.ssid}`
+                        : `${r.ssid}, ${r.meta ?? ""}`
                   }
                   accessibilityState={{
                     selected: r.state === "active",
-                    disabled: !r.switchable || !reachable,
+                    disabled:
+                      !reachable ||
+                      (!r.switchable && !(manage && r.state === "nearby")),
                   }}
                   className="flex-1 flex-row items-center gap-2 px-2 py-1.5"
                   testID={`wifi-row-${r.ssid}`}
@@ -376,7 +396,8 @@ export function WifiPanel({
                     className={`flex-1 text-[13px] ${
                       r.state === "active"
                         ? "font-bold text-ink"
-                        : r.switchable && reachable
+                        : (r.switchable ||
+                              (manage && r.state === "nearby")) && reachable
                           ? "font-semibold text-ink"
                           : "font-semibold text-muted"
                     }`}

@@ -128,7 +128,9 @@ export function carIsOnOwnHotspot(ctx: {
 }
 
 const CAR_AP_NAMES_UPPER: ReadonlySet<string> = new Set(
-  ["4WD4MCar_WiFi", "2WD1MCar_WiFi"].map((n) => n.toUpperCase()),
+  ["4WD4MCar_WiFi", "2WD1MCar_WiFi", "BalanceBot_WiFi"].map((n) =>
+    n.toUpperCase(),
+  ),
 );
 
 /**

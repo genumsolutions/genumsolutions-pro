@@ -22,6 +22,8 @@
 // =====================================================================
 
 export const CAR_MDNS_HOST = "genum-car.local";
+/** Balance Bot advertises this mDNS name (Config.h MDNS_HOST). */
+export const BALANCE_MDNS_HOST = "balance-bot.local";
 
 export type DiscoveryVia = "hint" | "mdns" | "lease";
 
@@ -56,20 +58,39 @@ export function buildDiscoveryPlan(input: {
   hint?: string | null;
   leaseHost?: string | null;
   mdnsHost?: string;
+  /** Extra mDNS names to probe after the primary one (e.g. Balance Bot). */
+  extraMdnsHosts?: readonly string[];
 }): DiscoveryPlan {
   const probes: DiscoveryProbe[] = [];
   const mdns = input.mdnsHost ?? CAR_MDNS_HOST;
+  const mdnsHosts: string[] = [mdns];
+  // Every fleet device name is probed: the classic cars and the Balance Bot.
+  const extras = [BALANCE_MDNS_HOST, ...(input.extraMdnsHosts ?? [])];
+  for (const extra of extras) {
+    const h = extra.trim();
+    if (h && !mdnsHosts.some((m) => m.toLowerCase() === h.toLowerCase())) {
+      mdnsHosts.push(h);
+    }
+  }
+  const seen = new Set<string>();
+  const pushOnce = (host: string, via: DiscoveryVia) => {
+    const key = host.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    probes.push({ host, via });
+  };
 
   const hint = (input.hint ?? "").trim();
   if (hint && isHostish(hint)) {
     // F-91: the manual override wins — it is probed first, always.
-    probes.push({ host: hint, via: "hint" });
-    // If the user typed the mDNS name itself, do not probe it twice.
-    if (hint.toLowerCase() !== mdns.toLowerCase()) {
-      probes.push({ host: mdns, via: "mdns" });
+    pushOnce(hint, "hint");
+  }
+  // If the user typed an mDNS name itself, it is not probed twice.
+  for (const h of mdnsHosts) {
+    if (hint && isHostish(hint) && hint.toLowerCase() === h.toLowerCase()) {
+      continue;
     }
-  } else {
-    probes.push({ host: mdns, via: "mdns" });
+    pushOnce(h, "mdns");
   }
 
   const lease = (input.leaseHost ?? "").trim();
