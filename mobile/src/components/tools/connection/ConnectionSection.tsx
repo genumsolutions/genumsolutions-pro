@@ -738,17 +738,6 @@ export function ConnectionSection({
             nestedScrollEnabled
             keyboardShouldPersistTaps="handled"
           >
-            {/* Paired cars (this car's known devices) — shown first, above the
-            connect button, so the user can tap a paired car to connect. */}
-            {method === "bluetooth" ? (
-              <BtInventory
-                devices={knownDevices}
-                busy={busy}
-                linked={anyLink}
-                onConnect={connectBluetooth}
-                onForget={forgetPairedCar}
-              />
-            ) : null}
             {/* 2026-12-13 (owner: the car runs ONE radio at a time now). While a
             link is live there is nothing to choose: the tab shows the live
             link, and the network manager below it. Both methods come back
@@ -889,6 +878,50 @@ export function ConnectionSection({
               nestedScrollEnabled
               keyboardShouldPersistTaps="handled"
             >
+              {method === "bluetooth" ? (
+                <>
+                  <BtInventory
+                    devices={knownDevices}
+                    busy={busy}
+                    linked={anyLink}
+                    onConnect={connectBluetooth}
+                    onForget={forgetPairedCar}
+                  />
+                  {!anyLink ? (
+                    <View className="flex-row items-center gap-2">
+                      {sppSupported === false ? (
+                        <InlineMessage tone="error">
+                          Classic Bluetooth is not available in this build of the app. It
+                          needs the latest APK — an update over Wi-Fi cannot add it. Use
+                          WiFi (LAN) in the meantime.
+                        </InlineMessage>
+                      ) : (
+                        <ActionButton
+                          label={(sppStatus as string) === "scanning" ? "Searching…" : "Find my car"}
+                          icon="bluetooth"
+                          onPress={() => void scanBluetooth()}
+                          disabled={busy || (sppStatus as string) === "scanning"}
+                          testID="conn-bt-scan"
+                        />
+                      )}
+                    </View>
+                  ) : null}
+                </>
+              ) : null}
+              {method === "wifi" && !anyLink && setupTarget ? (
+                <View
+                  className="min-h-10 min-w-0 flex-row items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2"
+                  testID="conn-wifi-target-info"
+                >
+                  <Feather name="wifi" size={13} color="#475569" />
+                  <Text
+                    numberOfLines={1}
+                    className="min-w-0 flex-1 text-[11px] text-muted"
+                  >
+                    {wifiTargetInfo ?? "Network not known yet"}
+                  </Text>
+                </View>
+              ) : null}
               {anyLink ? (
                 <View testID="switch-networks">
                   <WifiPanel
@@ -1140,7 +1173,7 @@ export function ConnectionSection({
             ) : null}
 
             {/* Connect action on the third half, after car + phone network + ip. */}
-            {!anyLink && methodDef && setupTarget ? (
+            {!anyLink && method === "wifi" && methodDef && setupTarget ? (
               <MethodSetup
                 method={methodDef}
                 target={setupTarget}

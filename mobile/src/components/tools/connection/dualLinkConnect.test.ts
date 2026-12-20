@@ -70,7 +70,7 @@ describe("one radio at a time — the tab follows the car", () => {
   it("the paired-cars inventory is visible while a link is live", () => {
     const at = code.indexOf("<BtInventory");
     expect(at).toBeGreaterThan(0);
-    const block = code.slice(at - 120, at + 200);
+    const block = code.slice(at - 120, at + 400);
     expect(block).toContain('method === "bluetooth"');
     expect(block).toContain("linked={anyLink}");
     expect(block).toContain("onForget=");
