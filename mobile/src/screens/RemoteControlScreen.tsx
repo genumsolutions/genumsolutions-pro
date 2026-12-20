@@ -854,9 +854,7 @@ export function RemoteControlScreen({ navigation }: Props) {
           paddingRight: 20,
           // 2026-12-14 (owner): the Connectivity tab reaches the bottom edge.
           // Every other tab keeps the reserved bottom strip it had.
-          paddingBottom:
-            Math.max(insets.bottom, 4) +
-            (showRouter || showSettings || activeMode.id === "website-server" ? 0 : 34),
+          paddingBottom: Math.max(insets.bottom, 4),
         }}
       >
         {/* ── Chrome row ── */}
