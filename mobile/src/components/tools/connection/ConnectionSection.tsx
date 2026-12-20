@@ -818,6 +818,28 @@ export function ConnectionSection({
                   })}
                 </View>
 
+                {/* Stub: other communication types the ESP/Arduino family can use.
+                    These are placeholders only; they are not connectable yet. */}
+                <View className="flex-row flex-wrap gap-1.5" testID="conn-other-methods">
+                  {[
+                    { id: "ble", label: "BLE", icon: "bluetooth" as const },
+                    { id: "lora", label: "LoRa", icon: "radio" as const },
+                    { id: "esp32", label: "ESP32", icon: "cpu" as const },
+                    { id: "arduino", label: "Arduino", icon: "code" as const },
+                  ].map((s) => (
+                    <View
+                      key={s.id}
+                      className="min-h-8 flex-row items-center gap-1 rounded-full border border-dashed border-line bg-card px-2 py-1"
+                    >
+                      <Feather name={s.icon} size={11} color="#94a3b8" />
+                      <Text className="text-[10px] font-bold text-muted">
+                        {s.label}
+                      </Text>
+                      <Text className="text-[9px] text-muted">soon</Text>
+                    </View>
+                  ))}
+                </View>
+
                 {methodDef && setupTarget ? (
                   <MethodSetup
                     method={methodDef}
