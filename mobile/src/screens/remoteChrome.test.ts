@@ -29,7 +29,10 @@ import { fileURLToPath, URL as NodeURL } from "node:url";
 import { describe, expect, it } from "vitest";
 
 function raw(rel: string): string {
-  return readFileSync(fileURLToPath(new NodeURL(rel, import.meta.url)), "utf8").replace(/\r\n/g, "\n");
+  return readFileSync(
+    fileURLToPath(new NodeURL(rel, import.meta.url)),
+    "utf8",
+  ).replace(/\r\n/g, "\n");
 }
 
 /** Comments stripped — character literals NOT blanked (the rules match
@@ -413,11 +416,17 @@ describe("U-123 — the type scale, the settings rhythm, the honest chip", () =>
       "justify-between gap-2 border-b border-line pb-1.5",
     );
     // The settings panel shows its indicator (danger zone below the fold on
-    // short screens must stay discoverable); the Connectivity pane shows
-    // its indicator too (2026-12-14 redesign: its one page scroll must
-    // advertise itself, or the owner cannot see that it scrolls).
-    expect(count(screen, "showsVerticalScrollIndicator={true}")).toBe(2);
+    // short screens must stay discoverable). 2026-12-20: the Connectivity
+    // pane is three separate sections, and each section owns its own scroller
+    // with the indicator on — so the screen itself has one scroller (settings)
+    // and ConnectionSection has three.
+    expect(count(screen, "showsVerticalScrollIndicator={true}")).toBe(1);
     expect(count(screen, "showsVerticalScrollIndicator={false}")).toBe(0);
+    const connectionSection = strip(
+      raw("../components/tools/connection/ConnectionSection.tsx"),
+    );
+    // 3 section scrollers + the picker modal's own list scroller.
+    expect(count(connectionSection, "showsVerticalScrollIndicator")).toBe(4);
   });
 
   it("does not render the stale network chip or reserve its width", () => {
@@ -546,20 +555,25 @@ describe("2026-12-01 — no transport toggles in the remote settings", () => {
     expect(screen).not.toContain('setCarTransportToggle("WIFI"');
     expect(screen).not.toContain('setCarTransportToggle("BT"');
     expect(screen).not.toContain("Turn the car's Wi-Fi transport on or off");
-    expect(screen).not.toContain("Turn the car's Bluetooth transport on or off");
+    expect(screen).not.toContain(
+      "Turn the car's Bluetooth transport on or off",
+    );
   });
 
   it("the remembered-router rule leads the group, ahead of the webpage row", () => {
     const router = screen.indexOf("Remember last used router");
-    const webpage = screen.indexOf(">Webpage<") >= 0
-      ? screen.indexOf(">Webpage<")
-      : screen.indexOf("Webpage");
+    const webpage =
+      screen.indexOf(">Webpage<") >= 0
+        ? screen.indexOf(">Webpage<")
+        : screen.indexOf("Webpage");
     expect(router).toBeGreaterThan(-1);
     expect(webpage).toBeGreaterThan(-1);
     expect(router).toBeLessThan(webpage);
   });
 
   it("a silent car disables the drive deck (the stall, not just a banner)", () => {
-    expect(hub).toContain("const canControl = (connected || wifiConnected) && !carSilent;");
+    expect(hub).toContain(
+      "const canControl = (connected || wifiConnected) && !carSilent;",
+    );
   });
 });

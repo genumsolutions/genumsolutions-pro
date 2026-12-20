@@ -440,11 +440,6 @@ export function RemoteControlScreen({ navigation }: Props) {
   // ── NAV state machine ──
   const modeList = carModes.length > 0 ? carModes : LOCAL_CAR_MODES;
   const lastNavAtRef = useRef(0);
-  // Keyboard support (owner 2026-10-12): the Wi-Fi add/edit form lives at the
-  // bottom of the Connectivity panel, so when a field is focused we scroll that
-  // panel to the end to keep the field clear of the keyboard.
-  const connScrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
-
   const navInput = useCallback(
     (axis: "x" | "y", value: -1 | 0 | 1) => {
       if (value === 0) return;
@@ -1356,21 +1351,19 @@ export function RemoteControlScreen({ navigation }: Props) {
                 style={{ flex: 1 }}
                 className="min-h-0"
               >
-                <ScrollView
-                  ref={connScrollRef}
+                {/* 2026-12-20 (owner): the Connectivity panel is THREE separate
+                    sections, and each section scrolls on its own. The outer
+                    scroller is therefore a plain bounded View — a nested
+                    vertical scroller here would fight the columns. */}
+                <View
                   className="min-h-0 flex-1 overflow-hidden rounded-2xl border border-line bg-card"
-                  contentContainerStyle={{
-                    paddingHorizontal: 12,
-                    paddingTop: 10,
+                  style={{
+                    paddingHorizontal: 10,
+                    paddingTop: 8,
                     // Room for the overlay status line, so the last row is
                     // never hidden behind it.
-                    paddingBottom: 44,
-                    gap: 6,
-                    flexGrow: 1,
+                    paddingBottom: 40,
                   }}
-                  keyboardShouldPersistTaps="handled"
-                  showsVerticalScrollIndicator={true}
-                  nestedScrollEnabled
                 >
                   <ConnectionSection
                     hub={hub}
@@ -1379,15 +1372,12 @@ export function RemoteControlScreen({ navigation }: Props) {
                       if (m != null) setConnMethod(m);
                     }}
                     feedbackTap={feedbackTap}
-                    onInputFocus={() =>
-                      connScrollRef.current?.scrollToEnd({ animated: true })
-                    }
                     overlayMessages
                     onMessage={setConnNote}
                     manage
                     fillHeight
                   />
-                </ScrollView>
+                </View>
               </KeyboardAvoidingView>
             ) : activeMode.controls.includes("pid-auto") ? (
               <BalanceControls

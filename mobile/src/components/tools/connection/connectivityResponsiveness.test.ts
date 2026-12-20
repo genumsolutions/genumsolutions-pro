@@ -304,28 +304,36 @@ describe("U-121 C2 — ONE list of networks: the manager", () => {
   });
 });
 
-// ── U-124 ⑩ (owner 2026-10-24) — ONE section, and it is inert with no link ──
-// "if the car is not connected already, make the switch the network section
-// dull and unusable. But you can merge these two sections about switch
-// network and cars network if you can make things simpler."
-describe("U-124 ⑩ — the right pane is ONE 'Car network' section", () => {
+// ── 2026-12-20 (owner): THREE separate sections, not forced equal widths ──
+// "make that three half not mandatory to be equal half, and keep the common
+// things at the third half and treat them as seperated section and allow the
+// scrolling also". Section 1 = Connection (method + setup + paired cars),
+// section 2 = Networks (the list), section 3 = Car network (shared by both
+// methods). Each section has its own ScrollView.
+describe("2026-12-20 — Connectivity is THREE separate, scrollable sections", () => {
   it("has sources to check (the rules must not pass vacuously)", () => {
     expect(RAW_SECTION.length).toBeGreaterThan(1000);
     expect(section).toContain('testID="car-network-card"');
     expect(section).toContain("<WifiPanel");
   });
 
-  it("ONE heading names the section — the second title is gone", () => {
-    expect(section).toContain('{manage ? "Car network" : "Networks"}');
-    // The old heading is what made the card and the list read as two
-    // sections. It must be gone from the RENDER (comments are stripped
-    // here, so this is code-level, not prose).
+  it("three section frames exist with distinct, non-equal flex weights", () => {
+    expect(section).toContain('testID="conn-section-connection"');
+    expect(section).toContain('testID="conn-section-networks"');
+    expect(section).toContain('testID="conn-section-common"');
+    // Not equal halves: the three columns grow at different rates.
+    expect(section).toContain("flexGrow: 1.05");
+    expect(section).toContain("flexGrow: 1.55");
+    expect(section).toContain("flexGrow: 0.95");
+  });
+
+  it("each section carries its own heading and its own vertical scroller", () => {
+    expect(section).toMatch(/Connection\s*<\/Text>/);
+    expect(section).toMatch(/Networks\s*<\/Text>/);
+    expect(section).toMatch(/Car network\s*<\/Text>/);
+    // 3 section scrollers + the picker modal's own list scroller.
+    expect(section.split("showsVerticalScrollIndicator").length - 1).toBe(4);
     expect(section).not.toContain('"Switch networks"');
-    // …and the card no longer repeats the section's own words: its title row
-    // was removed and the `saved` badge moved onto "The car is on".
-    expect(section).not.toContain(
-      ">\n                  Car network\n                </Text>",
-    );
   });
 
   it("the switch list leads: it renders ABOVE the info card", () => {
@@ -336,12 +344,11 @@ describe("U-124 ⑩ — the right pane is ONE 'Car network' section", () => {
     expect(cardAt).toBeGreaterThan(0);
     expect(listAt).toBeGreaterThan(0);
     expect(listAt).toBeLessThan(cardAt);
-    // The second copy of the heading zone is still ONE section.
     expect(section).toContain('testID="switch-networks"');
   });
 
   it("with no link the networks pane is hidden behind a locked card", () => {
-    // v6.0.9: Wi-Fi networks live in the right half and only show when linked.
+    // Wi-Fi networks live in the Networks section and only show when linked.
     expect(section).toContain('testID="switch-networks"');
     expect(section).toContain("anyLink ? (");
     expect(section).toContain('testID="networks-locked"');

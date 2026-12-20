@@ -37,7 +37,11 @@ describe("one radio at a time — the tab follows the car", () => {
     expect(RAW.length).toBeGreaterThan(1000);
     expect(code).toContain('testID="conn-bt-scan"');
     expect(code).toContain("<BtInventory");
-    expect(code).toContain('<View className="flex-row gap-1.5" testID="conn-methods">');
+    expect(code).toContain('testID="conn-methods"');
+    // Narrow screens stack the two method cards (2026-12-20).
+    expect(code).toContain(
+      'stackMethods ? "flex-col gap-1.5" : "flex-row gap-1.5"',
+    );
   });
 
   it("both methods render ONLY while nothing is connected", () => {

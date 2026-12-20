@@ -120,6 +120,7 @@ import { CAR_MDNS_HOST } from "./discoveryPlan";
 import { isCarPageReachable } from "../CarPageServingState";
 import type { useControlHub } from "../useControlHub";
 import { useAccentColor } from "../../../theme/accent";
+import { useViewport } from "../../../lib/viewport";
 
 // 2026-10-23 (U-121 A2, owner: "remove this box as the whole"): the
 // "This phone" row and its `formatPhoneNetwork` re-export are GONE from this
@@ -234,6 +235,10 @@ export function ConnectionSection({
   onMessage,
 }: ConnectionSectionProps) {
   const accent = useAccentColor();
+  const { width: viewportWidth } = useViewport();
+  // Narrow landscape phones: stack the two method buttons so the label
+  // "Bluetooth" is never clipped inside the narrower left section.
+  const stackMethods = viewportWidth < 760;
   const {
     telemetry,
     carApName,
@@ -682,209 +687,250 @@ export function ConnectionSection({
   );
 
   return (
-    // 2026-10-24 (owner: "some of the sections got increased in the space twice
-    // or more … during rectification"): the section's own top margin is GONE.
-    // Its only host (the Remote's Connectivity panel) already gives the pane
-    // padding:10, so this mt-2 stacked on top of it — 18 px above the method
-    // row where every other gap on the panel is 6-8 px. The panes' gap does the
-    // spacing; the host owns the outer edge.
-    <View className={fillHeight ? "w-full min-h-0 flex-1 flex-row items-stretch gap-3" : "w-full flex-row items-start gap-3"}>
-      {/* U-108 (owner 2026-10-13): the status + disconnect strip that used to
-          sit here is gone — the link status is in the Remote chrome (right of
-          Back) and the Bluetooth / Wi-Fi disconnect buttons are on the row
-          right below Back (`remote-disconnect-bt` / `remote-disconnect-wifi`).
-          This panel is method / setup / inventory only. */}
-
-      {/* ── LEFT half: method selector + connect setup + paired cars ── */}
-      <View className={fillHeight ? "min-h-0 min-w-0 flex-1 gap-2" : "min-w-0 flex-1 gap-2"}>
-        {/* Paired cars (this car's known devices) — shown first, above the
+    <>
+      {/* 2026-12-20 (owner): THREE separate sections. They do not have to be
+        equal widths: Connection (method + setup + paired cars), Networks (the
+        list manager) and Car network (the settings shared by both methods).
+        Every section scrolls on its own so nothing is squashed on short
+        landscape screens. */}
+      <View
+        className={
+          fillHeight
+            ? "w-full min-h-0 flex-1 flex-row items-stretch gap-2"
+            : "w-full flex-row items-start gap-2"
+        }
+      >
+        {/* ── Section 1: Connection — method + setup + paired cars ── */}
+        <View
+          testID="conn-section-connection"
+          className={
+            fillHeight
+              ? "min-h-0 min-w-0 rounded-xl border border-line bg-surface p-2"
+              : "min-w-0 rounded-xl border border-line bg-surface p-2"
+          }
+          style={{ flexGrow: 1.05, flexShrink: 1, flexBasis: 0 }}
+        >
+          <Text className="mb-1 flex-shrink-0 text-[11px] font-black uppercase tracking-widest text-navy">
+            Connection
+          </Text>
+          <ScrollView
+            className={fillHeight ? "min-h-0 flex-1" : "min-h-0"}
+            contentContainerStyle={{ gap: 6, paddingBottom: 2 }}
+            showsVerticalScrollIndicator
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="handled"
+          >
+            {/* Paired cars (this car's known devices) — shown first, above the
             connect button, so the user can tap a paired car to connect. */}
-        {method === "bluetooth" ? (
-          <BtInventory
-            devices={knownDevices}
-            busy={busy}
-            linked={anyLink}
-            onConnect={connectBluetooth}
-            onForget={forgetPairedCar}
-          />
-        ) : null}
-        {/* 2026-12-13 (owner: the car runs ONE radio at a time now). While a
+            {method === "bluetooth" ? (
+              <BtInventory
+                devices={knownDevices}
+                busy={busy}
+                linked={anyLink}
+                onConnect={connectBluetooth}
+                onForget={forgetPairedCar}
+              />
+            ) : null}
+            {/* 2026-12-13 (owner: the car runs ONE radio at a time now). While a
             link is live there is nothing to choose: the tab shows the live
             link, and the network manager below it. Both methods come back
             only when the car has no link — the same sequence the firmware
             follows. */}
-        {anyLink ? (
-          <LinkedCard
-            btLive={btLive}
-            reportedSsid={reportedSsid}
-            carApName={carApName}
-            controlIp={controlPageReachable ? controlIp : null}
-          />
-        ) : (
-          <>
-        {/* M1: the method row is the METHOD ONLY — no status text, no
+            {anyLink ? (
+              <LinkedCard
+                btLive={btLive}
+                reportedSsid={reportedSsid}
+                carApName={carApName}
+                controlIp={controlPageReachable ? controlIp : null}
+              />
+            ) : (
+              <>
+                {/* M1: the method row is the METHOD ONLY — no status text, no
             disconnect, no Bluetooth details (all in the strip above). */}
 
-        {/* U-97: the two methods, equal cards. Choosing one swaps the setup
-            card below (and the right pane follows). */}
-        <View className="flex-row gap-1.5" testID="conn-methods">
-          {CONNECTION_METHODS.map((m) => {
-            const selected = m.id === method;
-            return (
-              <Pressable
-                key={m.id}
-                onPress={() => {
-                  if (selected) return;
-                  tap();
-                  onMethodChange(m.id);
-                  setMessage(null);
-                  // M1: a method swap is a fresh surface — drop the explicit
-                  // scan rows and any stale "join this network" instruction.
-                  setScanShown(false);
-                  setPendingJoinSsid(null);
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={m.label}
-                accessibilityState={{ selected }}
-                testID={`conn-method-${m.id}`}
-                className={`min-h-11 min-w-0 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border-2 px-3 py-2 ${
-                  selected
-                    ? "border-select-ink bg-select-bg"
-                    : "border-line bg-card"
-                } active:opacity-70`}
-              >
-                <Feather
-                  name={METHOD_ICON[m.id]}
-                  size={15}
-                  color={selected ? accent : "#475569"}
-                />
-                <Text
-                  numberOfLines={1}
-                  className={`text-[12px] font-black ${
-                    selected ? "text-select-ink" : "text-ink"
-                  }`}
+                {/* U-97: the two methods, equal cards. Choosing one swaps the setup
+            card below (and the right pane follows). Narrow screens stack
+            them so neither label clips. */}
+                <View
+                  className={
+                    stackMethods ? "flex-col gap-1.5" : "flex-row gap-1.5"
+                  }
+                  testID="conn-methods"
                 >
-                  {m.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+                  {CONNECTION_METHODS.map((m) => {
+                    const selected = m.id === method;
+                    return (
+                      <Pressable
+                        key={m.id}
+                        onPress={() => {
+                          if (selected) return;
+                          tap();
+                          onMethodChange(m.id);
+                          setMessage(null);
+                          // M1: a method swap is a fresh surface — drop the explicit
+                          // scan rows and any stale "join this network" instruction.
+                          setScanShown(false);
+                          setPendingJoinSsid(null);
+                        }}
+                        accessibilityRole="button"
+                        accessibilityLabel={m.label}
+                        accessibilityState={{ selected }}
+                        testID={`conn-method-${m.id}`}
+                        className={`min-h-11 min-w-0 flex-1 flex-row items-center justify-center gap-1 rounded-xl border-2 px-2 py-2 ${
+                          selected
+                            ? "border-select-ink bg-select-bg"
+                            : "border-line bg-card"
+                        } active:opacity-70`}
+                      >
+                        <Feather
+                          name={METHOD_ICON[m.id]}
+                          size={13}
+                          color={selected ? accent : "#475569"}
+                        />
+                        <Text
+                          numberOfLines={1}
+                          className={`text-[12px] font-black ${
+                            selected ? "text-select-ink" : "text-ink"
+                          }`}
+                        >
+                          {m.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
 
-        {methodDef && setupTarget ? (
-          <MethodSetup
-            method={methodDef}
-            target={setupTarget}
-            busy={busy}
-            carOnRouter={carOnRouter}
-            sppSupported={sppSupported}
-            sppStatus={sppStatus}
-            onScanBluetooth={() => void scanBluetooth()}
-            onConnectBluetooth={connectBluetooth}
-            onConnectWifi={connectWifi}
-            targetInfo={wifiTargetInfo}
-          />
-        ) : null}
-          </>
-        )}
+                {methodDef && setupTarget ? (
+                  <MethodSetup
+                    method={methodDef}
+                    target={setupTarget}
+                    busy={busy}
+                    carOnRouter={carOnRouter}
+                    sppSupported={sppSupported}
+                    sppStatus={sppStatus}
+                    onScanBluetooth={() => void scanBluetooth()}
+                    onConnectBluetooth={connectBluetooth}
+                    onConnectWifi={connectWifi}
+                    targetInfo={wifiTargetInfo}
+                  />
+                ) : null}
+              </>
+            )}
 
-        {transportSwitch.line && !overlayMessages ? (
-          <InlineMessage tone="info">
-            {transportSwitch.line}
-          </InlineMessage>
-        ) : null}
+            {transportSwitch.line && !overlayMessages ? (
+              <InlineMessage tone="info">{transportSwitch.line}</InlineMessage>
+            ) : null}
 
-        {/* ONE message surface for the whole section — it sits at the top of
+            {/* ONE message surface for the whole section — it sits at the top of
             the LEFT pane so a confirmation or a failure is never below the
             fold of either pane. */}
-        {message && !overlayMessages ? (
-          <InlineMessage tone={message.tone}>{message.text}</InlineMessage>
+            {message && !overlayMessages ? (
+              <InlineMessage tone={message.tone}>{message.text}</InlineMessage>
+            ) : null}
+          </ScrollView>
+        </View>
+
+        {/* ── Section 2: Networks — the one network list manager ── */}
+        {method === "wifi" || method === "bluetooth" ? (
+          <View
+            testID="conn-section-networks"
+            className={
+              fillHeight
+                ? "min-h-0 min-w-0 rounded-xl border border-line bg-surface p-2"
+                : "min-w-0 rounded-xl border border-line bg-surface p-2"
+            }
+            style={{ flexGrow: 1.55, flexShrink: 1, flexBasis: 0 }}
+          >
+            <Text className="mb-1 flex-shrink-0 text-[11px] font-black uppercase tracking-widest text-navy">
+              Networks
+            </Text>
+            <ScrollView
+              className={fillHeight ? "min-h-0 flex-1" : "min-h-0"}
+              contentContainerStyle={{ gap: 6, paddingBottom: 2 }}
+              showsVerticalScrollIndicator
+              nestedScrollEnabled
+              keyboardShouldPersistTaps="handled"
+            >
+              {anyLink ? (
+                <View testID="switch-networks">
+                  <WifiPanel
+                    phoneSsid={hub.phoneSsid}
+                    routers={routers}
+                    scanned={carScan ?? []}
+                    busy={busy}
+                    reachable={anyLink}
+                    pendingSsid={pendingJoinSsid}
+                    manage={manage}
+                    fillHeight={false}
+                    inlineList
+                    showScanned={scanShown}
+                    sendCmd={sendCommand}
+                    onSwitch={(s) => void switchRouter(s)}
+                    onForget={(s) => void deleteRouter(s)}
+                    onEdit={(s, p) => void editRouter(s, p)}
+                    onAdd={(ssid, pass) =>
+                      void (async () => {
+                        const plan = planSwitch({
+                          target: ssid,
+                          pass,
+                          entries: routers,
+                          ownApName: carApName,
+                        });
+                        if (!plan) {
+                          setMessage({
+                            tone: "error",
+                            text: "That network cannot be used.",
+                          });
+                          return;
+                        }
+                        const ok = await runOutcome(() => runSwitchPlan(plan));
+                        if (ok) {
+                          setPendingJoinSsid(ssid);
+                          setMessage({
+                            tone: "ok",
+                            text: `The car is switching to “${ssid}”.`,
+                          });
+                        }
+                      })()
+                    }
+                    onScan={() => void scanNearby()}
+                    onInputFocus={onInputFocus}
+                  />
+                </View>
+              ) : (
+                <ConnectionCard
+                  title="Networks"
+                  subtitle="Connect to the car to add, edit or switch Wi-Fi networks."
+                  icon="wifi"
+                  testID="networks-locked"
+                />
+              )}
+            </ScrollView>
+          </View>
         ) : null}
 
-      </View>
-
-      {/* ── RIGHT half: the network manager (live link only). M1 (owner 2026-10-13): BOTH Wi-Fi and
-          Bluetooth render the SAME "Switch networks" surface (over BT it
-          manages the same registry through the live link), with a fixed
-          heading — the network list never appears "with no heading" again —
-          and it is the ONLY place a network can be switched, added, edited or
-          forgotten (the left-bottom inventory only displays them). Nearby scan
-          rows appear only after an explicit Search (WifiPanel `showScanned`).
-          The "Other ESP / IoT projects" entry card is deleted per the owner
-          (2026-10-23/24); the in-place add form below is the way in. */}
-      <View className={fillHeight ? "min-h-0 min-w-0 flex-1 gap-1.5" : "min-w-0 flex-1 gap-1.5"}>
-        {method === "wifi" || method === "bluetooth" ? (
-          anyLink ? (
-          <>
-            {/* U-124 ⑩ (owner 2026-10-24): "you can merge these two sections
-                about switch network and cars network if you can make things
-                simpler." ONE heading now names ONE section — where the car is
-                (the card) and the networks it can be switched to (the list)
-                live under it, in that order: the network list first (so Add,
-                Edit and Delete stay visible), the info card under it.
-                The old separate "Switch networks" heading is what made them
-                read as two sections. */}
-            <Text className="text-[13px] font-black uppercase tracking-widest text-navy">
-              {manage ? "Car network" : "Networks"}
-            </Text>
-
-            {/* P8 (owner item E / F-91) + owner 2026-10-23: the car-network
-                section now shows BOTH where the car is AND the broadcast IP for
-                the control page, in the same card. The wifi network the car is
-                at is picked by NAME from the car's own list (its own hotspot
-                first, then every saved router); the broadcast IP is read from
-                the car and autofilled most of the time (the car's own AP
-                address when it is on the hotspot, its reported STA IP when it
-                is on a router, the fleet default only as a last resort). */}
-            <View testID="switch-networks" style={fillHeight ? { flex: 1, minHeight: 0 } : undefined}>
-              <WifiPanel
-                phoneSsid={hub.phoneSsid}
-                routers={routers}
-                scanned={carScan ?? []}
-                busy={busy}
-                reachable={anyLink}
-                pendingSsid={pendingJoinSsid}
-                manage={manage}
-                fillHeight={fillHeight}
-                inlineList
-                showScanned={scanShown}
-                sendCmd={sendCommand}
-                onSwitch={(s) => void switchRouter(s)}
-                onForget={(s) => void deleteRouter(s)}
-                onEdit={(s, p) => void editRouter(s, p)}
-                onAdd={(ssid, pass) =>
-                  void (async () => {
-                    const plan = planSwitch({
-                      target: ssid,
-                      pass,
-                      entries: routers,
-                      ownApName: carApName,
-                    });
-                    if (!plan) {
-                      setMessage({
-                        tone: "error",
-                        text: "That network cannot be used.",
-                      });
-                      return;
-                    }
-                    const ok = await runOutcome(() => runSwitchPlan(plan));
-                    if (ok) {
-                      setPendingJoinSsid(ssid);
-                      setMessage({
-                        tone: "ok",
-                        text: `The car is switching to “${ssid}”.`,
-                      });
-                    }
-                  })()
-                }
-                onScan={() => void scanNearby()}
-                onInputFocus={onInputFocus}
-              />
-
-            </View>
-
+        {/* ── Section 3: Car network — common to both methods ── */}
+        <View
+          testID="conn-section-common"
+          className={
+            fillHeight
+              ? "min-h-0 min-w-0 rounded-xl border border-line bg-surface p-2"
+              : "min-w-0 rounded-xl border border-line bg-surface p-2"
+          }
+          style={{ flexGrow: 0.95, flexShrink: 1, flexBasis: 0 }}
+        >
+          <Text className="mb-1 flex-shrink-0 text-[11px] font-black uppercase tracking-widest text-navy">
+            Car network
+          </Text>
+          <ScrollView
+            className={fillHeight ? "min-h-0 flex-1" : "min-h-0"}
+            contentContainerStyle={{ gap: 6, paddingBottom: 2 }}
+            showsVerticalScrollIndicator
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="handled"
+          >
             <View
-              className="mt-1.5 rounded-lg border border-line bg-card p-2"
+              className="rounded-lg border border-line bg-card p-2"
               testID="car-network-card"
             >
               {/* U-121 B2 (owner 2026-10-24): *"add the feature of the entering
@@ -1047,101 +1093,89 @@ export function ConnectionSection({
                 fills. The card keeps its own typing path (a network the car
                 has never heard of can still be named), so the selector is an
                 addition, not a replacement. */}
-            <Modal
-              transparent
-              visible={ssidPickOpen}
-              animationType="fade"
-              onRequestClose={() => setSsidPickOpen(false)}
-              statusBarTranslucent
-            >
-              <View
-                className="flex-1 items-center justify-center"
-                style={{ backgroundColor: "rgba(15,23,42,0.55)" }}
-              >
-                <Pressable
-                  className="absolute inset-0"
-                  onPress={() => setSsidPickOpen(false)}
-                  accessibilityRole="button"
-                  accessibilityLabel="Close the network list"
-                />
-                <View className="relative w-[88%] max-w-[340px] rounded-2xl border border-line bg-card p-3">
-                  <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
-                    Which network is the car on?
-                  </Text>
-                  <ScrollView
-                    className="mt-2 max-h-[240px]"
-                    nestedScrollEnabled
-                    showsVerticalScrollIndicator
-                  >
-                    {netChoices.length === 0 ? (
-                      <Text className="py-1 text-[11px] text-muted">
-                        No networks known yet — type it below instead.
-                      </Text>
-                    ) : (
-                      netChoices.map((c) => {
-                        const active =
-                          c.toUpperCase() ===
-                          (ssidDraft ?? reportedSsid ?? "")
-                            .trim()
-                            .toUpperCase();
-                        return (
-                          <Pressable
-                            key={c}
-                            onPress={() => {
-                              tap();
-                              setSsidDraft(c);
-                              setSsidPickOpen(false);
-                            }}
-                            accessibilityRole="button"
-                            accessibilityLabel={`The car is on ${c}`}
-                            accessibilityState={{ selected: active }}
-                            className="flex-row items-center gap-2 rounded-lg px-2 py-2"
-                            testID={`car-network-ssid-option-${c}`}
-                          >
-                            <Feather
-                              name={active ? "check-circle" : "wifi"}
-                              size={13}
-                              color={active ? "#059669" : accent}
-                            />
-                            <Text
-                              numberOfLines={1}
-                              className={`flex-1 text-[11px] font-semibold text-ink ${
-                                active ? "font-bold" : ""
-                              }`}
-                            >
-                              {c}
-                            </Text>
-                          </Pressable>
-                        );
-                      })
-                    )}
-                  </ScrollView>
-                  <Pressable
-                    onPress={() => setSsidPickOpen(false)}
-                    accessibilityRole="button"
-                    accessibilityLabel="Keep what is typed"
-                    className="mt-2 items-center rounded-lg border border-line bg-surface py-1.5"
-                    testID="car-network-ssid-picker-cancel"
-                  >
-                    <Text className="text-[11px] font-bold text-navy">
-                      Cancel
-                    </Text>
-                  </Pressable>
-                </View>
-              </View>
-            </Modal>
-          </>
-          ) : (
-            <ConnectionCard
-              title={manage ? "Car network" : "Networks"}
-              subtitle="Connect to the car to add, edit or switch Wi-Fi networks."
-              icon="wifi"
-              testID="networks-locked"
-            />
-          )
-        ) : null}
+          </ScrollView>
+        </View>
       </View>
-    </View>
+      <Modal
+        transparent
+        visible={ssidPickOpen}
+        animationType="fade"
+        onRequestClose={() => setSsidPickOpen(false)}
+        statusBarTranslucent
+      >
+        <View
+          className="flex-1 items-center justify-center"
+          style={{ backgroundColor: "rgba(15,23,42,0.55)" }}
+        >
+          <Pressable
+            className="absolute inset-0"
+            onPress={() => setSsidPickOpen(false)}
+            accessibilityRole="button"
+            accessibilityLabel="Close the network list"
+          />
+          <View className="relative w-[88%] max-w-[340px] rounded-2xl border border-line bg-card p-3">
+            <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
+              Which network is the car on?
+            </Text>
+            <ScrollView
+              className="mt-2 max-h-[240px]"
+              nestedScrollEnabled
+              showsVerticalScrollIndicator
+            >
+              {netChoices.length === 0 ? (
+                <Text className="py-1 text-[11px] text-muted">
+                  No networks known yet — type it below instead.
+                </Text>
+              ) : (
+                netChoices.map((c) => {
+                  const active =
+                    c.toUpperCase() ===
+                    (ssidDraft ?? reportedSsid ?? "").trim().toUpperCase();
+                  return (
+                    <Pressable
+                      key={c}
+                      onPress={() => {
+                        tap();
+                        setSsidDraft(c);
+                        setSsidPickOpen(false);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`The car is on ${c}`}
+                      accessibilityState={{ selected: active }}
+                      className="flex-row items-center gap-2 rounded-lg px-2 py-2"
+                      testID={`car-network-ssid-option-${c}`}
+                    >
+                      <Feather
+                        name={active ? "check-circle" : "wifi"}
+                        size={13}
+                        color={active ? "#059669" : accent}
+                      />
+                      <Text
+                        numberOfLines={1}
+                        className={`flex-1 text-[11px] font-semibold text-ink ${
+                          active ? "font-bold" : ""
+                        }`}
+                      >
+                        {c}
+                      </Text>
+                    </Pressable>
+                  );
+                })
+              )}
+            </ScrollView>
+            <Pressable
+              onPress={() => setSsidPickOpen(false)}
+              accessibilityRole="button"
+              accessibilityLabel="Keep what is typed"
+              className="mt-2 items-center rounded-lg border border-line bg-surface py-1.5"
+              testID="car-network-ssid-picker-cancel"
+            >
+              <Text className="text-[11px] font-bold text-navy">Cancel</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+    </>
   );
 }
 
@@ -1179,7 +1213,10 @@ function LinkedCard({
         <View className="flex-row items-center gap-1" testID="conn-live-ip">
           <Feather name="radio" size={11} color="#475569" />
           <Text className="text-[10px] font-black text-ink">Address</Text>
-          <Text numberOfLines={1} className="ml-auto text-[10px] font-bold text-navy">
+          <Text
+            numberOfLines={1}
+            className="ml-auto text-[10px] font-bold text-navy"
+          >
             {controlIp}
           </Text>
         </View>
@@ -1220,12 +1257,12 @@ function BtInventory({
   const accent = useAccentColor();
   return (
     <View className="gap-1" testID="conn-bt-paired">
-      <Text className="text-[10px] font-black uppercase tracking-widest text-navy">
+      <Text className="text-[10px] font-black uppercase tracking-wide text-muted">
         Paired cars
       </Text>
       {devices.length === 0 ? (
         <Text className="py-0.5 text-[11px] text-muted">
-          No paired cars here yet — scan to find the car.
+          No paired cars yet — scan to find the car.
         </Text>
       ) : (
         <View className="overflow-hidden rounded-lg border border-line bg-card">
@@ -1386,7 +1423,7 @@ function TargetBody({
           subtitles like this as part of the mess. If a target genuinely cannot
           be used, TargetBody says why in place, where it applies. */}
       {target.id === "bt-spp" && !btLive ? (
-                    <View className="mt-2 gap-2">
+        <View className="mt-2 gap-2">
           {/* U-69: if classic Bluetooth is not in this build, say so HERE with
               the reason, instead of offering a button that can only fail. */}
           {sppSupported === false ? (
