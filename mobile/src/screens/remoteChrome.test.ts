@@ -495,9 +495,9 @@ describe("U-124 ①+⑤ — the phone's strip: black camera band, status bar sho
     expect(screen).toContain("paddingTop: Math.max(insets.top, 8),");
     expect(screen).toContain("paddingLeft: 20,");
     expect(screen).toContain("paddingRight: 20,");
-    // The settings dropdown anchors to the same origin — one top edge for
-    // every layer of the screen.
-    expect(screen).toContain("top: 56,");
+    // Settings now render in the content area as a tab (not a floating
+    // dropdown), so no `top: 56` anchor remains for them.
+    expect(screen).toContain("showSettings ? (");
     expect(screen).not.toContain("Math.max(insets.top, 8) + 48");
   });
 
@@ -516,15 +516,13 @@ describe("U-124 ①+⑤ — the phone's strip: black camera band, status bar sho
 // width of the setting window too."
 describe("U-124 ④ — the settings window fits its own content", () => {
   it("has sources to check (the rules must not pass vacuously)", () => {
-    expect(screen).toContain("left-4 right-4 rounded-2xl");
+    expect(screen).toContain("showSettings ? (");
     expect(screen.length).toBeGreaterThan(5000);
   });
 
   it("widens the window and gives controls room for touch targets", () => {
     expect(screen).not.toContain("w-72 rounded-2xl");
-    expect(screen).toContain(
-      "left-4 right-4 rounded-2xl border border-line bg-card p-3",
-    );
+    expect(screen).toContain("showSettings ? (");
     expect(screen).toContain("h-10 w-10 items-center justify-center");
     expect(screen).toContain("h-11 items-center justify-center rounded-md");
   });

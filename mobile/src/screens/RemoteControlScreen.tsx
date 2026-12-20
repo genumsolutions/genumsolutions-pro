@@ -856,7 +856,7 @@ export function RemoteControlScreen({ navigation }: Props) {
           // Every other tab keeps the reserved bottom strip it had.
           paddingBottom:
             Math.max(insets.bottom, 4) +
-            (showRouter || activeMode.id === "website-server" ? 0 : 34),
+            (showRouter || showSettings || activeMode.id === "website-server" ? 0 : 34),
         }}
       >
         {/* ── Chrome row ── */}
@@ -1314,246 +1314,10 @@ export function RemoteControlScreen({ navigation }: Props) {
         ) : (
           /* ── Robocar drive deck ── */
           <View key={boardKey} className="relative mt-2 min-h-0 flex-1">
-            {showJoystick ? (
-              <>
-                <DriveControls
-                  canControl={canControl}
-                  isDrone={isDrone}
-                  activeMode={activeMode}
-                  speed={speed}
-                  servo={servo}
-                  pidKp={pidKp}
-                  pidKi={pidKi}
-                  pidKd={pidKd}
-                  pidOut={pidOut}
-                  pidOff={pidOff}
-                  useJoystick={useJoystick}
-                  onDirection={handleDirection}
-                  onSpeed={handleSpeed}
-                  onServo={handleServo}
-                  onPid={applyPid}
-                  onSignedDrive={is2wd1mActive ? handleStickDrive : undefined}
-                  steerLimit={is2wd1mActive ? steerLimit : undefined}
-                  safetyLimits={hub.safetyLimits}
-                  compact
-                  navActiveRef={navActiveRef}
-                  onNavInput={navInput}
-                  telemetrySlot={oledSlot}
-                />
-              </>
-            ) : showRouter || activeMode.id === "website-server" ? (
-              /* Phase 2 (owner 2026-10-12): the ONE "Connectivity" panel —
-                   Bluetooth + Wi-Fi + router management in one place, renamed
-                   from "WiFi & Router". Renders the same connection layer the
-                   Control Panel used to, now with the full manager (it is the
-                   single connection surface). */
-              <KeyboardAvoidingView
-                behavior={Platform.OS === "ios" ? "padding" : undefined}
-                style={{ flex: 1 }}
-                className="min-h-0"
-              >
-                {/* 2026-12-20 (owner): the Connectivity panel is THREE separate
-                    sections, and each section scrolls on its own. The outer
-                    scroller is therefore a plain bounded View — a nested
-                    vertical scroller here would fight the columns. */}
-                <View
-                  className="min-h-0 flex-1 overflow-hidden rounded-2xl border border-line bg-card"
-                  style={{
-                    paddingHorizontal: 10,
-                    paddingTop: 8,
-                    // Room for the overlay status line, so the last row is
-                    // never hidden behind it.
-                    paddingBottom: 40,
-                  }}
-                >
-                  <ConnectionSection
-                    hub={hub}
-                    method={connMethod}
-                    onMethodChange={(m) => {
-                      if (m != null) setConnMethod(m);
-                    }}
-                    feedbackTap={feedbackTap}
-                    overlayMessages
-                    onMessage={setConnNote}
-                    manage
-                    fillHeight
-                  />
-                </View>
-              </KeyboardAvoidingView>
-            ) : activeMode.controls.includes("pid-auto") ? (
-              <BalanceControls
-                canControl={canControl}
-                angle={telemetry.angle ?? null}
-                telemetry={telemetry}
-                kp={pidKp}
-                ki={pidKi}
-                kd={pidKd}
-                out={pidOut}
-                off={pidOff}
-                onPid={applyPid}
-                compact
-                /* U-102 (owner: restore the AUTO telemetry dashboard in the
-                   AUTO mode): the deck shows the OLED mirror again (the AUTO
-                   Angle/P/D/OUT/I/OFF rows) instead of the readings grid that
-                   wrapped into a tall column. Up/Heap/Sig live on the top
-                   status line for every robocar mode already. */
-                telemetrySlot={oledSlot}
-              />
-            ) : (
-              /* A-50 (round-11): hidden modes without a dedicated panel show
-                 the live readout — the "Pad hidden" placeholder is gone.
-                 R-15 (owner review 2026-09-18 — "telemetry screen is not
-                 standard, monotonous, does not use the space"): the readout
-                 sits BESIDE a live column (mode / speed or steer / direction /
-                 IP), so the landscape deck is used properly.
-                 Phase 3 (owner 2026-10-12): the OLED mirror is REMOVED — the
-                 left column is now the CAR's link/uptime/heap/signal telemetry. */
-              <View className="min-h-0 flex-1 flex-row items-center justify-center gap-4 px-4 py-2">
-                <View
-                  className="shrink self-stretch justify-center py-1"
-                  style={{ width: "46%", maxWidth: 480 }}
-                >
-                  <DriveTelemetry {...driveTelemetryArgs} />
-                </View>
-                <View className="min-w-[150px] max-w-[280px] flex-1 justify-center gap-2.5">
-                  <Text
-                    numberOfLines={2}
-                    className="text-lg font-black uppercase tracking-wide text-ink"
-                  >
-                    {shownMode.name.split("·")[0].trim()}
-                  </Text>
-                  {/* R-20: the readout column shows SPEED in every mode (the
-                      steering limit lives in Settings). */}
-                  <View className="flex-row items-baseline justify-between gap-2 border-b border-line pb-1">
-                    <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
-                      Speed
-                    </Text>
-                    <Text className="font-mono text-base font-bold text-ink">
-                      {speed}
-                    </Text>
-                  </View>
-                  {isShown2wd1m && (
-                    <>
-                      {/* R-19 (FIN-45): car-truth trip + max steer (STATE TRIP=/MSTEER=) */}
-                      <View className="flex-row items-baseline justify-between gap-2 border-b border-line pb-1">
-                        <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
-                          Trip
-                        </Text>
-                        <Text className="font-mono text-base font-bold text-ink">
-                          {tripAvg || "—"}
-                        </Text>
-                      </View>
-                      <View className="flex-row items-baseline justify-between gap-2 border-b border-line pb-1">
-                        <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
-                          Max steer
-                        </Text>
-                        <Text className="font-mono text-base font-bold text-ink">
-                          {maxSteer ? `${maxSteer}°` : "—"}
-                        </Text>
-                      </View>
-                    </>
-                  )}
-                  <View className="flex-row items-baseline justify-between gap-2 border-b border-line pb-1">
-                    <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
-                      Dir
-                    </Text>
-                    <Text
-                      numberOfLines={1}
-                      className="font-mono text-base font-bold text-ink"
-                    >
-                      {driveStatus || "Stop"}
-                    </Text>
-                  </View>
-                  {pageLinkReady && pageIp ? (
-                    <View className="flex-row items-baseline justify-between gap-2">
-                      <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
-                        IP
-                      </Text>
-                      <Text
-                        numberOfLines={1}
-                        className="font-mono text-base font-bold text-ink"
-                      >
-                        {pageIp}
-                      </Text>
-                    </View>
-                  ) : null}
-                </View>
-              </View>
-            )}
-          </View>
-        )}
-        {/* 2026-12-14 (owner: "the stripe notification message should not
-            displace up and should be overlaid over all"): the message is an
-            OVERLAY above the phone's bottom bar. It takes no layout space, so
-            showing or hiding it never moves the content. The tabs below keep
-            their own bottom strip (added as padding) so their panels stay the
-            same size, and the Connectivity panel reaches the bottom edge. */}
-        <View
-          accessibilityLiveRegion="polite"
-          className="items-center justify-center"
-          style={{
-            position: "absolute",
-            left: 20,
-            right: 20,
-            // Keep the line clear of the phone's bottom bar; it still floats
-            // over the panel instead of moving it.
-            bottom: Math.max(insets.bottom, 6),
-            height: 34,
-            zIndex: 20,
-            pointerEvents: "none",
-          }}
-        >
-          {connNote || hub.connectionMessage || hub.carSilent ? (
-            <View className="w-full max-w-[520px]">
-              <InlineMessage
-                tone={
-                  connNote
-                    ? connNote.tone === "info"
-                      ? "info"
-                      : connNote.tone
-                    : hub.connectionMessage && hub.connectionMsgType !== "error"
-                      ? "ok"
-                      : "error"
-                }
-              >
-                {connNote?.text ??
-                  hub.connectionMessage ??
-                  "The car has not answered for a while \u2014 it may have frozen. Check its power and reconnect when it is ready."}
-              </InlineMessage>
-            </View>
-          ) : null}
-        </View>
-      </View>
+            {showSettings ? (
+              <View className="min-h-0 flex-1 overflow-hidden rounded-2xl border border-line bg-card" style={{ paddingHorizontal: 10, paddingTop: 8, paddingBottom: 40 }}>
+                <ScrollView className="min-h-0 flex-1" showsVerticalScrollIndicator={true} contentContainerStyle={{ gap: 6 }}>
 
-      {/* ── Settings dropdown ── */}
-      {showSettings && (
-        <>
-          <Pressable
-            className="absolute inset-0 z-30 bg-black/40"
-            onPress={() => {
-              setShowSettings(false);
-              setShowJoystick(true);
-              setUseJoystick(false);
-            }}
-            accessibilityLabel="Close settings"
-          />
-          {/* 2026-10-24 (owner: "make the setting too organized and proper
-              size" + "mind the spaces of the status bar … and the position of
-              the camera"): the dropdown is INSET-ANCHORED — its right edge and
-              its floor follow the safe-area insets (a landscape punch-hole
-              camera sits on the side edge), and its content is GROUPED
-              (connection / driving / danger) behind one header row with a real
-              close mark, instead of one undifferentiated strip of switches. U-123: the scroll
-              indicator is ON — on a short landscape screen the Danger zone
-              sits below the fold and must stay discoverable. */}
-          <ScrollView
-            className="absolute z-40 left-4 right-4 rounded-2xl border border-line bg-card p-3 shadow-xl"
-            style={{
-              top: 56,
-              maxHeight: height - 56 - Math.max(insets.bottom, 8) - 12,
-            }}
-            showsVerticalScrollIndicator={true}
-          >
             <View className="flex-row items-center justify-between gap-2 pb-1">
               <Text
                 numberOfLines={1}
@@ -1812,9 +1576,221 @@ export function RemoteControlScreen({ navigation }: Props) {
                 </Pressable>
               </View>
             </SettingsGroup>
-          </ScrollView>
-        </>
-      )}
+          
+                </ScrollView>
+              </View>
+            ) : showJoystick ? (
+              <>
+                <DriveControls
+                  canControl={canControl}
+                  isDrone={isDrone}
+                  activeMode={activeMode}
+                  speed={speed}
+                  servo={servo}
+                  pidKp={pidKp}
+                  pidKi={pidKi}
+                  pidKd={pidKd}
+                  pidOut={pidOut}
+                  pidOff={pidOff}
+                  useJoystick={useJoystick}
+                  onDirection={handleDirection}
+                  onSpeed={handleSpeed}
+                  onServo={handleServo}
+                  onPid={applyPid}
+                  onSignedDrive={is2wd1mActive ? handleStickDrive : undefined}
+                  steerLimit={is2wd1mActive ? steerLimit : undefined}
+                  safetyLimits={hub.safetyLimits}
+                  compact
+                  navActiveRef={navActiveRef}
+                  onNavInput={navInput}
+                  telemetrySlot={oledSlot}
+                />
+              </>
+            ) : showRouter || activeMode.id === "website-server" ? (
+              /* Phase 2 (owner 2026-10-12): the ONE "Connectivity" panel —
+                   Bluetooth + Wi-Fi + router management in one place, renamed
+                   from "WiFi & Router". Renders the same connection layer the
+                   Control Panel used to, now with the full manager (it is the
+                   single connection surface). */
+              <KeyboardAvoidingView
+                behavior={Platform.OS === "ios" ? "padding" : undefined}
+                style={{ flex: 1 }}
+                className="min-h-0"
+              >
+                {/* 2026-12-20 (owner): the Connectivity panel is THREE separate
+                    sections, and each section scrolls on its own. The outer
+                    scroller is therefore a plain bounded View — a nested
+                    vertical scroller here would fight the columns. */}
+                <View
+                  className="min-h-0 flex-1 overflow-hidden rounded-2xl border border-line bg-card"
+                  style={{
+                    paddingHorizontal: 10,
+                    paddingTop: 8,
+                    // Room for the overlay status line, so the last row is
+                    // never hidden behind it.
+                    paddingBottom: 40,
+                  }}
+                >
+                  <ConnectionSection
+                    hub={hub}
+                    method={connMethod}
+                    onMethodChange={(m) => {
+                      if (m != null) setConnMethod(m);
+                    }}
+                    feedbackTap={feedbackTap}
+                    overlayMessages
+                    onMessage={setConnNote}
+                    manage
+                    fillHeight
+                  />
+                </View>
+              </KeyboardAvoidingView>
+            ) : activeMode.controls.includes("pid-auto") ? (
+              <BalanceControls
+                canControl={canControl}
+                angle={telemetry.angle ?? null}
+                telemetry={telemetry}
+                kp={pidKp}
+                ki={pidKi}
+                kd={pidKd}
+                out={pidOut}
+                off={pidOff}
+                onPid={applyPid}
+                compact
+                /* U-102 (owner: restore the AUTO telemetry dashboard in the
+                   AUTO mode): the deck shows the OLED mirror again (the AUTO
+                   Angle/P/D/OUT/I/OFF rows) instead of the readings grid that
+                   wrapped into a tall column. Up/Heap/Sig live on the top
+                   status line for every robocar mode already. */
+                telemetrySlot={oledSlot}
+              />
+            ) : (
+              /* A-50 (round-11): hidden modes without a dedicated panel show
+                 the live readout — the "Pad hidden" placeholder is gone.
+                 R-15 (owner review 2026-09-18 — "telemetry screen is not
+                 standard, monotonous, does not use the space"): the readout
+                 sits BESIDE a live column (mode / speed or steer / direction /
+                 IP), so the landscape deck is used properly.
+                 Phase 3 (owner 2026-10-12): the OLED mirror is REMOVED — the
+                 left column is now the CAR's link/uptime/heap/signal telemetry. */
+              <View className="min-h-0 flex-1 flex-row items-center justify-center gap-4 px-4 py-2">
+                <View
+                  className="shrink self-stretch justify-center py-1"
+                  style={{ width: "46%", maxWidth: 480 }}
+                >
+                  <DriveTelemetry {...driveTelemetryArgs} />
+                </View>
+                <View className="min-w-[150px] max-w-[280px] flex-1 justify-center gap-2.5">
+                  <Text
+                    numberOfLines={2}
+                    className="text-lg font-black uppercase tracking-wide text-ink"
+                  >
+                    {shownMode.name.split("·")[0].trim()}
+                  </Text>
+                  {/* R-20: the readout column shows SPEED in every mode (the
+                      steering limit lives in Settings). */}
+                  <View className="flex-row items-baseline justify-between gap-2 border-b border-line pb-1">
+                    <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
+                      Speed
+                    </Text>
+                    <Text className="font-mono text-base font-bold text-ink">
+                      {speed}
+                    </Text>
+                  </View>
+                  {isShown2wd1m && (
+                    <>
+                      {/* R-19 (FIN-45): car-truth trip + max steer (STATE TRIP=/MSTEER=) */}
+                      <View className="flex-row items-baseline justify-between gap-2 border-b border-line pb-1">
+                        <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
+                          Trip
+                        </Text>
+                        <Text className="font-mono text-base font-bold text-ink">
+                          {tripAvg || "—"}
+                        </Text>
+                      </View>
+                      <View className="flex-row items-baseline justify-between gap-2 border-b border-line pb-1">
+                        <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
+                          Max steer
+                        </Text>
+                        <Text className="font-mono text-base font-bold text-ink">
+                          {maxSteer ? `${maxSteer}°` : "—"}
+                        </Text>
+                      </View>
+                    </>
+                  )}
+                  <View className="flex-row items-baseline justify-between gap-2 border-b border-line pb-1">
+                    <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
+                      Dir
+                    </Text>
+                    <Text
+                      numberOfLines={1}
+                      className="font-mono text-base font-bold text-ink"
+                    >
+                      {driveStatus || "Stop"}
+                    </Text>
+                  </View>
+                  {pageLinkReady && pageIp ? (
+                    <View className="flex-row items-baseline justify-between gap-2">
+                      <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
+                        IP
+                      </Text>
+                      <Text
+                        numberOfLines={1}
+                        className="font-mono text-base font-bold text-ink"
+                      >
+                        {pageIp}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+              </View>
+            )}
+          </View>
+        )}
+        {/* 2026-12-14 (owner: "the stripe notification message should not
+            displace up and should be overlaid over all"): the message is an
+            OVERLAY above the phone's bottom bar. It takes no layout space, so
+            showing or hiding it never moves the content. The tabs below keep
+            their own bottom strip (added as padding) so their panels stay the
+            same size, and the Connectivity panel reaches the bottom edge. */}
+        <View
+          accessibilityLiveRegion="polite"
+          className="items-center justify-center"
+          style={{
+            position: "absolute",
+            left: 20,
+            right: 20,
+            // Keep the line clear of the phone's bottom bar; it still floats
+            // over the panel instead of moving it.
+            bottom: Math.max(insets.bottom, 6),
+            height: 34,
+            zIndex: 20,
+            pointerEvents: "none",
+          }}
+        >
+          {connNote || hub.connectionMessage || hub.carSilent ? (
+            <View className="w-full max-w-[520px]">
+              <InlineMessage
+                tone={
+                  connNote
+                    ? connNote.tone === "info"
+                      ? "info"
+                      : connNote.tone
+                    : hub.connectionMessage && hub.connectionMsgType !== "error"
+                      ? "ok"
+                      : "error"
+                }
+              >
+                {connNote?.text ??
+                  hub.connectionMessage ??
+                  "The car has not answered for a while \u2014 it may have frozen. Check its power and reconnect when it is ready."}
+              </InlineMessage>
+            </View>
+          ) : null}
+        </View>
+      </View>
+
+      {/* Settings now render in the content area above. */}
 
       {/* A single decision picks at most one centered modal. It appears only
           after an unexpected disconnect and offers Reconnect or Cancel. */}
