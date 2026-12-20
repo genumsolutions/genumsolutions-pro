@@ -45,6 +45,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { RootStackParamList } from "../navigation/types";
 import { useApp } from "../context/AppContext";
 import { useControlHub } from "../components/tools/useControlHub";
+import { WifiPanel } from "../components/tools/connection/WifiPanel";
+import { normalizeRouters } from "../components/tools/connection/routerList";
+import { planSwitch } from "../components/tools/connection/commands";
 import { resolveLinkPrompt } from "../components/tools/linkPrompt";
 import { DriveControls } from "../components/tools/DriveControls";
 import { BalanceControls } from "../components/tools/BalanceControls";
@@ -283,6 +286,92 @@ export function RemoteControlScreen({ navigation }: Props) {
   const route = useRoute<Route>();
   const routeCategory = route.params?.category;
   const hub = useControlHub(routeCategory);
+
+  const settingsRouters = React.useMemo(
+    () =>
+      normalizeRouters(hub.carNetworks, {
+        ownApName: hub.carApName,
+        activeSsid:
+          hub.telemetry?.ssid ?? hub.carSsid ?? hub.carSsidAnswer ?? null,
+      }),
+    [hub.carNetworks, hub.carApName, hub.telemetry?.ssid, hub.carSsid, hub.carSsidAnswer],
+  );
+  const settingsSwitchRouter = useCallback(
+    async (ssid: string) => {
+      const plan = planSwitch({
+        target: ssid,
+        entries: settingsRouters,
+        ownApName: hub.carApName,
+      });
+      if (!plan) return;
+      setSettingsNetBusy(true);
+      try {
+        const ok = await hub.runSwitchPlan(plan);
+        if (ok) setSettingsPendingSsid(ssid);
+      } finally {
+        setSettingsNetBusy(false);
+      }
+    },
+    [settingsRouters, hub],
+  );
+  const settingsDeleteRouter = useCallback(
+    async (ssid: string) => {
+      setSettingsNetBusy(true);
+      try {
+        const ok = await hub.requestRouter({ kind: "del", ssid });
+        if (ok) hub.routerDelete(ssid);
+      } finally {
+        setSettingsNetBusy(false);
+      }
+    },
+    [hub],
+  );
+  const settingsEditRouter = useCallback(
+    async (ssid: string, newPass: string) => {
+      const plan = planSwitch({
+        target: ssid,
+        pass: newPass,
+        entries: settingsRouters,
+        ownApName: hub.carApName,
+      });
+      if (!plan) return;
+      setSettingsNetBusy(true);
+      try {
+        await hub.runSwitchPlan(plan);
+      } finally {
+        setSettingsNetBusy(false);
+      }
+    },
+    [settingsRouters, hub],
+  );
+  const settingsAddNetwork = useCallback(
+    async (ssid: string, pass: string) => {
+      const plan = planSwitch({
+        target: ssid,
+        pass,
+        entries: settingsRouters,
+        ownApName: hub.carApName,
+      });
+      if (!plan) return;
+      setSettingsNetBusy(true);
+      try {
+        const ok = await hub.runSwitchPlan(plan);
+        if (ok) setSettingsPendingSsid(ssid);
+      } finally {
+        setSettingsNetBusy(false);
+      }
+    },
+    [settingsRouters, hub],
+  );
+  const settingsScanNearby = useCallback(async () => {
+    setSettingsNetBusy(true);
+    try {
+      const ok = await hub.requestScan();
+      if (ok) setSettingsScanShown(true);
+    } finally {
+      setSettingsNetBusy(false);
+    }
+  }, [hub]);
   const rampOn = hub.rampEnabled ?? false;
   const { height } = useViewport();
   const insets = useSafeAreaInsets();
@@ -543,6 +632,9 @@ export function RemoteControlScreen({ navigation }: Props) {
 
   // ── Settings ──
   const [showSettings, setShowSettings] = useState(false);
+  const [settingsNetBusy, setSettingsNetBusy] = useState(false);
+  const [settingsPendingSsid, setSettingsPendingSsid] = useState<string | null>(null);
+  const [settingsScanShown, setSettingsScanShown] = useState(false);
   // Pads are the primary drive surface — show them by default for every mode;
   // users can still hide via Settings (choice lives for the session only).
   const [showJoystick, setShowJoystick] = useState(true);
@@ -1414,6 +1506,26 @@ export function RemoteControlScreen({ navigation }: Props) {
               </View>
             </SettingsGroup>
 
+            {/* Networks — add, edit, delete and scan saved routers. */}
+            <SettingsGroup title="Networks" icon="wifi">
+              <WifiPanel
+                phoneSsid={hub.phoneSsid}
+                routers={settingsRouters}
+                scanned={hub.carScan ?? []}
+                busy={settingsNetBusy}
+                reachable={hub.sppStatus === "connected" || hub.wifiConnected}
+                pendingSsid={settingsPendingSsid}
+                manage
+                showScanned={settingsScanShown}
+                sendCmd={hub.sendCommand}
+                onSwitch={(s) => void settingsSwitchRouter(s)}
+                onForget={(s) => void settingsDeleteRouter(s)}
+                onAdd={(ssid, pass) => void settingsAddNetwork(ssid, pass)}
+                onEdit={(ssid, p) => void settingsEditRouter(ssid, p)}
+                onScan={() => void settingsScanNearby()}
+              />
+            </SettingsGroup>
+
             {/* Group 2 — Driving: steering limit + trim (2WD1M only). It
                 renders BEFORE the danger zone — a destructive action never
                 sits above the settings it belongs with. */}
@@ -1644,7 +1756,7 @@ export function RemoteControlScreen({ navigation }: Props) {
                     feedbackTap={feedbackTap}
                     overlayMessages
                     onMessage={setConnNote}
-                    manage
+                    manage={false}
                     fillHeight
                   />
                 </View>

@@ -852,20 +852,6 @@ export function ConnectionSection({
                   ))}
                 </View>
 
-                {methodDef && setupTarget ? (
-                  <MethodSetup
-                    method={methodDef}
-                    target={setupTarget}
-                    busy={busy}
-                    carOnRouter={carOnRouter}
-                    sppSupported={sppSupported}
-                    sppStatus={sppStatus}
-                    onScanBluetooth={() => void scanBluetooth()}
-                    onConnectBluetooth={connectBluetooth}
-                    onConnectWifi={connectWifi}
-                    targetInfo={wifiTargetInfo}
-                  />
-                ) : null}
               </>
             )}
 
@@ -1141,6 +1127,34 @@ export function ConnectionSection({
                 />
               </View>
             </View>
+            {/* Phone network (this phone) — shown here so the car's and the
+                phone's networks sit together before Connect. */}
+            {hub.phoneSsid ? (
+              <View className="flex-row items-center gap-1.5 rounded-lg border border-line bg-card px-2 py-1.5">
+                <Feather name="smartphone" size={11} color="#475569" />
+                <Text className="text-[10px] font-black text-ink">Phone network</Text>
+                <Text numberOfLines={1} className="ml-auto text-[10px] font-bold text-navy">
+                  {hub.phoneSsid}
+                </Text>
+              </View>
+            ) : null}
+
+            {/* Connect action on the third half, after car + phone network + ip. */}
+            {!anyLink && methodDef && setupTarget ? (
+              <MethodSetup
+                method={methodDef}
+                target={setupTarget}
+                busy={busy}
+                carOnRouter={carOnRouter}
+                sppSupported={sppSupported}
+                sppStatus={sppStatus}
+                onScanBluetooth={() => void scanBluetooth()}
+                onConnectBluetooth={connectBluetooth}
+                onConnectWifi={connectWifi}
+                targetInfo={wifiTargetInfo}
+              />
+            ) : null}
+
             {/* U-124 ⑨ — the dropdown itself: one list, one tap, the field
                 fills. The card keeps its own typing path (a network the car
                 has never heard of can still be named), so the selector is an
