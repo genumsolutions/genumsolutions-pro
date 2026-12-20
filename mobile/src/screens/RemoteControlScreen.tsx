@@ -1624,9 +1624,8 @@ export function RemoteControlScreen({ navigation }: Props) {
                   style={{
                     paddingHorizontal: 10,
                     paddingTop: 8,
-                    // Room for the overlay status line, so the last row is
-                    // never hidden behind it.
-                    paddingBottom: 40,
+                    // No bottom reserve: the panel fills the content area.
+                    paddingBottom: 4,
                   }}
                 >
                   <ConnectionSection
