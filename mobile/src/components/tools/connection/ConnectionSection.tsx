@@ -823,7 +823,19 @@ export function ConnectionSection({
                 <View className="flex-row flex-wrap gap-1.5" testID="conn-other-methods">
                   {[
                     { id: "ble", label: "BLE", icon: "bluetooth" as const },
+                    { id: "espnow", label: "ESP-NOW", icon: "zap" as const },
+                    { id: "mqtt", label: "MQTT", icon: "send" as const },
                     { id: "lora", label: "LoRa", icon: "radio" as const },
+                    { id: "zigbee", label: "Zigbee", icon: "share-2" as const },
+                    { id: "thread", label: "Thread", icon: "layers" as const },
+                    { id: "uart", label: "UART", icon: "terminal" as const },
+                    { id: "i2c", label: "I2C", icon: "git-branch" as const },
+                    { id: "spi", label: "SPI", icon: "activity" as const },
+                    { id: "can", label: "CAN", icon: "truck" as const },
+                    { id: "rs485", label: "RS485", icon: "repeat" as const },
+                    { id: "modbus", label: "Modbus", icon: "sliders" as const },
+                    { id: "coap", label: "CoAP", icon: "globe" as const },
+                    { id: "rf", label: "RF", icon: "radio" as const },
                     { id: "esp32", label: "ESP32", icon: "cpu" as const },
                     { id: "arduino", label: "Arduino", icon: "code" as const },
                   ].map((s) => (

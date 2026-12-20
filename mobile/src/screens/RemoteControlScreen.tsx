@@ -1680,7 +1680,7 @@ export function RemoteControlScreen({ navigation }: Props) {
               <View className="min-h-0 flex-1 flex-row items-stretch gap-4 px-4 py-2">
                 <View
                   className="min-h-0 flex-1 justify-center py-1"
-                  style={{ maxWidth: 560 }}
+                  style={{ maxWidth: "100%" }}
                 >
                   <DriveTelemetry {...driveTelemetryArgs} />
                 </View>
