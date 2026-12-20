@@ -776,7 +776,7 @@ export function ConnectionSection({
                         accessibilityLabel={m.label}
                         accessibilityState={{ selected }}
                         testID={`conn-method-${m.id}`}
-                        className={`min-h-11 min-w-0 flex-1 flex-row items-center justify-center gap-1 rounded-xl border-2 px-2 py-2 ${
+                        className={`min-h-11 min-w-[108px] flex-1 flex-row items-center justify-center gap-1 rounded-xl border-2 px-2 py-2 ${
                           selected
                             ? "border-select-ink bg-select-bg"
                             : "border-line bg-card"

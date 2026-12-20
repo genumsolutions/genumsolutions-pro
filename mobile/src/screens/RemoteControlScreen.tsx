@@ -983,28 +983,6 @@ export function RemoteControlScreen({ navigation }: Props) {
                 <Feather name="square" size={13} color="#fff" />
                 <Text className="text-[11px] font-black text-white">STOP</Text>
               </Pressable>
-              <Pressable
-                onPress={() => setShowSettings((v) => !v)}
-                accessibilityRole="button"
-                accessibilityLabel="Settings"
-                hitSlop={12}
-                android_ripple={{
-                  color: "rgba(255,255,255,0.2)",
-                  borderless: true,
-                  radius: 32,
-                }}
-              >
-                {/* 2026-10-24 (hierarchy): 56 px made the settings gear the
-                    biggest thing in the chrome row — bigger than Back, bigger
-                    than the drive controls it configures. 44 px is still a
-                    full touch target; the row's tallest element is now the
-                    mode/speed group the screen is actually about. */}
-                <View
-                  className={`h-11 w-11 items-center justify-center rounded-full bg-navy ${showSettings ? "bg-navy-dark" : ""}`}
-                >
-                  <Feather name="settings" size={18} color="#fff" />
-                </View>
-              </Pressable>
             </View>
           )}
         </View>
@@ -1129,6 +1107,7 @@ export function RemoteControlScreen({ navigation }: Props) {
                   feedbackTap();
                   setShowJoystick(true);
                   setUseJoystick(false);
+                  setShowSettings(false);
                 }}
                 hitSlop={6}
                 accessibilityRole="button"
@@ -1147,6 +1126,7 @@ export function RemoteControlScreen({ navigation }: Props) {
                   feedbackTap();
                   setShowJoystick(true);
                   setUseJoystick(true);
+                  setShowSettings(false);
                 }}
                 hitSlop={6}
                 accessibilityRole="button"
@@ -1165,15 +1145,16 @@ export function RemoteControlScreen({ navigation }: Props) {
                   feedbackTap();
                   setShowJoystick(false);
                   setShowRouter(false);
+                  setShowSettings(false);
                 }}
                 hitSlop={6}
                 accessibilityRole="button"
                 accessibilityLabel="Telemetry"
-                accessibilityState={{ selected: !showJoystick && !showRouter }}
-                className={`rounded-full px-3.5 py-2 ${!showJoystick && !showRouter ? "bg-navy" : "bg-transparent"} active:opacity-70`}
+                accessibilityState={{ selected: !showJoystick && !showRouter && !showSettings }}
+                className={`rounded-full px-3.5 py-2 ${!showJoystick && !showRouter && !showSettings ? "bg-navy" : "bg-transparent"} active:opacity-70`}
               >
                 <Text
-                  className={`text-[12px] font-bold ${!showJoystick && !showRouter ? "text-white" : "text-muted"}`}
+                  className={`text-[12px] font-bold ${!showJoystick && !showRouter && !showSettings ? "text-white" : "text-muted"}`}
                 >
                   Telemetry
                 </Text>
@@ -1183,17 +1164,37 @@ export function RemoteControlScreen({ navigation }: Props) {
                   feedbackTap();
                   setShowJoystick(false);
                   setShowRouter(true);
+                  setShowSettings(false);
                 }}
                 hitSlop={6}
                 accessibilityRole="button"
                 accessibilityLabel="Connectivity"
-                accessibilityState={{ selected: showRouter }}
-                className={`rounded-full px-3.5 py-2 ${showRouter ? "bg-navy" : "bg-transparent"} active:opacity-70`}
+                accessibilityState={{ selected: showRouter && !showSettings }}
+                className={`rounded-full px-3.5 py-2 ${showRouter && !showSettings ? "bg-navy" : "bg-transparent"} active:opacity-70`}
               >
                 <Text
-                  className={`text-[12px] font-bold ${showRouter ? "text-white" : "text-muted"}`}
+                  className={`text-[12px] font-bold ${showRouter && !showSettings ? "text-white" : "text-muted"}`}
                 >
                   Connectivity
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  feedbackTap();
+                  setShowJoystick(false);
+                  setShowRouter(false);
+                  setShowSettings(true);
+                }}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityLabel="Settings"
+                accessibilityState={{ selected: showSettings }}
+                className={`rounded-full px-3.5 py-2 ${showSettings ? "bg-navy" : "bg-transparent"} active:opacity-70`}
+              >
+                <Text
+                  className={`text-[12px] font-bold ${showSettings ? "text-white" : "text-muted"}`}
+                >
+                  Settings
                 </Text>
               </Pressable>
             </View>
@@ -1529,7 +1530,11 @@ export function RemoteControlScreen({ navigation }: Props) {
         <>
           <Pressable
             className="absolute inset-0 z-30 bg-black/40"
-            onPress={() => setShowSettings(false)}
+            onPress={() => {
+              setShowSettings(false);
+              setShowJoystick(true);
+              setUseJoystick(false);
+            }}
             accessibilityLabel="Close settings"
           />
           {/* 2026-10-24 (owner: "make the setting too organized and proper
@@ -1560,7 +1565,11 @@ export function RemoteControlScreen({ navigation }: Props) {
                 {is2wd1mActive ? "2WD1M" : activeMode.name.split("·")[0].trim()}
               </Text>
               <Pressable
-                onPress={() => setShowSettings(false)}
+                onPress={() => {
+                  setShowSettings(false);
+                  setShowJoystick(true);
+                  setUseJoystick(false);
+                }}
                 hitSlop={8}
                 accessibilityRole="button"
                 accessibilityLabel="Close settings"
