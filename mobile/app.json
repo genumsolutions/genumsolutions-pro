@@ -3,7 +3,7 @@
     "name": "GENUM Solutions Pro",
     "slug": "genum-solutions",
     "scheme": "genumsolutions",
-    "version": "6.0.7",
+    "version": "6.0.8",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -12,7 +12,7 @@
     },
     "android": {
       "package": "com.genumsolutions.app",
-      "versionCode": 127,
+      "versionCode": 128,
       "permissions": [
         "BLUETOOTH_SCAN",
         "BLUETOOTH_CONNECT",
