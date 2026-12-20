@@ -516,14 +516,14 @@ describe("U-124 ①+⑤ — the phone's strip: black camera band, status bar sho
 // width of the setting window too."
 describe("U-124 ④ — the settings window fits its own content", () => {
   it("has sources to check (the rules must not pass vacuously)", () => {
-    expect(screen).toContain("w-96 max-w-[94%]");
+    expect(screen).toContain("left-4 right-4 rounded-2xl");
     expect(screen.length).toBeGreaterThan(5000);
   });
 
   it("widens the window and gives controls room for touch targets", () => {
     expect(screen).not.toContain("w-72 rounded-2xl");
     expect(screen).toContain(
-      "w-96 max-w-[94%] rounded-2xl border border-line bg-card p-3",
+      "left-4 right-4 rounded-2xl border border-line bg-card p-3",
     );
     expect(screen).toContain("h-10 w-10 items-center justify-center");
     expect(screen).toContain("h-11 items-center justify-center rounded-md");

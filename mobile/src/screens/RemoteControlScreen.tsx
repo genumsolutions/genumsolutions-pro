@@ -1189,13 +1189,13 @@ export function RemoteControlScreen({ navigation }: Props) {
                 accessibilityRole="button"
                 accessibilityLabel="Settings"
                 accessibilityState={{ selected: showSettings }}
-                className={`rounded-full px-3.5 py-2 ${showSettings ? "bg-navy" : "bg-transparent"} active:opacity-70`}
+                className={`flex-row items-center gap-1 rounded-full px-3.5 py-2 ${showSettings ? "bg-navy" : "bg-transparent"} active:opacity-70`}
               >
-                <Text
-                  className={`text-[12px] font-bold ${showSettings ? "text-white" : "text-muted"}`}
-                >
-                  Settings
-                </Text>
+                <Feather
+                  name="settings"
+                  size={13}
+                  color={showSettings ? "#ffffff" : "#64748b"}
+                />
               </Pressable>
             </View>
           ) : null}
@@ -1547,10 +1547,9 @@ export function RemoteControlScreen({ navigation }: Props) {
               indicator is ON — on a short landscape screen the Danger zone
               sits below the fold and must stay discoverable. */}
           <ScrollView
-            className="absolute z-40 w-96 max-w-[94%] rounded-2xl border border-line bg-card p-3 shadow-xl"
+            className="absolute z-40 left-4 right-4 rounded-2xl border border-line bg-card p-3 shadow-xl"
             style={{
               top: 56,
-              right: Math.max(insets.right, 12),
               maxHeight: height - 56 - Math.max(insets.bottom, 8) - 12,
             }}
             showsVerticalScrollIndicator={true}

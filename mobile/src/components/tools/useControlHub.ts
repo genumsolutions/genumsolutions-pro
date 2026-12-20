@@ -3258,6 +3258,15 @@ export function useControlHub(routeCategory?: string) {
     }
   }, [showConnectionMessage]);
 
+  // Cancel an in-flight connect attempt. Bumping connectAttemptRef makes the
+  // running handler's `cancelled()` return true so it bails out, and the
+  // connecting flag is cleared for the UI.
+  const cancelConnect = useCallback(() => {
+    connectAttemptRef.current += 1;
+    setConnecting(false);
+    setConnectingAddress(null);
+  }, []);
+
   // U-113 P2 (owner issue 3): a BLUETOOTH-ONLY disconnect. The Remote
   // screen's BT chip used to call the full `handleDisconnect`, which tore
   // the Wi-Fi link down too -- the owner's "each must really disconnect its
@@ -4813,6 +4822,7 @@ export function useControlHub(routeCategory?: string) {
     forgetBluetoothDevice,
     handleConnect,
     handleSppsRetry,
+    cancelConnect,
     handleWifiConnect,
     handleWifiDisconnect,
     // U-113 P2: per-method disconnects -- BT-only and Wi-Fi-only. The full

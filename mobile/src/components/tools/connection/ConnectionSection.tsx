@@ -275,6 +275,7 @@ export function ConnectionSection({
     wifiEnabled,
     handleScan,
     handleConnect,
+    cancelConnect,
     handleWifiConnect,
     requestRouter,
     runSwitchPlan,
@@ -688,6 +689,23 @@ export function ConnectionSection({
 
   return (
     <>
+      {connecting && (
+        <View className="mb-2 flex-row items-center justify-between rounded-xl border border-line bg-card px-3 py-2">
+          <Text className="text-[11px] font-bold text-ink">
+            Connecting{connectingAddress ? ` to ${connectingAddress}` : "…"}
+          </Text>
+          <Pressable
+            onPress={() => {
+              tap();
+              cancelConnect?.();
+            }}
+            hitSlop={6}
+            className="rounded-full border border-line px-2.5 py-1"
+          >
+            <Text className="text-[10px] font-bold text-muted">Cancel</Text>
+          </Pressable>
+        </View>
+      )}
       {/* 2026-12-20 (owner): THREE separate sections. They do not have to be
         equal widths: Connection (method + setup + paired cars), Networks (the
         list manager) and Car network (the settings shared by both methods).
