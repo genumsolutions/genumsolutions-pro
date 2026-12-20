@@ -877,7 +877,7 @@ export function RemoteControlScreen({ navigation }: Props) {
               radius: 40,
             }}
           >
-            <View className="rounded-full border border-line bg-card px-4 py-2.5">
+            <View className="h-11 items-center justify-center rounded-full border border-line bg-card px-4">
               <Text className="text-sm font-bold text-ink">{backLabel}</Text>
             </View>
           </Pressable>
@@ -1025,7 +1025,7 @@ export function RemoteControlScreen({ navigation }: Props) {
         {/* 2026-10-24: no per-row px — both this row and the chrome row above
             start at the SAME shell inset, so the two bars line up on the left
             edge (the old px-1 pushed this row 4 px right of Back). */}
-        <View className="mt-1 flex h-9 flex-shrink-0 flex-row items-center gap-1">
+        <View className="mt-1 flex h-11 flex-shrink-0 flex-row items-center gap-1">
           {btLinked ? (
             <Pressable
               onPress={() => {
@@ -1041,10 +1041,10 @@ export function RemoteControlScreen({ navigation }: Props) {
                 busy: hub.disconnectingLink === "bluetooth",
               }}
               hitSlop={8}
-              className={`shrink-0 flex-row items-center gap-1.5 rounded-full border-2 border-line bg-card px-3 py-2 ${hub.disconnectingLink !== null ? "opacity-60" : "active:opacity-70"}`}
+              className={`h-10 shrink-0 flex-row items-center gap-1.5 rounded-full border-2 border-line bg-card px-3.5 ${hub.disconnectingLink !== null ? "opacity-60" : "active:opacity-70"}`}
             >
-              <Feather name="bluetooth" size={13} color="#64748b" />
-              <Text className="text-[11px] font-bold text-muted">
+              <Feather name="bluetooth" size={14} color="#64748b" />
+              <Text className="text-[12px] font-bold text-muted">
                 {hub.disconnectingLink === "bluetooth"
                   ? "Disconnecting…"
                   : "Bluetooth"}
@@ -1084,10 +1084,10 @@ export function RemoteControlScreen({ navigation }: Props) {
                 busy: hub.disconnectingLink === "wifi",
               }}
               hitSlop={8}
-              className={`shrink-0 flex-row items-center gap-1.5 rounded-full border-2 border-line bg-card px-3 py-2 ${hub.disconnectingLink !== null ? "opacity-60" : "active:opacity-70"}`}
+              className={`h-10 shrink-0 flex-row items-center gap-1.5 rounded-full border-2 border-line bg-card px-3.5 ${hub.disconnectingLink !== null ? "opacity-60" : "active:opacity-70"}`}
             >
-              <Feather name="wifi" size={13} color="#64748b" />
-              <Text className="text-[11px] font-bold text-muted">
+              <Feather name="wifi" size={14} color="#64748b" />
+              <Text className="text-[12px] font-bold text-muted">
                 {hub.disconnectingLink === "wifi"
                   ? "Disconnecting…"
                   : onOwnHotspot
@@ -1139,10 +1139,10 @@ export function RemoteControlScreen({ navigation }: Props) {
                 accessibilityRole="button"
                 accessibilityLabel="D-pad"
                 accessibilityState={{ selected: showJoystick && !useJoystick }}
-                className={`rounded-full px-3 py-1.5 ${showJoystick && !useJoystick ? "bg-navy" : "bg-transparent"} active:opacity-70`}
+                className={`rounded-full px-3.5 py-2 ${showJoystick && !useJoystick ? "bg-navy" : "bg-transparent"} active:opacity-70`}
               >
                 <Text
-                  className={`text-[11px] font-bold ${showJoystick && !useJoystick ? "text-white" : "text-muted"}`}
+                  className={`text-[12px] font-bold ${showJoystick && !useJoystick ? "text-white" : "text-muted"}`}
                 >
                   D-pad
                 </Text>
@@ -1157,10 +1157,10 @@ export function RemoteControlScreen({ navigation }: Props) {
                 accessibilityRole="button"
                 accessibilityLabel="Joystick"
                 accessibilityState={{ selected: showJoystick && useJoystick }}
-                className={`rounded-full px-3 py-1.5 ${showJoystick && useJoystick ? "bg-navy" : "bg-transparent"} active:opacity-70`}
+                className={`rounded-full px-3.5 py-2 ${showJoystick && useJoystick ? "bg-navy" : "bg-transparent"} active:opacity-70`}
               >
                 <Text
-                  className={`text-[11px] font-bold ${showJoystick && useJoystick ? "text-white" : "text-muted"}`}
+                  className={`text-[12px] font-bold ${showJoystick && useJoystick ? "text-white" : "text-muted"}`}
                 >
                   Joystick
                 </Text>
@@ -1175,10 +1175,10 @@ export function RemoteControlScreen({ navigation }: Props) {
                 accessibilityRole="button"
                 accessibilityLabel="Telemetry"
                 accessibilityState={{ selected: !showJoystick && !showRouter }}
-                className={`rounded-full px-3 py-1.5 ${!showJoystick && !showRouter ? "bg-navy" : "bg-transparent"} active:opacity-70`}
+                className={`rounded-full px-3.5 py-2 ${!showJoystick && !showRouter ? "bg-navy" : "bg-transparent"} active:opacity-70`}
               >
                 <Text
-                  className={`text-[11px] font-bold ${!showJoystick && !showRouter ? "text-white" : "text-muted"}`}
+                  className={`text-[12px] font-bold ${!showJoystick && !showRouter ? "text-white" : "text-muted"}`}
                 >
                   Telemetry
                 </Text>
@@ -1193,10 +1193,10 @@ export function RemoteControlScreen({ navigation }: Props) {
                 accessibilityRole="button"
                 accessibilityLabel="Connectivity"
                 accessibilityState={{ selected: showRouter }}
-                className={`rounded-full px-3 py-1.5 ${showRouter ? "bg-navy" : "bg-transparent"} active:opacity-70`}
+                className={`rounded-full px-3.5 py-2 ${showRouter ? "bg-navy" : "bg-transparent"} active:opacity-70`}
               >
                 <Text
-                  className={`text-[11px] font-bold ${showRouter ? "text-white" : "text-muted"}`}
+                  className={`text-[12px] font-bold ${showRouter ? "text-white" : "text-muted"}`}
                 >
                   Connectivity
                 </Text>
@@ -1385,6 +1385,7 @@ export function RemoteControlScreen({ navigation }: Props) {
                     overlayMessages
                     onMessage={setConnNote}
                     manage
+                    fillHeight
                   />
                 </ScrollView>
               </KeyboardAvoidingView>

@@ -340,13 +340,15 @@ describe("U-124 ⑩ — the right pane is ONE 'Car network' section", () => {
     expect(section).toContain('testID="switch-networks"');
   });
 
-  it("with no link the list is DULL and says why", () => {
+  it("with no link the networks pane is hidden behind a locked card", () => {
+    // v6.0.9: Wi-Fi networks live in the right half and only show when linked.
     expect(section).toContain('testID="switch-networks"');
-    expect(section).toContain('testID="switch-networks"');
+    expect(section).toContain("anyLink ? (");
+    expect(section).toContain('testID="networks-locked"');
     expect(section).toContain(
-      "Connect to the car to switch, search or forget. You can add a",
+      "Connect to the car to add, edit or switch Wi-Fi networks.",
     );
-    // Dulling alone is not "unusable" — the panel itself refuses (next rule).
+    // The panel itself still refuses car-bound touches when unreachable.
     expect(section).toContain("reachable={anyLink}");
   });
 

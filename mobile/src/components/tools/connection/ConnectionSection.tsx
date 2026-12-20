@@ -268,15 +268,12 @@ export function ConnectionSection({
     // included (the Remote chrome chip hides for the same reason).
     carPageServing,
     wifiEnabled,
-    linkVerified: _linkVerified,
-    error: _hubError,
     handleScan,
     handleConnect,
     handleWifiConnect,
     requestRouter,
     runSwitchPlan,
     requestScan,
-    routerAdd,
     routerDelete,
     forgetBluetoothDevice,
     sendCommand,
@@ -681,7 +678,7 @@ export function ConnectionSection({
   // them, so every remaining row shows a real name. (The previous guard tested
   // `d.address`, which is ALWAYS a MAC — it emptied the whole list.)
   const knownDevices = sppDevices.filter(
-    (d) => d.bonded && friendlyBtDeviceName(d.name) !== "Paired car",
+    (d) => friendlyBtDeviceName(d.name) !== "Paired car",
   );
 
   return (
@@ -691,15 +688,15 @@ export function ConnectionSection({
     // padding:10, so this mt-2 stacked on top of it — 18 px above the method
     // row where every other gap on the panel is 6-8 px. The panes' gap does the
     // spacing; the host owns the outer edge.
-    <View className={fillHeight ? "w-full min-h-0 flex-1 gap-2" : "w-full gap-2"}>
+    <View className={fillHeight ? "w-full min-h-0 flex-1 flex-row items-stretch gap-3" : "w-full flex-row items-start gap-3"}>
       {/* U-108 (owner 2026-10-13): the status + disconnect strip that used to
           sit here is gone — the link status is in the Remote chrome (right of
           Back) and the Bluetooth / Wi-Fi disconnect buttons are on the row
           right below Back (`remote-disconnect-bt` / `remote-disconnect-wifi`).
           This panel is method / setup / inventory only. */}
 
-      {/* ── LEFT pane: paired cars on top, then method select + setup ── */}
-      <View className="w-full gap-2">
+      {/* ── LEFT half: method selector + connect setup + paired cars ── */}
+      <View className={fillHeight ? "min-h-0 min-w-0 flex-1 gap-2" : "min-w-0 flex-1 gap-2"}>
         {/* Paired cars (this car's known devices) — shown first, above the
             connect button, so the user can tap a paired car to connect. */}
         {method === "bluetooth" ? (
@@ -750,7 +747,7 @@ export function ConnectionSection({
                 accessibilityLabel={m.label}
                 accessibilityState={{ selected }}
                 testID={`conn-method-${m.id}`}
-                className={`min-w-0 flex-1 flex-row items-center justify-center gap-1.5 rounded-lg border px-2 py-1.5 ${
+                className={`min-h-11 min-w-0 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border-2 px-3 py-2 ${
                   selected
                     ? "border-select-ink bg-select-bg"
                     : "border-line bg-card"
@@ -758,12 +755,12 @@ export function ConnectionSection({
               >
                 <Feather
                   name={METHOD_ICON[m.id]}
-                  size={12}
+                  size={15}
                   color={selected ? accent : "#475569"}
                 />
                 <Text
                   numberOfLines={1}
-                  className={`text-[11px] font-black ${
+                  className={`text-[12px] font-black ${
                     selected ? "text-select-ink" : "text-ink"
                   }`}
                 >
@@ -806,7 +803,7 @@ export function ConnectionSection({
 
       </View>
 
-      {/* ── RIGHT pane: the manager. M1 (owner 2026-10-13): BOTH Wi-Fi and
+      {/* ── RIGHT half: the network manager (live link only). M1 (owner 2026-10-13): BOTH Wi-Fi and
           Bluetooth render the SAME "Switch networks" surface (over BT it
           manages the same registry through the live link), with a fixed
           heading — the network list never appears "with no heading" again —
@@ -815,8 +812,9 @@ export function ConnectionSection({
           rows appear only after an explicit Search (WifiPanel `showScanned`).
           The "Other ESP / IoT projects" entry card is deleted per the owner
           (2026-10-23/24); the in-place add form below is the way in. */}
-      <View className={fillHeight ? "min-h-0 w-full flex-1 gap-1.5" : "w-full gap-1.5"}>
+      <View className={fillHeight ? "min-h-0 min-w-0 flex-1 gap-1.5" : "min-w-0 flex-1 gap-1.5"}>
         {method === "wifi" || method === "bluetooth" ? (
+          anyLink ? (
           <>
             {/* U-124 ⑩ (owner 2026-10-24): "you can merge these two sections
                 about switch network and cars network if you can make things
@@ -856,16 +854,6 @@ export function ConnectionSection({
                 onEdit={(s, p) => void editRouter(s, p)}
                 onAdd={(ssid, pass) =>
                   void (async () => {
-                    if (!anyLink) {
-                      // No link: park the network in the app list now. The car
-                      // confirms it on the next link. No fake success wait.
-                      routerAdd(ssid, pass);
-                      setMessage({
-                        tone: "ok",
-                        text: "Saved here. It will go to the car when you connect.",
-                      });
-                      return;
-                    }
                     const plan = planSwitch({
                       target: ssid,
                       pass,
@@ -893,12 +881,6 @@ export function ConnectionSection({
                 onInputFocus={onInputFocus}
               />
 
-              {anyLink ? null : (
-                <Text className="mt-1 text-[10px] leading-tight text-muted">
-                  Connect to the car to switch, search or forget. You can add a
-                  network now; it goes to the car when you connect.
-                </Text>
-              )}
             </View>
 
             <View
@@ -1149,6 +1131,14 @@ export function ConnectionSection({
               </View>
             </Modal>
           </>
+          ) : (
+            <ConnectionCard
+              title={manage ? "Car network" : "Networks"}
+              subtitle="Connect to the car to add, edit or switch Wi-Fi networks."
+              icon="wifi"
+              testID="networks-locked"
+            />
+          )
         ) : null}
       </View>
     </View>
@@ -1251,16 +1241,18 @@ function BtInventory({
                 accessibilityLabel={`Connect to ${friendlyBtDeviceName(d.name)}`}
                 accessibilityState={{ disabled: busy || linked }}
                 testID={`conn-bt-device-${d.id}`}
-                className="min-w-0 flex-1 flex-row items-center gap-1.5 px-2 py-2.5"
+                className="min-h-12 min-w-0 flex-1 flex-row items-center gap-2 px-3 py-3"
               >
-                <Feather name="bluetooth" size={13} color={accent} />
+                <Feather name="bluetooth" size={15} color={accent} />
                 <Text
                   numberOfLines={1}
                   className="min-w-0 flex-1 text-[13px] font-semibold text-ink"
                 >
                   {friendlyBtDeviceName(d.name)}
                 </Text>
-                <Text className="shrink-0 text-[10px] text-muted">Paired</Text>
+                <Text className="shrink-0 text-[10px] text-muted">
+                  {d.bonded ? "Paired" : "Found"}
+                </Text>
               </Pressable>
               {onForget ? (
                 <Pressable
@@ -1270,9 +1262,9 @@ function BtInventory({
                   accessibilityLabel={`Forget ${friendlyBtDeviceName(d.name)}`}
                   accessibilityState={{ disabled: busy }}
                   testID={`conn-bt-forget-${d.id}`}
-                  className="px-2 py-2"
+                  className="h-10 w-10 items-center justify-center"
                 >
-                  <Feather name="trash-2" size={12} color="#64748b" />
+                  <Feather name="trash-2" size={15} color="#64748b" />
                 </Pressable>
               ) : null}
             </View>
@@ -1362,7 +1354,6 @@ function TargetBody({
   sppSupported,
   sppStatus,
   onScanBluetooth,
-  onConnectBluetooth: _onConnectBluetooth,
   onConnectWifi,
   targetInfo,
 }: {
@@ -1395,7 +1386,7 @@ function TargetBody({
           subtitles like this as part of the mess. If a target genuinely cannot
           be used, TargetBody says why in place, where it applies. */}
       {target.id === "bt-spp" && !btLive ? (
-        <View className="mt-2 gap-1.5">
+                    <View className="mt-2 gap-2">
           {/* U-69: if classic Bluetooth is not in this build, say so HERE with
               the reason, instead of offering a button that can only fail. */}
           {sppSupported === false ? (
@@ -1405,9 +1396,8 @@ function TargetBody({
               WiFi (LAN) in the meantime.
             </InlineMessage>
           ) : (
-            <View className="flex-row items-center justify-end gap-2">
+            <View className="flex-row items-center gap-2">
               <ActionButton
-                compact
                 label={sppStatus === "scanning" ? "Searching…" : "Find my car"}
                 icon="bluetooth"
                 onPress={onScanBluetooth}
@@ -1431,25 +1421,23 @@ function TargetBody({
       ) : null}
       {/* U-86: one Connect action, whatever network the car is on. */}
       {target.id === "car-wifi" ? (
-        <View className="mt-2 gap-1">
+        <View className="mt-2 gap-2">
           {/* 2026-12-14 (owner): the network this button joins comes FIRST, as
-              one live line, and the action is a small pill beside it — one
-              copy, no repeat in the card title. */}
-          <View className="flex-row items-center gap-2">
-            <View
-              className="min-h-7 min-w-0 flex-1 flex-row items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1"
-              testID="conn-wifi-target-info"
+              one live line, then the action as a proper-sized button. */}
+          <View
+            className="min-h-10 min-w-0 flex-row items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2"
+            testID="conn-wifi-target-info"
+          >
+            <Feather name="wifi" size={13} color="#475569" />
+            <Text
+              numberOfLines={1}
+              className="min-w-0 flex-1 text-[11px] text-muted"
             >
-              <Feather name="wifi" size={11} color="#475569" />
-              <Text
-                numberOfLines={1}
-                className="min-w-0 flex-1 text-[10px] text-muted"
-              >
-                {targetInfo ?? "Network not known yet"}
-              </Text>
-            </View>
+              {targetInfo ?? "Network not known yet"}
+            </Text>
+          </View>
+          <View className="flex-row items-center gap-2">
             <ActionButton
-              compact
               label="Connect"
               icon="wifi"
               onPress={() => void onConnectWifi(target.id)}

@@ -2,10 +2,10 @@
 // BalanceControls — self-balancing (AUTO) deck for the per-package Car
 // Remote.
 //
-// Compact layout (immersive remote):
-//   Left:  [ANGLE +12.3° / ●BAL / OUT:50]   (single hero card)
-//   Right: [link/uptime/heap/signal readout]
-//   Grid:  Kp/Ki/Kd/OFF with fine + coarse ± buttons
+// Layout (immersive remote, fills the telemetry tab height):
+//   Top:   [ANGLE +12.3° / ●BAL / OUT:50]   [telemetry readout]
+//   Grid:  2×2 PID cards (Kp/Ki/Kd/OFF), each with a compact value field
+//          and four large, separated −/+ buttons (coarse and fine).
 //
 // Step sizes match the firmware's significant bits.
 // OUT is display-only (computed by firmware, not user-adjustable).
@@ -50,7 +50,7 @@ export const PID_DEFS = {
 
 export type PidKey = keyof typeof PID_DEFS;
 
-/** PID row with fine + coarse ± buttons: [label] [−−] [−] [value] [+] [++] */
+/** One PID card: [label] [value] on top, then four large separated buttons. */
 function PidRow({
   pidKey,
   value,
@@ -80,62 +80,64 @@ function PidRow({
   };
 
   return (
-    <View className="self-start flex-1 flex-row items-center gap-1 rounded-lg border border-black/10 bg-mist px-2 py-1.5 dark:border-white/10">
-      {/* Label */}
-      <Text className="w-8 text-[10px] font-black uppercase text-muted">
-        {def.label}
-      </Text>
-
-      {/* Coarse − */}
-      <Pressable
-        onPress={() => adjust(-def.bigStep)}
-        disabled={!canControl}
-        hitSlop={6}
-        className="h-9 w-9 items-center justify-center rounded-lg bg-black/5 dark:bg-white/10 active:bg-black/10 dark:active:bg-white/20 disabled:opacity-30"
-      >
-        <Feather name="minus" size={14} color="#64748b" />
-      </Pressable>
-
-      {/* Fine − */}
-      <Pressable
-        onPress={() => adjust(-def.step)}
-        disabled={!canControl}
-        hitSlop={6}
-        className="h-8 w-8 items-center justify-center rounded-lg active:bg-white/15 disabled:opacity-30"
-      >
-        <Feather name="minus" size={12} color="#94a3b8" />
-      </Pressable>
-
-      {/* Value (tap to type) */}
-      <Pressable
-        onPress={() => onOpenModal(pidKey)}
-        hitSlop={6}
-        className="min-h-9 min-w-[48px] flex-1 items-center justify-center rounded-lg border border-black/10 bg-slate-800 px-2 py-1 dark:border-white/10 active:bg-slate-700"
-      >
-        <Text className="font-mono text-[13px] font-bold text-emerald-300">
-          {display}
+    <View className="min-h-0 flex-1 justify-between rounded-xl border border-line bg-mist p-2">
+      {/* Label + compact value field (tap to type a value) */}
+      <View className="flex-row items-center justify-between gap-2">
+        <Text className="text-[11px] font-black uppercase tracking-wide text-muted">
+          {def.label}
         </Text>
-      </Pressable>
+        <Pressable
+          onPress={() => onOpenModal(pidKey)}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel={`Set ${def.label} value`}
+          className="h-10 min-w-[86px] items-center justify-center rounded-lg border border-line bg-slate-800 px-3 active:bg-slate-700"
+        >
+          <Text className="font-mono text-[15px] font-bold text-emerald-300">
+            {display}
+          </Text>
+        </Pressable>
+      </View>
 
-      {/* Fine + */}
-      <Pressable
-        onPress={() => adjust(def.step)}
-        disabled={!canControl}
-        hitSlop={6}
-        className="h-8 w-8 items-center justify-center rounded-lg active:bg-white/15 disabled:opacity-30"
-      >
-        <Feather name="plus" size={12} color="#94a3b8" />
-      </Pressable>
-
-      {/* Coarse + */}
-      <Pressable
-        onPress={() => adjust(def.bigStep)}
-        disabled={!canControl}
-        hitSlop={6}
-        className="h-9 w-9 items-center justify-center rounded-lg bg-black/5 dark:bg-white/10 active:bg-black/10 dark:active:bg-white/20 disabled:opacity-30"
-      >
-        <Feather name="plus" size={14} color="#64748b" />
-      </Pressable>
+      {/* Four large touch targets, separated: coarse − · fine − · fine + · coarse + */}
+      <View className="mt-2 flex-row gap-2">
+        <Pressable
+          onPress={() => adjust(-def.bigStep)}
+          disabled={!canControl}
+          accessibilityRole="button"
+          accessibilityLabel={`Decrease ${def.label} by ${def.bigStep}`}
+          className="h-11 flex-1 items-center justify-center rounded-xl border border-line bg-card active:bg-line disabled:opacity-30"
+        >
+          <Feather name="chevrons-left" size={18} color="#64748b" />
+        </Pressable>
+        <Pressable
+          onPress={() => adjust(-def.step)}
+          disabled={!canControl}
+          accessibilityRole="button"
+          accessibilityLabel={`Decrease ${def.label} by ${def.step}`}
+          className="h-11 flex-1 items-center justify-center rounded-xl border border-line bg-card active:bg-line disabled:opacity-30"
+        >
+          <Feather name="minus" size={18} color="#64748b" />
+        </Pressable>
+        <Pressable
+          onPress={() => adjust(def.step)}
+          disabled={!canControl}
+          accessibilityRole="button"
+          accessibilityLabel={`Increase ${def.label} by ${def.step}`}
+          className="h-11 flex-1 items-center justify-center rounded-xl border border-line bg-card active:bg-line disabled:opacity-30"
+        >
+          <Feather name="plus" size={18} color="#64748b" />
+        </Pressable>
+        <Pressable
+          onPress={() => adjust(def.bigStep)}
+          disabled={!canControl}
+          accessibilityRole="button"
+          accessibilityLabel={`Increase ${def.label} by ${def.bigStep}`}
+          className="h-11 flex-1 items-center justify-center rounded-xl border border-line bg-card active:bg-line disabled:opacity-30"
+        >
+          <Feather name="chevrons-right" size={18} color="#64748b" />
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -164,13 +166,14 @@ export function BalanceControls({
 
   return (
     <View
-      className={`rounded-2xl border border-line bg-card shadow-card ${compact ? "px-1.5 pt-1.5 pb-2" : "mt-4 p-5"}`}
+      className={`min-h-0 flex-1 rounded-2xl border border-line bg-card shadow-card ${
+        compact ? "px-2 pt-2 pb-2" : "mt-4 p-5"
+      }`}
     >
-      {/* ── Top section: angle/OUT cards + telemetry ── */}
-      <View className="flex-row gap-1.5">
-        {/* Left: angle + OUT single hero card (width-capped so a wide
-            landscape does not stretch it; U-102 fit pass). */}
-        <View className="max-w-[240px] flex-1 rounded-xl bg-slate-900 px-3 py-2">
+      {/* ── Top section: angle/OUT card + telemetry ── */}
+      <View className="flex-shrink-0 flex-row gap-2">
+        {/* Left: angle + OUT single hero card (width-capped, not stretched). */}
+        <View className="w-[210px] max-w-[45%] rounded-xl bg-slate-900 px-3 py-2">
           <Text className="text-[9px] font-bold uppercase tracking-wide text-slate-500">
             Angle
           </Text>
@@ -190,17 +193,17 @@ export function BalanceControls({
           </View>
         </View>
 
-        {/* Right: telemetry readout slot (flex-1, centered) */}
+        {/* Right: telemetry readout slot (bounded, centered) */}
         {telemetrySlot && (
-          <View className="flex-1 items-center justify-center">
+          <View className="min-w-0 flex-1 items-center justify-center">
             {telemetrySlot}
           </View>
         )}
       </View>
 
-      {/* ── PID grid: explicit 2×2 columns ── */}
-      <View className="mt-1 gap-1">
-        <View className="flex-row gap-1">
+      {/* ── PID grid: explicit 2×2 columns, fills the remaining height ── */}
+      <View className="mt-2 min-h-0 flex-1 gap-2">
+        <View className="min-h-0 flex-1 flex-row gap-2">
           <PidRow
             pidKey="kp"
             value={kp}
@@ -216,7 +219,7 @@ export function BalanceControls({
             onOpenModal={setModalKey}
           />
         </View>
-        <View className="flex-row gap-1">
+        <View className="min-h-0 flex-1 flex-row gap-2">
           <PidRow
             pidKey="kd"
             value={kd}

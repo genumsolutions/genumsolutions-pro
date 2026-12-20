@@ -43,11 +43,11 @@ describe("U-120 Phase D — the paired list carries no dummy 'Paired car' row", 
     expect(section).toContain("const knownDevices = sppDevices.filter(");
   });
 
-  it("filters the paired list on the NAME that would render 'Paired car'", () => {
-    // The guard excludes exactly the entries whose display name would BE the
-    // invented placeholder — a real name always renders.
+  it("keeps all scanned devices except the placeholder 'Paired car' row", () => {
+    // v6.0.9: scanned and paired devices are both kept in the saved list so
+    // the scan result stays available later. Only the placeholder is hidden.
     expect(section).toContain(
-      '(d) => d.bonded && friendlyBtDeviceName(d.name) !== "Paired car"',
+      '(d) => friendlyBtDeviceName(d.name) !== "Paired car"',
     );
   });
 

@@ -126,7 +126,14 @@ export async function checkForUpdate(
   manifestUrl: string = RELEASE_MANIFEST_URL,
 ): Promise<UpdateState> {
   try {
-    const res = await fetchImpl(manifestUrl, { cache: "no-store" });
+    // Cache-buster: the release manifest must never be served from a stale
+    // HTTP cache when a new version is published.
+    const sep = manifestUrl.includes("?") ? "&" : "?";
+    const freshUrl = `${manifestUrl}${sep}_=${Date.now()}`;
+    const res = await fetchImpl(freshUrl, {
+      cache: "no-store",
+      headers: { "Cache-Control": "no-cache", Pragma: "no-cache" },
+    });
     if (!res.ok) {
       return {
         status: "error",
@@ -144,8 +151,10 @@ export async function checkForUpdate(
     const apkUrl = data.apkUrl || APK_URL;
     const size = data.sizeLabel || data.size;
 
-    // Primary check: display version string comparison.
-    const versionNewer = isVersionNewer(APP_VERSION, latest);
+    // Primary check: compare the INSTALLED native version (not only the JS
+    // constant) with the published manifest version.
+    const currentVersion = installedAppVersion() || APP_VERSION;
+    const versionNewer = isVersionNewer(currentVersion, latest);
 
     // Fallback check: native versionCode (the Android integer). This catches
     // the case where an OTA injects a newer APP_VERSION into the JS bundle

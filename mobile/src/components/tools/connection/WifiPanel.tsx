@@ -147,7 +147,7 @@ type Row = {
 };
 
 export function WifiPanel({
-  phoneSsid,
+  phoneSsid: _phoneSsid,
   routers,
   scanned,
   busy,
@@ -296,14 +296,11 @@ export function WifiPanel({
   };
 
   return (
-    <View testID="wifi-panel" style={fillHeight ? { flex: 1, minHeight: 0 } : undefined}>
-      <View className="mb-2 flex-row items-center gap-1.5 rounded-lg border border-line bg-card px-2 py-1.5" testID="phone-network-line">
-        <Feather name="smartphone" size={12} color={accent} />
-        <Text className="text-[11px] font-bold text-ink">This phone:</Text>
-        <Text className="flex-1 text-[11px] text-muted" numberOfLines={1}>
-          {phoneSsid ? phoneSsid : "not on Wi-Fi"}
-        </Text>
-      </View>
+    <View
+      testID="wifi-panel"
+      className={fillHeight ? "min-h-0 flex-1" : undefined}
+      style={fillHeight ? { minHeight: 0 } : undefined}
+    >
       {/* After a switch the phone is on the wrong network, so say so once.
           Android will not join a Wi-Fi network silently, so this is an action
           the user has to take — but owner 2026-10-10: no guidance subtitles,
@@ -375,7 +372,7 @@ export function WifiPanel({
                       !reachable ||
                       (!r.switchable && !(manage && r.state === "nearby")),
                   }}
-                  className="flex-1 flex-row items-center gap-2 px-2 py-1.5"
+                  className="min-h-12 flex-1 flex-row items-center gap-2 px-3 py-3"
                   testID={`wifi-row-${r.ssid}`}
                 >
                   <Feather
@@ -388,7 +385,7 @@ export function WifiPanel({
                             ? "search"
                             : "wifi"
                     }
-                    size={13}
+                    size={15}
                     color={r.state === "active" ? "#059669" : accent}
                   />
                   <Text
@@ -413,7 +410,7 @@ export function WifiPanel({
                     rendered when this list owns management (the Remote's
                     Connectivity panel does it now — see `manage`). */}
                 {(r.state === "saved" || r.state === "active") && manage ? (
-                  <>
+                  <View className="flex-row items-center gap-1.5 pr-2">
                     {/* U-93: Edit = set a new password for this network. */}
                     <Pressable
                       onPress={() => {
@@ -426,11 +423,11 @@ export function WifiPanel({
                       disabled={busy || !reachable}
                       accessibilityRole="button"
                       accessibilityLabel={`Edit ${r.ssid}`}
-                      className="flex-row items-center gap-1 rounded-md border border-line bg-surface px-2 py-1.5"
+                      className="h-10 flex-row items-center gap-1.5 rounded-lg border border-line bg-surface px-3"
                       testID={`wifi-edit-${r.ssid}`}
                     >
-                      <Feather name="edit-2" size={12} color={accent} />
-                      <Text className="text-[11px] font-bold text-navy">Edit</Text>
+                      <Feather name="edit-2" size={14} color={accent} />
+                      <Text className="text-[12px] font-bold text-navy">Edit</Text>
                     </Pressable>
                     {/* Forgetting is per-row and deliberately quiet: it must not
                         compete with the one action that matters, switching. */}
@@ -439,13 +436,13 @@ export function WifiPanel({
                       disabled={busy || !reachable}
                       accessibilityRole="button"
                       accessibilityLabel={`Forget ${r.ssid}`}
-                      className="mr-1 flex-row items-center gap-1 rounded-md border border-danger bg-danger-soft px-2 py-1.5"
+                      className="h-10 flex-row items-center gap-1.5 rounded-lg border border-danger bg-danger-soft px-3"
                       testID={`wifi-forget-${r.ssid}`}
                     >
-                      <Feather name="trash-2" size={12} color="#64748b" />
-                      <Text className="text-[11px] font-bold text-danger">Delete</Text>
+                      <Feather name="trash-2" size={14} color="#64748b" />
+                      <Text className="text-[12px] font-bold text-danger">Delete</Text>
                     </Pressable>
-                  </>
+                  </View>
                 ) : null}
               </View>
             </View>
@@ -456,17 +453,17 @@ export function WifiPanel({
       {/* Scanning is how a new network is found — the phone's own "refresh".
           U-93: when it cannot work, it SAYS why (the owner's "router select
           not working sometime" — a silently dead button reads as a bug). */}
-      <View style={fillHeight ? { marginTop: "auto" } : undefined} className="mt-1.5 flex-row gap-1.5">
+      <View style={fillHeight ? { marginTop: "auto" } : undefined} className="mt-2 flex-row gap-2">
         <Pressable
           onPress={onScan}
           disabled={busy || !reachable}
           accessibilityRole="button"
           accessibilityLabel="Search for networks"
-          className={`flex-1 flex-row items-center justify-center gap-1.5 rounded-lg border border-line bg-card py-1.5 ${busy ? "opacity-50" : ""}`}
+          className={`h-11 flex-1 flex-row items-center justify-center gap-2 rounded-xl border border-line bg-card px-4 ${busy ? "opacity-50" : ""}`}
           testID="wifi-scan"
         >
-          <Feather name="refresh-cw" size={12} color={accent} />
-          <Text className="text-[11px] font-bold text-navy">
+          <Feather name="refresh-cw" size={14} color={accent} />
+          <Text className="text-[12px] font-bold text-navy">
             {busy
               ? "Searching…"
               : reachable
@@ -479,10 +476,10 @@ export function WifiPanel({
             onPress={() => sendCmd("ROUTERS;SCAN;CANCEL")}
             accessibilityRole="button"
             accessibilityLabel="Cancel scan"
-            className="items-center rounded-lg border border-line bg-card px-3 py-1.5"
+            className="h-11 items-center justify-center rounded-xl border border-line bg-card px-4"
             testID="wifi-scan-cancel"
           >
-            <Text className="text-[11px] font-bold text-navy">Cancel</Text>
+            <Text className="text-[12px] font-bold text-navy">Cancel</Text>
           </Pressable>
         )}
       </View>
@@ -495,10 +492,10 @@ export function WifiPanel({
               disabled={!canAdd}
               accessibilityRole="button"
               accessibilityLabel="Add network"
-              className="mt-1.5 flex-row items-center justify-center gap-1.5 rounded-lg border border-line bg-card py-2.5"
+              className="mt-2 h-11 flex-row items-center justify-center gap-2 self-start rounded-xl border border-line bg-card px-5"
               testID="wifi-add-open"
             >
-              <Feather name="plus" size={13} color={accent} />
+              <Feather name="plus" size={15} color={accent} />
               <Text className="text-[12px] font-black text-navy">
                 Add new network
               </Text>

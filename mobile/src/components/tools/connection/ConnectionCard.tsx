@@ -115,7 +115,7 @@ export function ConnectionCard({
   // Selected is a FILLED pair (select-bg + select-ink), not a faint tint with a
   // darker label — a 5%-alpha background is exactly the kind of near-invisible
   // surface that produced the original complaint.
-  const frame = `rounded-lg border p-2 ${
+  const frame = `rounded-xl border p-2.5 ${
     selected
       ? "border-select-ink bg-select-bg"
       : tone === "error"
@@ -188,7 +188,7 @@ export function ActionButton({
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
       testID={testID}
-      className={`${compact ? "h-6 px-2 gap-1" : "h-8 px-3 gap-1"} ${
+      className={`${compact ? "h-10 px-4 gap-1.5" : "h-11 px-5 gap-2"} ${
         flex ? "flex-1" : ""
       } flex-row items-center justify-center rounded-full ${tone} ${
         disabled ? "opacity-50" : "active:opacity-70"
@@ -197,7 +197,7 @@ export function ActionButton({
       {icon ? (
         <Feather
           name={icon}
-          size={iconSize ?? (compact ? 10 : 12)}
+          size={iconSize ?? (compact ? 14 : 16)}
           color={
             variant === "primary"
               ? "#ffffff"
@@ -208,7 +208,7 @@ export function ActionButton({
         />
       ) : null}
       <Text
-        className={`${compact ? "text-[10px]" : "text-[11px]"} font-black ${text}`}
+        className={`${compact ? "text-[11px]" : "text-[12px]"} font-black ${text}`}
       >
         {label}
       </Text>

@@ -63,29 +63,27 @@ describe("useControlHub — connect outcome is returned, no fake success", () =>
     expect(successBranch).toBeLessThan(catchReturn);
   });
 
-  it("clears the outbound marker and device list on the failure path", () => {
+  it("clears the outbound marker and keeps the device list on the failure path", () => {
     const catchBlock = hub.indexOf("catch (e) {");
     expect(catchBlock).toBeGreaterThan(-1);
     // The failure path in the real code is:
+    //   setError(reason);
     //   setConnecting(false);
     //   setConnectingAddress(null);
-    //   setSppDevices([]);
     //   return { ok: false, reason };
-    // — the markers are cleared and the device list is emptied BEFORE the
-    // outcome is returned, so a caller awaiting the callback never reads a
-    // stale "Connected to <car>" state off the screen. (The `mountedRef`
-    // guard before the first `setError` means a mounting connect error only
-    // touches the error text, never the link flags.)
+    // — the markers are cleared BEFORE the outcome is returned, so a caller
+    // awaiting the callback never reads a stale "Connected to <car>" state off
+    // the screen. The found-device list is KEPT: a failed connect must not
+    // force a new scan or make the list vanish.
     const clearConnected = hub.indexOf("setConnecting(false);", catchBlock);
     const clearAddress = hub.indexOf("setConnectingAddress(null);", catchBlock);
-    const clearDevices = hub.indexOf("setSppDevices([]);", catchBlock);
     const afterClear = hub.indexOf(
       "return { ok: false, reason };",
-      clearDevices,
+      clearAddress,
     );
     expect(clearConnected).toBeGreaterThan(catchBlock);
     expect(clearAddress).toBeGreaterThan(clearConnected);
-    expect(clearDevices).toBeGreaterThan(clearAddress);
-    expect(afterClear).toBeGreaterThan(clearDevices);
+    expect(afterClear).toBeGreaterThan(clearAddress);
+    expect(hub.indexOf("setSppDevices([]);", catchBlock)).toBe(-1);
   });
 });

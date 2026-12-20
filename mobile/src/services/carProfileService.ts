@@ -168,6 +168,8 @@ export function toCloudRecord(
     boot_autojoin: prefs.bootAutojoin ?? null,
     bt_ids: prefs.btIds ?? [],
     saved_routers: prefs.savedRouters ?? [],
+    bt_devices: prefs.btDevices ?? [],
+    scanned_routers: prefs.scannedRouters ?? [],
     // U-97: the last firmware restart record for this car, so the diagnostics
     // panel survives a power cycle and a second device sees the same history.
     diagnostics: prefs.diagnostics ?? null,
@@ -262,6 +264,55 @@ const SYNCABLE_SETTINGS = {
     v.every((s) => typeof s === "string" && s.length > 0 && s.length <= 64)
       ? (v as string[])
       : null,
+  bt_devices:
+    (v: unknown): Array<{
+      id: string;
+      name: string;
+      address: string;
+      bonded: boolean;
+    }> | null =>
+      Array.isArray(v) &&
+      v.length <= 50 &&
+      v.every((d) => {
+        if (!d || typeof d !== "object") return false;
+        const o = d as Record<string, unknown>;
+        return (
+          typeof o.id === "string" &&
+          o.id.length > 0 &&
+          o.id.length <= 64 &&
+          typeof o.name === "string" &&
+          o.name.length <= 120 &&
+          typeof o.address === "string" &&
+          o.address.length > 0 &&
+          o.address.length <= 64 &&
+          typeof o.bonded === "boolean"
+        );
+      })
+        ? (v as Array<{
+            id: string;
+            name: string;
+            address: string;
+            bonded: boolean;
+          }>)
+        : null,
+  scanned_routers:
+    (v: unknown): Array<{ ssid: string; rssi: number; open: boolean }> | null =>
+      Array.isArray(v) &&
+      v.length <= WIFI_HISTORY_CAP &&
+      v.every((n) => {
+        if (!n || typeof n !== "object") return false;
+        const o = n as Record<string, unknown>;
+        return (
+          typeof o.ssid === "string" &&
+          o.ssid.length > 0 &&
+          o.ssid.length <= 64 &&
+          typeof o.rssi === "number" &&
+          Number.isFinite(o.rssi) &&
+          typeof o.open === "boolean"
+        );
+      })
+        ? (v as Array<{ ssid: string; rssi: number; open: boolean }>)
+        : null,
   // U-97: last firmware diagnostics snapshot for this car.
   diagnostics: (v: unknown): CarDiagnostics | null => sanitizeDiagnostics(v),
 } as const;
@@ -296,6 +347,12 @@ export function prefsFromCloudSettings(
       [],
     uniqueId: base.uniqueId ?? null,
     btIds: SYNCABLE_SETTINGS.bt_ids(s.bt_ids) ?? base.btIds ?? [],
+    btDevices:
+      SYNCABLE_SETTINGS.bt_devices(s.bt_devices) ?? base.btDevices ?? [],
+    scannedRouters:
+      SYNCABLE_SETTINGS.scanned_routers(s.scanned_routers) ??
+      base.scannedRouters ??
+      [],
     wifiHistory: base.wifiHistory ?? [],
     lastWifiUrl:
       SYNCABLE_SETTINGS.last_wifi_url(s.last_wifi_url) ??

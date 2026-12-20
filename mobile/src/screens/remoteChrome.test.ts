@@ -74,10 +74,10 @@ describe("U-113 P2 — the Remote chrome rebuild", () => {
     // Exactly one constant-height row remains between the chrome row and the
     // content area; it carries the chips AND the pills. A second occurrence
     // means the old tabs row came back and the deck lost its space again.
-    // U-121 (owner items 5/6): the one row grew h-7 → h-9 for real tap sizes.
+    // U-121 (owner items 5/6): the one row grew for real tap sizes; v6.0.9 uses h-11.
     expect(count(screen, "flex h-7 flex-shrink-0 flex-row")).toBe(0);
     expect(
-      (screen.match(/flex h-9 flex-shrink-0 flex-row/g) ?? []).length,
+      (screen.match(/flex h-11 flex-shrink-0 flex-row/g) ?? []).length,
     ).toBe(1);
   });
 
@@ -239,7 +239,7 @@ describe("Q2 (owner 2026-10-22) — the merged row drops telemetry FIRST", () =>
 
   it("the chips and pills render ungated inside the one merged row", () => {
     // One merged row (issue 2's pin) carrying both controls unconditionally.
-    expect(count(screen, "flex h-9 flex-shrink-0 flex-row")).toBe(1);
+    expect(count(screen, "flex h-11 flex-shrink-0 flex-row")).toBe(1);
     expect(screen).toContain('testID="remote-disconnect-bt"');
     expect(screen).toContain('testID="remote-disconnect-wifi"');
     // The pill labels are multiline JSX (`>` … D-pad … `<`), so match
@@ -349,7 +349,7 @@ describe("U-121 — the chrome chip is the broadcast IP, only while the page is 
     // re-measured them down to px-3 py-1.5 / 11 px so the LABELS fit the row
     // at 640 px instead of being pushed off its right edge).
     expect(
-      (screen.match(/rounded-full px-3 py-1.5/g) ?? []).length,
+      (screen.match(/rounded-full px-3\.5 py-2/g) ?? []).length,
     ).toBeGreaterThanOrEqual(4);
     expect((screen.match(/rounded-full px-4 py-2/g) ?? []).length).toBe(0);
     // …every disconnect chip carries the transport icon + name + ✕…

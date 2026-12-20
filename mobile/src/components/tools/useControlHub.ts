@@ -338,6 +338,8 @@ export function useControlHub(routeCategory?: string) {
   // connected) starts out showing an existing live link instead of "no
   // device", and keeps working when nothing is linked (simulation). ----
   const [sppDevices, setSppDevices] = useState<SppDevice[]>([]);
+  const sppDevicesRef = useRef<SppDevice[]>(sppDevices);
+  sppDevicesRef.current = sppDevices;
   const [connected, setConnected] = useState(
     sppService.isConnected || bleService.isConnected || wifiService.isConnected,
   );
@@ -647,6 +649,8 @@ export function useControlHub(routeCategory?: string) {
   // Connections-Hub (smart-link): the car-side scan result (ROUTERS;SCAN),
   // carried as telemetry.scan. Strength-aware auto-join reads it.
   const [carScan, setCarScan] = useState<ScanNetwork[] | null>(null);
+  const carScanRef = useRef<ScanNetwork[] | null>(carScan);
+  carScanRef.current = carScan;
   // U-74: the last router lease the car reported (see DevicePrefs.lastRouterIp).
   const [lastRouterIp, setLastRouterIp] = useState<string | null>(null);
   // P8 (owner item E / F-91): the user's own "Car network" answer for THIS
@@ -969,10 +973,20 @@ export function useControlHub(routeCategory?: string) {
               address?: string;
               name?: string;
               savedRouters?: string[];
+              btDevices?: SppDevice[];
+              scannedRouters?: ScanNetwork[];
             };
             if (last?.savedRouters?.length) {
               setCarNetworks((cur) =>
                 cur.length > 0 ? cur : last.savedRouters!,
+              );
+            }
+            if (last?.btDevices?.length) {
+              setSppDevices((cur) => (cur.length > 0 ? cur : last.btDevices!));
+            }
+            if (last?.scannedRouters?.length) {
+              setCarScan((cur) =>
+                cur && cur.length > 0 ? cur : last.scannedRouters!,
               );
             }
             if (last?.name) setDeviceName((cur) => cur || last.name!);
@@ -1050,6 +1064,16 @@ export function useControlHub(routeCategory?: string) {
           if (resolved.savedRouters && resolved.savedRouters.length > 0) {
             setCarNetworks((cur) =>
               cur.length > 0 ? cur : (resolved.savedRouters ?? []),
+            );
+          }
+          if (resolved.btDevices && resolved.btDevices.length > 0) {
+            setSppDevices((cur) =>
+              cur.length > 0 ? cur : (resolved.btDevices ?? []),
+            );
+          }
+          if (resolved.scannedRouters && resolved.scannedRouters.length > 0) {
+            setCarScan((cur) =>
+              cur && cur.length > 0 ? cur : (resolved.scannedRouters ?? []),
             );
           }
         }
@@ -1217,6 +1241,16 @@ export function useControlHub(routeCategory?: string) {
           cur.length > 0 ? cur : (merged.prefs.savedRouters ?? []),
         );
       }
+      if (merged.prefs.btDevices && merged.prefs.btDevices.length > 0) {
+        setSppDevices((cur) =>
+          cur.length > 0 ? cur : (merged.prefs.btDevices ?? []),
+        );
+      }
+      if (merged.prefs.scannedRouters && merged.prefs.scannedRouters.length > 0) {
+        setCarScan((cur) =>
+          cur && cur.length > 0 ? cur : (merged.prefs.scannedRouters ?? []),
+        );
+      }
       // R4-5 (owner: "after being connected, the car shares its info to the
       // app, then the database -- and back"): the adopted profile restores
       // the last-used router too -- the smart-link recency seed AND the
@@ -1269,6 +1303,25 @@ export function useControlHub(routeCategory?: string) {
         // (never a stale-captured base), so router additions survive later
         // speed/steer persists AND a device power cycle.
         savedRouters: savedNetworksRef.current.slice(),
+        // Remembered scan results so the Bluetooth device list and the nearby
+        // Wi-Fi list survive restarts and later sessions.
+        btDevices:
+          sppDevicesRef.current.length > 0
+            ? sppDevicesRef.current.map((d) => ({
+                id: d.id,
+                name: d.name,
+                address: d.address,
+                bonded: d.bonded === true,
+              }))
+            : (savedPrefs?.btDevices ?? []),
+        scannedRouters:
+          carScanRef.current && carScanRef.current.length > 0
+            ? carScanRef.current.map((n) => ({
+                ssid: n.ssid,
+                rssi: n.rssi,
+                open: n.open,
+              }))
+            : (savedPrefs?.scannedRouters ?? []),
         // Connections-Hub (profiles): stable board id + every MAC this car
         // has presented + the smart-link auto-join toggle.
         uniqueId: carFwIdRef.current || null,
@@ -1336,6 +1389,8 @@ export function useControlHub(routeCategory?: string) {
         address: addressForMemory,
         name: sppService.deviceName ?? deviceName,
         savedRouters: next.savedRouters,
+        btDevices: next.btDevices ?? [],
+        scannedRouters: next.scannedRouters ?? [],
       };
       void AsyncStorage.setItem(
         LAST_DEVICE_KEY,
@@ -1424,6 +1479,19 @@ export function useControlHub(routeCategory?: string) {
     if (!(connected || wifiConnected)) return;
     void flushAppLogs().catch(() => {});
   }, [connected, wifiConnected]);
+  // First link-up (and every reconnect): push the current profile to the
+  // account so the app and car project state stay in sync right away.
+  const profileSyncedLinkRef = useRef(false);
+  useEffect(() => {
+    const linkedNow = connected || wifiConnected;
+    if (!linkedNow) {
+      profileSyncedLinkRef.current = false;
+      return;
+    }
+    if (profileSyncedLinkRef.current || !addressForMemory) return;
+    profileSyncedLinkRef.current = true;
+    persistPrefsRef.current?.({});
+  }, [connected, wifiConnected, addressForMemory]);
   // U-110: a live link retires any "connection lost?" prompt.
   // It can only be stale once the car is answering again -- whether on the same
   // transport that was retrying or on another one.
@@ -1917,11 +1985,26 @@ export function useControlHub(routeCategory?: string) {
       // Change-guarded so steady frames don't thrash. U-120 item 12: smart-link
       // no longer reads it -- the pick is recency-only.
       if (t.scan !== undefined) {
-        setCarScan((prev) =>
-          prev && prev.length === t.scan!.length
-            ? prev
-            : (t.scan ?? []).slice(),
-        );
+        const incomingScan = (t.scan ?? []).map((n) => ({
+          ssid: n.ssid,
+          rssi: n.rssi,
+          open: n.open,
+        }));
+        const prevScan = carScanRef.current;
+        const sameScan =
+          prevScan != null &&
+          prevScan.length === incomingScan.length &&
+          prevScan.every(
+            (n, i) =>
+              n.ssid === incomingScan[i]?.ssid &&
+              n.rssi === incomingScan[i]?.rssi &&
+              n.open === incomingScan[i]?.open,
+          );
+        if (!sameScan) {
+          setCarScan(incomingScan);
+          carScanRef.current = incomingScan;
+          persistPrefsRef.current?.({ scannedRouters: incomingScan });
+        }
       }
       // A-27: sync the saved-router mirror from the car's `networks` JSON
       // (broadcast on every WS status frame + REQ_STATE). Change-guarded to
@@ -2503,18 +2586,22 @@ export function useControlHub(routeCategory?: string) {
     }
     setScanning(true);
     setError(null);
-    setSppDevices([]);
     try {
       const devices = await sppService.scan();
       if (devices.length > 0) {
         setSppDevices(devices);
+        sppDevicesRef.current = devices;
+        persistPrefsRef.current?.({ btDevices: devices });
         if (connectionMsgType) {
           setConnectionMessage(null);
           setConnectionMsgType(null);
         }
       } else {
+        // Keep the remembered list instead of wiping it on an empty scan.
         setError(
-          "No Bluetooth cars found. Make sure your ESP32 car is powered on.",
+          sppDevicesRef.current.length > 0
+            ? "No new Bluetooth cars found. Keeping the saved list."
+            : "No Bluetooth cars found. Make sure your ESP32 car is powered on.",
         );
       }
     } catch (e) {
@@ -2530,13 +2617,20 @@ export function useControlHub(routeCategory?: string) {
   const forgetBluetoothDevice = useCallback(
     async (address: string): Promise<boolean> => {
       const ok = await sppService.unpairDevice(address);
-      setSppDevices((prev) => prev.filter((d) => d.address !== address));
+      let next = sppDevicesRef.current.filter((d) => d.address !== address);
+      setSppDevices(next);
+      sppDevicesRef.current = next;
       try {
         const devices = await sppService.scan();
-        if (devices.length > 0) setSppDevices(devices);
+        if (devices.length > 0) {
+          next = devices;
+          setSppDevices(devices);
+          sppDevicesRef.current = devices;
+        }
       } catch {
         /* list already updated locally */
       }
+      persistPrefsRef.current?.({ btDevices: next });
       return ok;
     },
     [],

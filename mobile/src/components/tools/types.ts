@@ -111,6 +111,22 @@ export type DevicePrefs = {
    * The car remains the source of truth; passwords are never stored here. */
   savedRouters: string[] | null;
   /**
+   * Scanned / paired Bluetooth cars remembered for later use (names + MACs
+   * only, no secrets). Keeps the scan list from vanishing between sessions.
+   */
+  btDevices?:
+    | Array<{
+        id: string;
+        name: string;
+        address: string;
+        bonded: boolean;
+      }>
+    | null;
+  /** Nearby Wi-Fi networks the car scanned, remembered for later use. */
+  scannedRouters?:
+    | Array<{ ssid: string; rssi: number; open: boolean }>
+    | null;
+  /**
    * Connections-Hub round (per-device profiles): the board-unique id from
    * firmware (`ESP.getEfuseMac()` last 6 hex) when the car reports it. The
    * STABLE profile key: `fw:<id>` beats the WiFi identity/AP fallback.
@@ -381,6 +397,7 @@ export type DriveControlsProps = {
       (ESTOP protocol + auto safe-stop on link loss) is untouched, so no
       onEStop prop exists anymore. */
   compact?: boolean;
+  /** Ramp speed toggle: smoothed (true) vs manual instant (false). */
   onRampToggle?: (on: boolean) => void;
   /** NAV routing (ESP-remote parity): the deck reads this ref's CURRENT
       value on every touch (never stale) and routes input to the NAV

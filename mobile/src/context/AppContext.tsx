@@ -552,6 +552,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void runLaunchUpdateCheck();
   }, [runLaunchUpdateCheck]);
+  // Re-check when the app returns to the foreground, so a new release is
+  // detected without a full restart.
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s === "active") void runLaunchUpdateCheck();
+    });
+    return () => sub.remove();
+  }, [runLaunchUpdateCheck]);
 
   // --- order-status push token: register on sign-in, drop on sign-out ---
   useEffect(() => {
