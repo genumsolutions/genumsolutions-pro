@@ -35,7 +35,6 @@ import {
   View,
   Alert,
 } from "react-native";
-import { useViewport } from "../lib/viewport";
 import { useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import * as ScreenOrientation from "expo-screen-orientation";
@@ -373,7 +372,6 @@ export function RemoteControlScreen({ navigation }: Props) {
     }
   }, [hub]);
   const rampOn = hub.rampEnabled ?? false;
-  const { height } = useViewport();
   const insets = useSafeAreaInsets();
   const { themeMode } = useApp();
 
