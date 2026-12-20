@@ -1313,7 +1313,7 @@ export function RemoteControlScreen({ navigation }: Props) {
           /* ── Robocar drive deck ── */
           <View key={boardKey} className="relative mt-2 min-h-0 flex-1">
             {showSettings ? (
-              <View className="min-h-0 flex-1 overflow-hidden rounded-2xl border border-line bg-card" style={{ paddingHorizontal: 10, paddingTop: 8, paddingBottom: 40 }}>
+              <View className="min-h-0 flex-1 overflow-hidden rounded-2xl border border-line bg-card" style={{ paddingHorizontal: 10, paddingTop: 8, paddingBottom: 4 }}>
                 <ScrollView className="min-h-0 flex-1" showsVerticalScrollIndicator={true} contentContainerStyle={{ gap: 6 }}>
 
             <View className="flex-row items-center justify-between gap-2 pb-1">
