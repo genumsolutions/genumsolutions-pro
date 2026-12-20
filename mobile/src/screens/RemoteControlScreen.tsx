@@ -1671,10 +1671,10 @@ export function RemoteControlScreen({ navigation }: Props) {
                  IP), so the landscape deck is used properly.
                  Phase 3 (owner 2026-10-12): the OLED mirror is REMOVED — the
                  left column is now the CAR's link/uptime/heap/signal telemetry. */
-              <View className="min-h-0 flex-1 flex-row items-center justify-center gap-4 px-4 py-2">
+              <View className="min-h-0 flex-1 flex-row items-stretch gap-4 px-4 py-2">
                 <View
-                  className="shrink self-stretch justify-center py-1"
-                  style={{ width: "46%", maxWidth: 480 }}
+                  className="min-h-0 flex-1 justify-center py-1"
+                  style={{ maxWidth: 560 }}
                 >
                   <DriveTelemetry {...driveTelemetryArgs} />
                 </View>
