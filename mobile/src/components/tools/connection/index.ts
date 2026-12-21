@@ -12,6 +12,7 @@ export {
   ConnectionSection,
   type ConnectionSectionProps,
 } from "./ConnectionSection";
+export { ConnectivityTab, type ConnectivityTabProps } from "./ConnectivityTab";
 export {
   ActionButton,
   ConnectionCard,

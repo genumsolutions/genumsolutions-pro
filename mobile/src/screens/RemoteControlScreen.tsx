@@ -63,6 +63,7 @@ import { HandheldDeck } from "../components/tools/decks/HandheldDeck";
 import { DroneControls } from "../components/tools/DroneControls";
 import {
   ConnectionSection,
+  ConnectivityTab,
   InlineMessage,
 } from "../components/tools/connection";
 import {
@@ -1745,18 +1746,12 @@ export function RemoteControlScreen({ navigation }: Props) {
                     paddingBottom: 4,
                   }}
                 >
-                  <ConnectionSection
-                    hub={hub}
-                    method={connMethod}
-                    onMethodChange={(m) => {
-                      if (m != null) setConnMethod(m);
-                    }}
-                    feedbackTap={feedbackTap}
-                    overlayMessages
-                    onMessage={setConnNote}
-                    manage={false}
-                    fillHeight
-                  />
+                  {/* 2026-12-21 (owner design + connectivity architecture PDF):
+                      the Connectivity tab is the two-pane surface from the
+                      reference screens - status + saved profiles on the left,
+                      five method tabs (Bluetooth / Wi-Fi live, USB / RF / Cloud
+                      SOON) on the right. */}
+                  <ConnectivityTab hub={hub} fillHeight />
                 </View>
               </KeyboardAvoidingView>
             ) : activeMode.controls.includes("pid-auto") ? (
