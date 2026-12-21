@@ -1817,12 +1817,8 @@ export function RemoteControlScreen({ navigation }: Props) {
                 off={pidOff}
                 onPid={applyPid}
                 compact
-                /* U-102 (owner: restore the AUTO telemetry dashboard in the
-                   AUTO mode): the deck shows the OLED mirror again (the AUTO
-                   Angle/P/D/OUT/I/OFF rows) instead of the readings grid that
-                   wrapped into a tall column. Up/Heap/Sig live on the top
-                   status line for every robocar mode already. */
-                telemetrySlot={oledSlot}
+                /* OLED mirror removed from the Telemetry (auto) screen per
+                   owner: it stays only on the D-pad and Joystick tabs. */
               />
             ) : (
               /* A-50 (round-11): hidden modes without a dedicated panel show
