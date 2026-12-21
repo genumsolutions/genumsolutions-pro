@@ -454,11 +454,6 @@ export function RemoteControlScreen({ navigation }: Props) {
     carRestartNotice,
     autoJoinRouter,
     setAutoJoinRouter,
-    // U-113 P2 (issue 3): per-method disconnects — each chip tears down ONLY
-    // its own transport. (The full `handleDisconnect` is no longer used here:
-    // the BT chip used to call it and killed the Wi-Fi link too.)
-    handleBtDisconnect,
-    handleWifiDisconnect,
     connMethod,
     setConnMethod,
     resetCarData,

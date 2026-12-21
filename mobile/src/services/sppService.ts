@@ -261,8 +261,9 @@ export class SppService {
   }
 
   /**
-   * List classic-BT devices: bonded devices first, then any newly
-   * discovered (unbonded) devices. Android-only; rejects elsewhere.
+   * List classic-BT devices already paired with the phone (bonded only).
+   * Pairing is done in the phone's system settings, outside the app.
+   * Android-only; rejects elsewhere.
    */
   async scan(): Promise<SppDevice[]> {
     const mod = await this.getModule();
@@ -290,11 +291,6 @@ export class SppService {
     // Pairing is done in the phone's system settings, outside the app: only
     // already-paired (bonded) devices are listed here. Unpaired nearby
     // devices are NOT offered, so a fresh car must be paired in the OS first.
-    try {
-      await mod.cancelDiscovery();
-    } catch {
-      /* ignore */
-    }
 
     return [...devices.values()].filter((d) => d.bonded === true);
   }
