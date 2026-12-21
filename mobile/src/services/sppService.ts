@@ -287,24 +287,16 @@ export class SppService {
       /* bonded list is best-effort */
     }
 
-    // Discovery finds new (unpaired) devices so users can pair a fresh car.
-    try {
-      const found = await mod.startDiscovery();
-      for (const d of found ?? []) {
-        const dev = this.toDevice(d);
-        if (dev.address && !devices.has(dev.address))
-          devices.set(dev.address, dev);
-      }
-    } catch {
-      /* discovery is best-effort */
-    }
+    // Pairing is done in the phone's system settings, outside the app: only
+    // already-paired (bonded) devices are listed here. Unpaired nearby
+    // devices are NOT offered, so a fresh car must be paired in the OS first.
     try {
       await mod.cancelDiscovery();
     } catch {
       /* ignore */
     }
 
-    return [...devices.values()];
+    return [...devices.values()].filter((d) => d.bonded === true);
   }
 
   /**
