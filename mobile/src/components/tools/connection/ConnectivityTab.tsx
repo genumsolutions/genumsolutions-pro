@@ -131,6 +131,14 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
       void handleWifiConnect();
       return;
     }
+    // Auto-Scan with no typed or saved address: let the hub run its full
+    // discovery (genum-car.local, balance-bot.local, last lease, subnet
+    // sweep). Sending the placeholder host as an explicit URL skipped that
+    // discovery and failed on the Balance Bot (mDNS name balance-bot.local).
+    if (wifiMode === "auto" && hostDraft == null && !carNetworkHint) {
+      void handleWifiConnect();
+      return;
+    }
     const cleanHost = host.trim();
     if (!cleanHost) return;
     const port = portDraft.trim() || "81";
@@ -241,7 +249,7 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                 <Text numberOfLines={1} className="min-w-0 flex-1 text-[11px] font-semibold text-ink">
                   {d.name || d.address}
                 </Text>
-                <Text className="text-[9px] text-muted">BLE</Text>
+                <Text className="text-[9px] text-muted">SPP</Text>
                 {!anyLink ? (
                   <Pressable
                     onPress={() => void handleConnect(d)}
@@ -272,7 +280,7 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
             <Text numberOfLines={1} className="min-w-0 flex-1 text-[11px] font-semibold text-ink">
               {carApName || "Car hotspot"}
             </Text>
-            <Text className="text-[9px] text-muted">WS · {CAR_MDNS_HOST}</Text>
+            <Text className="text-[9px] text-muted">WebSocket :81</Text>
           </View>
 
           {/* Saved routers (car truth) */}
@@ -362,11 +370,11 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                 </View>
               </View>
 
-              {anyLink ? (
+              {btLinked ? (
                 <View className="rounded-lg border border-success/40 bg-success/10 p-2" testID="conn-bt-connected">
                   <View className="flex-row items-center gap-1.5">
                     <Feather name="link" size={13} color={accent} />
-                    <Text className="text-[11px] font-black text-ink">Connected · BLE</Text>
+                    <Text className="text-[11px] font-black text-ink">Connected · Classic SPP</Text>
                   </View>
                   <Text numberOfLines={1} className="mt-0.5 text-[10px] text-muted">
                     {target}
@@ -562,7 +570,7 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                   : "Connect via Bluetooth first if you need to configure the car's Wi-Fi router."}
               </Text>
 
-              {anyLink && !connecting ? (
+              {wifiConnected && !connecting ? (
                 <View
                   className="min-h-10 flex-row items-center gap-2 rounded-lg border border-success/40 bg-success/10 px-2 py-1.5"
                   testID="conn-wifi-connected"
