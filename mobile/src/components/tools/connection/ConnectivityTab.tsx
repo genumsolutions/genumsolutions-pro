@@ -73,6 +73,7 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
   const [portDraft, setPortDraft] = useState("81");
 
   const {
+    error,
     sppDevices,
     sppStatus,
     sppSupported,
@@ -201,6 +202,11 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
             <Text numberOfLines={2} className="mt-0.5 text-[10px] leading-4 text-muted">
               {protocolLine}
             </Text>
+            {error ? (
+              <Text numberOfLines={3} className="mt-1 text-[10px] leading-4 text-danger" testID="conn-error">
+                {error}
+              </Text>
+            ) : null}
 
             {connecting ? (
               <Pressable
@@ -250,7 +256,7 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                   {d.name || d.address}
                 </Text>
                 <Text className="text-[9px] text-muted">SPP</Text>
-                {!anyLink ? (
+                {!btLinked ? (
                   <Pressable
                     onPress={() => void handleConnect(d)}
                     accessibilityRole="button"
@@ -397,7 +403,9 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                   </Pressable>
                   {sppDevices.length === 0 ? (
                     <Text className="py-2 text-center text-[10px] text-muted">
-                      Scanning for nearby car…
+                      {(sppStatus as string) === "scanning"
+                        ? "Scanning for nearby car…"
+                        : "No car found yet. Tap Scan for car."}
                     </Text>
                   ) : (
                     sppDevices.map((d) => (
