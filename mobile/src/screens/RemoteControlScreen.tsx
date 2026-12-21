@@ -287,6 +287,8 @@ export function RemoteControlScreen({ navigation }: Props) {
   const routeCategory = route.params?.category;
   const hub = useControlHub(routeCategory);
 
+  // Settings-tab network manager: full add/edit/delete/scan (connectivity only
+  // switches). Mirrors ConnectionSection's handlers.
   const settingsRouters = React.useMemo(
     () =>
       normalizeRouters(hub.carNetworks, {
@@ -1582,9 +1584,8 @@ export function RemoteControlScreen({ navigation }: Props) {
                 </View>
               </View>
             </SettingsGroup>
-            {/* Group 3 — Car: restart + beginner limits. Restart never
-                wipes stored settings; the limits cap speed / steering. */}
-            <SettingsGroup title="Car" icon="truck">
+            {/* Restart car — its own tile, per the design. */}
+            <SettingsGroup title="Restart car" icon="refresh-cw">
               <View className="mt-1 min-h-11 flex-row items-center justify-between">
                 <View className="flex-1 pr-3">
                   <Text className="text-[10px] font-bold uppercase tracking-wide text-ink">
@@ -1613,7 +1614,10 @@ export function RemoteControlScreen({ navigation }: Props) {
                   </Text>
                 </Pressable>
               </View>
-              <View className="mt-1 min-h-11 flex-row items-center justify-between border-t border-line pt-1">
+            </SettingsGroup>
+            {/* Max speed — its own tile, per the design. */}
+            <SettingsGroup title="Max speed" icon="activity">
+              <View className="mt-1 min-h-11 flex-row items-center justify-between">
                 <View className="flex-1 pr-3">
                   <Text className="text-[10px] font-bold uppercase tracking-wide text-muted">
                     Max speed
