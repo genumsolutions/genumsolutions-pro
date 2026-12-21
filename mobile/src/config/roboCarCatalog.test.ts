@@ -17,16 +17,14 @@ import {
 } from "../config/roboCarCatalog";
 
 describe("TOKEN_TO_MODE_ID", () => {
-  it("maps all 9 firmware tokens to a CarModeId", () => {
+  it("maps the live firmware tokens to a CarModeId", () => {
     const tokens = [
       "BT",
-      "ESP_SER",
       "PATH",
       "OBS_US",
       "OBS_IR",
       "MAN",
       "AUTO",
-      "ESP_CLI",
       "2WD1M",
     ];
     for (const t of tokens) {
@@ -38,9 +36,6 @@ describe("TOKEN_TO_MODE_ID", () => {
     expect(TOKEN_TO_MODE_ID["BT"]).toBe("4wd4m");
   });
 
-  it("maps ESP_SER to website-server", () => {
-    expect(TOKEN_TO_MODE_ID["ESP_SER"]).toBe("website-server");
-  });
 });
 
 describe("MODE_NAMES", () => {
@@ -60,8 +55,8 @@ describe("MODE_NAMES", () => {
 });
 
 describe("LOCAL_CAR_MODES", () => {
-  it("exposes exactly 9 modes", () => {
-    expect(LOCAL_CAR_MODES).toHaveLength(9);
+  it("exposes exactly 7 modes", () => {
+    expect(LOCAL_CAR_MODES).toHaveLength(7);
   });
 
   it("every mode has a unique id", () => {
@@ -82,19 +77,13 @@ describe("LOCAL_CAR_MODES", () => {
     expect(fourWd?.transport).not.toContain("ble");
   });
 
-  it("every mode has a deviceIndex in 0..8", () => {
+  it("every mode has a deviceIndex in the firmware cycle", () => {
     const idxs = LOCAL_CAR_MODES.map((m) => m.deviceIndex);
-    expect(idxs.sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(idxs.sort()).toEqual([0, 2, 3, 4, 5, 6, 8]);
   });
 });
 
 describe("resolveModeByToken", () => {
-  it("resolves ESP_SER to website-server", () => {
-    const m = resolveModeByToken("ESP_SER");
-    expect(m).toBeDefined();
-    expect(m!.id).toBe("website-server");
-  });
-
   it("resolves legacy BT to 4wd4m", () => {
     const m = resolveModeByToken("BT");
     expect(m).toBeDefined();

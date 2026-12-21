@@ -461,6 +461,11 @@ export function RemoteControlScreen({ navigation }: Props) {
     showConnectionMessage,
   } = hub;
 
+  // Keep the displayed speed within the configured max-speed cap.
+  useEffect(() => {
+    if (speed > maxSpeedCap) handleSpeed(maxSpeedCap);
+  }, [maxSpeedCap, speed, handleSpeed]);
+
   const linked = connected || wifiConnected;
   // U-120: the local page-server truth gate. This screen derives `pageLinkReady`
   // from the HUB's public page-serving opinion only (`hub.carPageServing.current`).
@@ -574,7 +579,7 @@ export function RemoteControlScreen({ navigation }: Props) {
           const next = clampStep(
             speed + (value === -1 ? -SPEED_STEP : SPEED_STEP),
             SPEED_MIN,
-            SPEED_MAX,
+            Math.min(maxSpeedCap, SPEED_MAX),
             SPEED_STEP,
           );
           handleSpeed(next);
@@ -1027,13 +1032,13 @@ export function RemoteControlScreen({ navigation }: Props) {
                   limit + trim are edited in the Settings menu only. */}
               <ValueStrip
                 label="Spd"
-                value={clampStep(speed, SPEED_MIN, SPEED_MAX, SPEED_STEP)}
+                value={clampStep(speed, SPEED_MIN, Math.min(maxSpeedCap, SPEED_MAX), SPEED_STEP)}
                 min={SPEED_MIN}
-                max={SPEED_MAX}
+                max={Math.min(maxSpeedCap, SPEED_MAX)}
                 canControl={canControl}
                 locked={navActiveBool}
                 highlight={topField === "speed"}
-                onChange={handleSpeed}
+                onChange={(v) => handleSpeed(Math.min(v, maxSpeedCap))}
                 onCommit={commitSpeed}
                 onStep={(delta) => {
                   const next = clampStep(
@@ -1542,6 +1547,37 @@ export function RemoteControlScreen({ navigation }: Props) {
                 </Pressable>
               </View>
             </SettingsGroup>
+            {/* Restart bot — reboots the ESP32 firmware. */}
+            <SettingsGroup title="Restart bot" icon="power">
+              <View className="mt-1 min-h-11 flex-row items-center justify-between">
+                <View className="flex-1 pr-3">
+                  <Text className="text-[10px] font-bold uppercase tracking-wide text-ink">
+                    Restart bot
+                  </Text>
+                  <Text className="mt-0.5 text-[9px] text-muted">
+                    Reboots the bot firmware. Saved settings stay.
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={() => {
+                    feedbackTap();
+                    const res = restartCar();
+                    if (!res.ok && res.error) {
+                      showConnectionMessage(res.error, "error");
+                    }
+                  }}
+                  disabled={!linked || carRestarting}
+                  accessibilityRole="button"
+                  accessibilityLabel="Restart bot"
+                  testID="remote-restart-bot"
+                  className={`rounded-full bg-navy px-4 py-2 active:opacity-70 ${!linked || carRestarting ? "opacity-40" : ""}`}
+                >
+                  <Text className="text-[11px] font-black text-white">
+                    {carRestarting ? "Restarting…" : "Restart"}
+                  </Text>
+                </Pressable>
+              </View>
+            </SettingsGroup>
             {/* Max speed — its own tile, per the design. */}
             <SettingsGroup title="Max speed" icon="activity">
               <View className="mt-1 min-h-11 flex-row items-center justify-between">
@@ -1685,7 +1721,7 @@ export function RemoteControlScreen({ navigation }: Props) {
                   pidOff={pidOff}
                   useJoystick={useJoystick}
                   onDirection={handleDirection}
-                  onSpeed={handleSpeed}
+                  onSpeed={(v) => handleSpeed(Math.min(v, maxSpeedCap))}
                   onServo={handleServo}
                   onPid={applyPid}
                   onSignedDrive={is2wd1mActive ? handleStickDrive : undefined}
@@ -1697,7 +1733,7 @@ export function RemoteControlScreen({ navigation }: Props) {
                   telemetrySlot={oledSlot}
                 />
               </>
-            ) : showRouter || activeMode.id === "website-server" ? (
+            ) : showRouter ? (
               /* Phase 2 (owner 2026-10-12): the ONE "Connectivity" panel —
                    Bluetooth + Wi-Fi + router management in one place, renamed
                    from "WiFi & Router". Renders the same connection layer the

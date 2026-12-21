@@ -112,12 +112,6 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
     dismissRouterSwitchNotice,
     requestRouter,
     setCarNetworkHint,
-    wifiSsid,
-    setWifiSsid,
-    wifiPassword,
-    setWifiPassword,
-    wifiProvisioning,
-    handleWifiProvision,
     handleScan,
     handleConnect,
     handleWifiConnect,
@@ -256,9 +250,19 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                 <Text className="text-[11px] font-bold text-danger">Cancel Connection</Text>
               </Pressable>
             ) : anyLink ? (
-              <Text className="mt-2 text-[9px] leading-3 text-muted">
-                Connected. Use the disconnect control in the top bar to drop the link.
-              </Text>
+              <Pressable
+                onPress={() => {
+                  feedbackTap();
+                  if (btLinked) void handleBtDisconnect();
+                  else if (wifiConnected) void handleWifiDisconnect();
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Disconnect"
+                className="mt-2 min-h-9 items-center justify-center rounded-lg border border-danger/60 bg-danger/15 py-1.5"
+                testID={btLinked ? "conn-disconnect-bt" : "conn-disconnect-wifi"}
+              >
+                <Text className="text-[11px] font-bold text-danger">Disconnect</Text>
+              </Pressable>
             ) : (
               <Text className="mt-2 text-[9px] leading-3 text-muted">
                 Ready to pair. Pick Bluetooth or Wi-Fi on the right.
@@ -502,6 +506,18 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                   <Text numberOfLines={1} className="mt-0.5 text-[10px] text-muted">
                     {target}
                   </Text>
+                  <Pressable
+                    onPress={() => {
+                      feedbackTap();
+                      void handleBtDisconnect();
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Disconnect Bluetooth"
+                    className="mt-1.5 min-h-8 items-center justify-center rounded-lg border border-danger/60 bg-danger/15 py-1"
+                    testID="conn-bt-disconnect"
+                  >
+                    <Text className="text-[10px] font-bold text-danger">Disconnect</Text>
+                  </Pressable>
                 </View>
               ) : (
                 <>
@@ -565,45 +581,7 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                 </>
               )}
 
-              {/* Provision the car's Wi-Fi over the live Bluetooth link. */}
-              {btLinked ? (
-                <View className="rounded-lg border border-line bg-card p-2" testID="conn-provision">
-                  <Text className="text-[10px] font-black text-ink">Provision car Wi-Fi router</Text>
-                  <TextInput
-                    value={wifiSsid}
-                    onChangeText={setWifiSsid}
-                    placeholder="Wi-Fi network (SSID)"
-                    placeholderTextColor="#94a3b8"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    className="mt-1 rounded-md border border-line bg-surface px-2 py-1.5 text-[11px] text-ink"
-                    testID="conn-provision-ssid"
-                  />
-                  <TextInput
-                    value={wifiPassword}
-                    onChangeText={setWifiPassword}
-                    placeholder="Password"
-                    placeholderTextColor="#94a3b8"
-                    secureTextEntry
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    className="mt-1 rounded-md border border-line bg-surface px-2 py-1.5 text-[11px] text-ink"
-                    testID="conn-provision-pass"
-                  />
-                  <Pressable
-                    onPress={() => void handleWifiProvision()}
-                    disabled={wifiProvisioning}
-                    accessibilityRole="button"
-                    accessibilityLabel="Send Wi-Fi to car"
-                    className="mt-1.5 min-h-9 items-center justify-center rounded-lg bg-select-bg py-2"
-                    testID="conn-provision-send"
-                  >
-                    <Text className="text-[11px] font-black text-select-ink">
-                      {wifiProvisioning ? "Sending…" : "Send Wi-Fi to Car"}
-                    </Text>
-                  </Pressable>
-                </View>
-              ) : null}
+
             </View>
           ) : null}
 
@@ -712,6 +690,18 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                   <Text className="min-w-0 flex-1 text-[11px] font-black text-ink">
                     {`CONNECTED · Wi-Fi · ${host}`}
                   </Text>
+                  <Pressable
+                    onPress={() => {
+                      feedbackTap();
+                      void handleWifiDisconnect();
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Disconnect Wi-Fi"
+                    className="min-h-8 rounded-lg border border-danger/60 bg-danger/15 px-2 py-1"
+                    testID="conn-wifi-disconnect"
+                  >
+                    <Text className="text-[10px] font-bold text-danger">Disconnect</Text>
+                  </Pressable>
                 </View>
               ) : (
                 <Pressable

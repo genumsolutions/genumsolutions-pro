@@ -19,8 +19,6 @@ export type CarModeId =
   | "self-balancing" // Self-Balancing
   | "obstacle-us" // Obstacle Avoidance — Ultrasonic
   | "obstacle-ir" // Obstacle Avoidance — IR
-  | "website-client" // Website Controlled — Client
-  | "website-server" // Website Controlled — Server
   | "path-follow" // Path Following — IR
   | "rf-manual"; // Manual — RF
 
@@ -71,8 +69,6 @@ export interface CarMode {
 export const PLANNED_MODE_IDS: readonly CarModeId[] = [
   "obstacle-us",
   "obstacle-ir",
-  "website-client",
-  "website-server",
   "path-follow",
   "rf-manual",
 ];
@@ -195,39 +191,6 @@ export const LOCAL_CAR_MODES: CarMode[] = [
     blurb: "Autonomous obstacle avoidance driven by IR sensors.",
   },
   {
-    id: "website-client",
-    name: "Website Controlled — Client",
-    token: "ESP_CLI",
-    deviceIndex: 7,
-    car: "Website Car",
-    wheel: "2/4 × BO motors",
-    steering: "Skid-steer",
-    sensors: [],
-    transport: ["wifi"],
-    remoteWith: "Browser / app",
-    controls: ["weblink"],
-    requiresConnection: false,
-    isPlanned: true,
-    blurb:
-      "The ESP32 is a WiFi client; the browser/app acts as the control server.",
-  },
-  {
-    id: "website-server",
-    name: "Website Controlled — Server",
-    token: "ESP_SER",
-    deviceIndex: 1,
-    car: "Website Car",
-    wheel: "2/4 × BO motors",
-    steering: "Skid-steer",
-    sensors: [],
-    transport: ["wifi"],
-    remoteWith: "Browser / app",
-    controls: ["weblink"],
-    requiresConnection: false,
-    isPlanned: true,
-    blurb: "The ESP32 hosts its own web page; open its IP to drive it.",
-  },
-  {
     id: "path-follow",
     name: "Path Following — IR",
     token: "PATH",
@@ -265,13 +228,11 @@ export const LOCAL_CAR_MODES: CarMode[] = [
 // Map from mode token to CarModeId (mirrors website MODE_CMDS[] ordering)
 export const TOKEN_TO_MODE_ID: Record<string, CarModeId> = {
   BT: "4wd4m",
-  ESP_SER: "website-server",
   PATH: "path-follow",
   OBS_US: "obstacle-us",
   OBS_IR: "obstacle-ir",
   MAN: "rf-manual",
   AUTO: "self-balancing",
-  ESP_CLI: "website-client",
   "2WD1M": "2wd1m",
 };
 
