@@ -26,7 +26,7 @@ function pidStatus(angle: number | null): {
   text: string;
 } {
   if (angle == null)
-    return { label: "NO TEL", dot: "bg-border", text: "text-slate-500" };
+    return { label: "NO TEL", dot: "bg-red-500", text: "text-red-400" };
   const a = Math.abs(angle);
   if (a < 2.5)
     return { label: "BAL", dot: "bg-emerald-500", text: "text-emerald-600" };
