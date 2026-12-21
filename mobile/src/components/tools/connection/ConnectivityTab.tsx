@@ -20,7 +20,8 @@
 // in-depth manager (Wi-Fi router add/edit/switch) and is still used where it
 // already is.
 // =====================================================================
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   Alert,
   Pressable,
@@ -32,7 +33,8 @@ import {
 import Feather from "@expo/vector-icons/Feather";
 
 import { CAR_MDNS_HOST } from "./discoveryPlan";
-import { isOwnApName } from "./routerList";
+import { isOwnApName, normalizeRouters } from "./routerList";
+import { planSwitch } from "./commands";
 import type { useControlHub } from "../useControlHub";
 import { useAccentColor } from "../../../theme/accent";
 import { feedbackTap } from "../../../services/hapticsService";
@@ -70,6 +72,23 @@ const SOON_CARDS: { title: string; note: string; icon: React.ComponentProps<type
 export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProps) {
   const accent = useAccentColor();
   const [tab, setTab] = useState<TabId>("wifi");
+  // Remember the last method the user raised so the Connectivity tab reopens
+  // on it instead of always defaulting to Wi-Fi (owner: keep last used).
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const v = await AsyncStorage.getItem("genum.conn.lastMethod");
+        if (active && (v === "bluetooth" || v === "wifi")) setTab(v as TabId);
+      } catch {}
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+  useEffect(() => {
+    AsyncStorage.setItem("genum.conn.lastMethod", tab).catch(() => {});
+  }, [tab]);
   const [wifiMode, setWifiMode] = useState<WifiMode>("auto");
   const [hostDraft, setHostDraft] = useState<string | null>(null);
   const [portDraft, setPortDraft] = useState("81");
@@ -106,9 +125,17 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
     handleBtDisconnect,
     handleWifiDisconnect,
     forgetBluetoothDevice,
+    runSwitchPlan,
   } = hub;
 
   const anyLink = btLinked || wifiConnected;
+  // One link at a time: once a method is connected, the other method turns
+  // off until the car is free again (owner: save complexity/resources).
+  const activeMethod: TabId | null = btLinked
+    ? "bluetooth"
+    : wifiConnected
+      ? "wifi"
+      : null;
   const status = connecting ? "CONNECTING" : anyLink ? "CONNECTED" : "OFFLINE";
   const liveBt = useMemo(
     () => sppDevices.find((d) => (d as { connected?: boolean }).connected),
@@ -359,6 +386,7 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                 key={t.id}
                 onPress={() => {
                   if (t.soon) return;
+                  if (activeMethod !== null && t.id !== activeMethod) return;
                   feedbackTap();
                   setTab(t.id);
                 }}
@@ -366,9 +394,9 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                 accessibilityLabel={t.label}
                 accessibilityState={{ selected }}
                 testID={`conn-tab-${t.id}`}
-                disabled={t.soon}
+                disabled={t.soon || (activeMethod !== null && t.id !== activeMethod)}
             className={`min-h-9 flex-1 flex-row items-center justify-center gap-1 rounded-lg border px-1.5 py-1 ${
-                  t.soon
+                  t.soon || (activeMethod !== null && t.id !== activeMethod)
                     ? "border-line bg-card opacity-40"
                     : selected
                       ? "border-select-ink bg-select-bg"
@@ -428,7 +456,7 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                       feedbackTap();
                       void handleScan();
                     }}
-                    disabled={sppSupported === false || (sppStatus as string) === "scanning"}
+                    disabled={sppSupported === false || (sppStatus as string) === "scanning" || wifiConnected}
                     accessibilityRole="button"
                     accessibilityLabel="Scan for car"
                     className="min-h-9 flex-row items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3"
@@ -466,11 +494,13 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                         <Pressable
                           onPress={() => {
                             feedbackTap();
+                            if (wifiConnected) return;
                             void handleConnect(d);
                           }}
+                          disabled={wifiConnected}
                           accessibilityRole="button"
                           accessibilityLabel={`Connect to ${d.name || d.address}`}
-                          className="rounded-md bg-select-bg px-2.5 py-1"
+                          className={`rounded-md bg-select-bg px-2.5 py-1 ${wifiConnected ? "opacity-40" : ""}`}
                           testID={`conn-bt-connect-${d.address}`}
                         >
                           <Text className="text-[10px] font-black text-select-ink">CONNECT</Text>
@@ -633,9 +663,30 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                   ].map((ssid) => (
                     <Pressable
                       key={ssid}
-                      onPress={() => {
+                      onPress={async () => {
                         feedbackTap();
-                        void requestRouter({ kind: "use", ssid });
+                        try {
+                          const entries = normalizeRouters(carNetworks, {
+                            ownApName: carApName,
+                            activeSsid: carSsid,
+                          });
+                          const plan = planSwitch({
+                            target: ssid,
+                            entries,
+                            ownApName: carApName,
+                          });
+                          const outcome = plan
+                            ? await runSwitchPlan(plan)
+                            : await requestRouter({ kind: "use", ssid });
+                          if (!outcome.ok) {
+                            Alert.alert("Could not switch", outcome.reason);
+                          }
+                        } catch (e) {
+                          Alert.alert(
+                            "Could not switch",
+                            e instanceof Error ? e.message : "Try again.",
+                          );
+                        }
                       }}
                       accessibilityRole="button"
                       accessibilityLabel={`Switch bot to ${ssid}`}
@@ -692,7 +743,7 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                     feedbackTap();
                     connectWifi();
                   }}
-                  disabled={connecting}
+                  disabled={connecting || btLinked}
                   accessibilityRole="button"
                   accessibilityLabel="Connect and switch to car"
                   className="min-h-11 items-center justify-center rounded-lg bg-success py-2.5"
