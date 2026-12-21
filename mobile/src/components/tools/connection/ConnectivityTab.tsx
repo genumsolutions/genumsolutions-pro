@@ -22,6 +22,7 @@
 // =====================================================================
 import React, { useMemo, useState } from "react";
 import {
+  Alert,
   Pressable,
   ScrollView,
   Text,
@@ -34,6 +35,7 @@ import { CAR_MDNS_HOST } from "./discoveryPlan";
 import { isOwnApName } from "./routerList";
 import type { useControlHub } from "../useControlHub";
 import { useAccentColor } from "../../../theme/accent";
+import { feedbackTap } from "../../../services/hapticsService";
 
 type Hub = ReturnType<typeof useControlHub>;
 
@@ -82,10 +84,15 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
     connecting,
     connectingAddress,
     carApName,
+    carSsid,
     carNetworks,
     carNetworkHint,
-    setCarNetworkHint,
+    carNetMatch,
     phoneSsid,
+    routerSwitchNotice,
+    dismissRouterSwitchNotice,
+    requestRouter,
+    setCarNetworkHint,
     wifiSsid,
     setWifiSsid,
     wifiPassword,
@@ -210,7 +217,10 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
 
             {connecting ? (
               <Pressable
-                onPress={() => cancelConnect?.()}
+                onPress={() => {
+                  feedbackTap();
+                  cancelConnect?.();
+                }}
                 accessibilityRole="button"
                 accessibilityLabel="Cancel connection"
                 className="mt-2 min-h-9 items-center justify-center rounded-lg border border-danger/60 bg-danger/15 py-1.5"
@@ -220,7 +230,11 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
               </Pressable>
             ) : anyLink ? (
               <Pressable
-                onPress={() => (btLinked ? handleBtDisconnect() : handleWifiDisconnect())}
+                onPress={() => {
+                  feedbackTap();
+                  if (btLinked) void handleBtDisconnect();
+                  else void handleWifiDisconnect();
+                }}
                 accessibilityRole="button"
                 accessibilityLabel="Disconnect"
                 className="mt-2 min-h-9 items-center justify-center rounded-lg border border-danger/60 bg-danger/15 py-1.5"
@@ -245,7 +259,7 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
               <Text className="text-[10px] text-muted">No saved car yet.</Text>
             </View>
           ) : (
-            sppDevices.slice(0, 4).map((d) => (
+            sppDevices.filter((d) => d.bonded === true).slice(0, 4).map((d) => (
               <View
                 key={d.address}
                 className="flex-row items-center gap-1.5 rounded-lg border border-line bg-card px-2 py-1.5"
@@ -268,7 +282,21 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                   </Pressable>
                 ) : null}
                 <Pressable
-                  onPress={() => void forgetBluetoothDevice(d.address)}
+                                      onPress={() => {
+                      feedbackTap();
+                      Alert.alert(
+                        "Forget this car?",
+                        `Remove ${d.name || d.address} from saved cars.`,
+                        [
+                          { text: "Cancel", style: "cancel" },
+                          {
+                            text: "Forget",
+                            style: "destructive",
+                            onPress: () => void forgetBluetoothDevice(d.address),
+                          },
+                        ],
+                      );
+                    }}
                   accessibilityRole="button"
                   accessibilityLabel={`Forget ${d.name || d.address}`}
                   hitSlop={6}
@@ -329,15 +357,22 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
             return (
               <Pressable
                 key={t.id}
-                onPress={() => setTab(t.id)}
+                onPress={() => {
+                  if (t.soon) return;
+                  feedbackTap();
+                  setTab(t.id);
+                }}
                 accessibilityRole="button"
                 accessibilityLabel={t.label}
                 accessibilityState={{ selected }}
                 testID={`conn-tab-${t.id}`}
-                className={`min-h-9 flex-1 flex-row items-center justify-center gap-1 rounded-lg border px-1.5 py-1 ${
-                  selected
-                    ? "border-select-ink bg-select-bg"
-                    : "border-line bg-card"
+                disabled={t.soon}
+            className={`min-h-9 flex-1 flex-row items-center justify-center gap-1 rounded-lg border px-1.5 py-1 ${
+                  t.soon
+                    ? "border-line bg-card opacity-40"
+                    : selected
+                      ? "border-select-ink bg-select-bg"
+                      : "border-line bg-card"
                 }`}
               >
                 <Feather name={t.icon} size={12} color={selected ? accent : "#64748b"} />
@@ -389,7 +424,10 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
               ) : (
                 <>
                   <Pressable
-                    onPress={() => void handleScan()}
+                    onPress={() => {
+                      feedbackTap();
+                      void handleScan();
+                    }}
                     disabled={sppSupported === false || (sppStatus as string) === "scanning"}
                     accessibilityRole="button"
                     accessibilityLabel="Scan for car"
@@ -426,7 +464,10 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                           </Text>
                         </View>
                         <Pressable
-                          onPress={() => void handleConnect(d)}
+                          onPress={() => {
+                            feedbackTap();
+                            void handleConnect(d);
+                          }}
                           accessibilityRole="button"
                           accessibilityLabel={`Connect to ${d.name || d.address}`}
                           className="rounded-md bg-select-bg px-2.5 py-1"
@@ -553,6 +594,63 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                 </View>
               </View>
 
+              {/* Bot active network + switch targets (P2) */}
+              <View className="rounded-lg border border-line bg-card p-2" testID="conn-bot-network">
+                <View className="flex-row items-center justify-between">
+                  <Text className="text-[10px] font-black uppercase tracking-widest text-ink">
+                    Bot active network
+                  </Text>
+                  <Text className="text-[9px] font-bold text-muted">
+                    {carNetMatch ? "Phone on same network" : "Phone network differs"}
+                  </Text>
+                </View>
+                <Text numberOfLines={1} className="mt-0.5 text-[11px] font-bold text-ink">
+                  {carSsid || carApName || "unknown"}
+                </Text>
+                {phoneSsid ? (
+                  <Text numberOfLines={1} className="text-[9px] text-muted">
+                    Phone: {phoneSsid}
+                  </Text>
+                ) : null}
+                {routerSwitchNotice ? (
+                  <Pressable
+                    onPress={() => dismissRouterSwitchNotice?.()}
+                    className="mt-1 rounded-md border border-warn/40 bg-warn/10 px-2 py-1"
+                    testID="conn-router-switch-notice"
+                  >
+                    <Text className="text-[9px] font-bold text-warn">
+                      {`Bot moved to ${routerSwitchNotice}. Join it on this phone.`}
+                    </Text>
+                  </Pressable>
+                ) : null}
+                <Text className="mt-1.5 text-[9px] font-black uppercase tracking-widest text-muted">
+                  Switch bot to
+                </Text>
+                <View className="mt-0.5 gap-1">
+                  {[
+                    carApName || "BalanceBot_WiFi",
+                    ...carNetworks.filter((r) => r !== (carApName || "BalanceBot_WiFi")),
+                  ].map((ssid) => (
+                    <Pressable
+                      key={ssid}
+                      onPress={() => {
+                        feedbackTap();
+                        void requestRouter({ kind: "use", ssid });
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Switch bot to ${ssid}`}
+                      className="min-h-8 flex-row items-center justify-between rounded-md border border-line bg-surface px-2 py-1"
+                      testID={`conn-switch-${ssid}`}
+                    >
+                      <Text numberOfLines={1} className="min-w-0 flex-1 text-[10px] font-semibold text-ink">
+                        {ssid}
+                      </Text>
+                      <Text className="text-[9px] font-bold text-navy">Switch</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+
               <View className="flex-row items-center gap-1">
                 <Text className="text-[9px] font-bold text-muted">Protocol</Text>
                 {(["WebSocket", "UDP", "TCP", "HTTP"] as const).map((p, i) => (
@@ -590,7 +688,10 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                 </View>
               ) : (
                 <Pressable
-                  onPress={connectWifi}
+                  onPress={() => {
+                    feedbackTap();
+                    connectWifi();
+                  }}
                   disabled={connecting}
                   accessibilityRole="button"
                   accessibilityLabel="Connect and switch to car"

@@ -457,6 +457,7 @@ export function RemoteControlScreen({ navigation }: Props) {
     connMethod,
     setConnMethod,
     resetCarData,
+    factoryResetApp,
     showConnectionMessage,
   } = hub;
 
@@ -1689,6 +1690,47 @@ export function RemoteControlScreen({ navigation }: Props) {
                   <Text className="text-xs font-bold text-red-600">
                     Reset car
                   </Text>
+                </Pressable>
+              </View>
+              <View className="mt-1 mb-4 min-h-11 flex-row items-center justify-between">
+                <View className="flex-1 pr-3">
+                  <Text className="text-[10px] font-bold uppercase tracking-wide text-red-600">
+                    Factory reset app
+                  </Text>
+                  <Text className="mt-0.5 text-[9px] text-muted">
+                    Clears all saved cars, routers and app data on this phone. Accounts stay.
+                  </Text>
+                </View>
+                <Pressable
+                  testID="factory-reset-app"
+                  onPress={() => {
+                    feedbackTap();
+                    Alert.alert(
+                      "Factory reset app?",
+                      "This clears all saved cars, routers and app data on this phone. Your account is kept.",
+                      [
+                        { text: "Cancel", style: "cancel" },
+                        {
+                          text: "Clear all",
+                          style: "destructive",
+                          onPress: async () => {
+                            const result = await factoryResetApp();
+                            if (result.ok) {
+                              showConnectionMessage("App data cleared", "success");
+                            } else {
+                              Alert.alert("Reset failed", result.error ?? "Try again.", [
+                                { text: "OK" },
+                              ]);
+                            }
+                          },
+                        },
+                      ],
+                    );
+                  }}
+                  className="rounded-full border border-red-200 px-3 py-1.5"
+                  hitSlop={6}
+                >
+                  <Text className="text-xs font-bold text-red-600">Clear all</Text>
                 </Pressable>
               </View>
             </SettingsGroup>

@@ -1463,6 +1463,33 @@ export async function deleteAppLog(id: string) {
   if (error) throw error;
 }
 
+export async function clearAllRobotSettings(): Promise<void> {
+  const { error } = await supabase.from("robot_user_settings").delete().neq("user_id", "");
+  if (error) throw error;
+}
+export async function clearAllCarProfiles(): Promise<void> {
+  const { error } = await supabase.from("car_profiles").delete().not("id", "is", null);
+  if (error) throw error;
+}
+export async function clearAllCrashReports(): Promise<void> {
+  const { error } = await supabase.from("device_crash_reports").delete().not("id", "is", null);
+  if (error) throw error;
+}
+export async function clearAllAppLogs(): Promise<void> {
+  const { error } = await supabase.from("app_logs").delete().not("id", "is", null);
+  if (error) throw error;
+}
+export async function clearAllUserPreferences(): Promise<void> {
+  await clearAllRobotSettings();
+  await clearAllCarProfiles();
+}
+export async function freshStartAllCarData(): Promise<void> {
+  await clearAllRobotSettings();
+  await clearAllCarProfiles();
+  await clearAllCrashReports();
+  await clearAllAppLogs();
+}
+
 export type AdminAnalytics = {
   totalViews: number;
   todayViews: number;

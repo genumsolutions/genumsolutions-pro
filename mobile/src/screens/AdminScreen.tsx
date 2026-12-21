@@ -143,6 +143,8 @@ import {
   type ProjectComponentLink,
   listProjectComponents,
   saveProjectComponents,
+  clearAllUserPreferences,
+  freshStartAllCarData,
 } from "../services/adminService";
 import { AdminSubTabs } from "../components/admin/AdminSubTabs";
 import {
@@ -1624,6 +1626,72 @@ function AdminConsole() {
               onDeleteUser={handleDeleteUser}
               currentUserId={currentUser?.id ?? ""}
             />
+            ) : null}
+            {canDelete ? (
+              <View className="mx-4 mb-4 rounded-xl border border-red-200 bg-red-50 p-3">
+                <Text className="text-[12px] font-black text-red-700">Danger zone - reset</Text>
+                <Text className="mt-0.5 text-[10px] text-red-600">
+                  Clears preferences / car configs for ALL users. Accounts are kept.
+                </Text>
+                <View className="mt-2 flex-row gap-2">
+                  <Pressable
+                    onPress={() => {
+                      Alert.alert(
+                        "Clear all user preferences?",
+                        "Deletes robot settings and car profiles for every user. Accounts stay.",
+                        [
+                          { text: "Cancel", style: "cancel" },
+                          {
+                            text: "Clear",
+                            style: "destructive",
+                            onPress: async () => {
+                              try {
+                                await clearAllUserPreferences();
+                                Alert.alert("Done", "All user preferences cleared.");
+                              } catch (e) {
+                                Alert.alert("Failed", e instanceof Error ? e.message : "Error");
+                              }
+                            },
+                          },
+                        ],
+                      );
+                    }}
+                    className="flex-1 rounded-lg border border-red-300 px-3 py-2"
+                  >
+                    <Text className="text-center text-[11px] font-bold text-red-700">
+                      Clear user preferences
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => {
+                      Alert.alert(
+                        "Fresh start all car data?",
+                        "Deletes preferences, car configs, crash reports and app logs for every user. Accounts stay.",
+                        [
+                          { text: "Cancel", style: "cancel" },
+                          {
+                            text: "Clear all",
+                            style: "destructive",
+                            onPress: async () => {
+                              try {
+                                await freshStartAllCarData();
+                                Alert.alert("Done", "All car data cleared.");
+                              } catch (e) {
+                                Alert.alert("Failed", e instanceof Error ? e.message : "Error");
+                              }
+                            },
+                          },
+                        ],
+                      );
+                    }}
+                    className="flex-1 rounded-lg border border-red-300 px-3 py-2"
+                  >
+                    <Text className="text-center text-[11px] font-bold text-red-700">
+                      Fresh start all car data
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
             ) : null}
             {usersSection === "Projects" ? (
               <UserProfilesSection

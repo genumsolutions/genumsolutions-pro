@@ -75,24 +75,26 @@ describe("exclusive transport handoff", () => {
     expect(sppStatusCases().length).toBeGreaterThanOrEqual(3);
   });
 
-  it("Bluetooth handoff closes Wi-Fi before attempting the SPP dial", () => {
+  it("dual-link: Bluetooth connect does not close a live Wi-Fi link", () => {
     const connectBody = body("handleConnect", "handleSppsRetry");
     const closeAt = connectBody.indexOf("await closeWifiForHandoff()");
     const dialAt = connectBody.indexOf(
       "await sppService.connect(device.address)",
     );
-    expect(closeAt).toBeGreaterThan(-1);
-    expect(dialAt).toBeGreaterThan(closeAt);
-    expect(connectBody).toContain("await waitForTransportHandoff()");
+    // Dual-link: no forced handoff close; the other transport stays up.
+    expect(closeAt).toBe(-1);
+    expect(dialAt).toBeGreaterThan(-1);
+    expect(connectBody).not.toContain("await waitForTransportHandoff()");
   });
 
-  it("Wi-Fi handoff closes Bluetooth before opening the WebSocket", () => {
+  it("dual-link: Wi-Fi connect does not close a live Bluetooth link", () => {
     const connectBody = body("handleWifiConnect", "handleWifiDisconnect");
     const closeAt = connectBody.indexOf("await closeBluetoothForHandoff()");
     const dialAt = connectBody.indexOf("await wifiService.connect(wsUrl)");
-    expect(closeAt).toBeGreaterThan(-1);
-    expect(dialAt).toBeGreaterThan(closeAt);
-    expect(connectBody).toContain("await waitForTransportHandoff()");
+    // Dual-link: no forced handoff close; the other transport stays up.
+    expect(closeAt).toBe(-1);
+    expect(dialAt).toBeGreaterThan(-1);
+    expect(connectBody).not.toContain("await waitForTransportHandoff()");
   });
 
   it("handoff sends the safety stop, marks the close manual, and closes each radio", () => {
