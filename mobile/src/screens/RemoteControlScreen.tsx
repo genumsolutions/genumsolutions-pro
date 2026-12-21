@@ -169,7 +169,7 @@ function SettingsGroup({
   children: React.ReactNode;
 }) {
   return (
-    <View className="mt-1.5 rounded-xl border border-line bg-surface p-2">
+    <View className="mt-1.5 flex-1 min-w-[48%] rounded-xl border border-line bg-surface p-2">
       <View className="mb-1 flex-row items-center gap-1.5">
         {icon ? (
           <Feather name={icon} size={12} color="#475569" />
@@ -1439,6 +1439,7 @@ export function RemoteControlScreen({ navigation }: Props) {
               </Pressable>
             </View>
 
+            <View className="flex-row flex-wrap gap-2">
             {/* Group 1 — Car connection: the car's network rule plus the page
                 server.
 
@@ -1735,6 +1736,7 @@ export function RemoteControlScreen({ navigation }: Props) {
               </View>
             </SettingsGroup>
           
+                </View>
                 </ScrollView>
               </View>
             ) : showJoystick ? (
