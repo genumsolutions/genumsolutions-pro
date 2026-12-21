@@ -291,17 +291,6 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                   {d.name || d.address}
                 </Text>
                 <Text className="text-[9px] text-muted">SPP</Text>
-                {!btLinked ? (
-                  <Pressable
-                    onPress={() => void handleConnect(d)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Connect to ${d.name || d.address}`}
-                    className="rounded-full border border-line px-2 py-0.5"
-                    testID={`conn-saved-connect-${d.address}`}
-                  >
-                    <Text className="text-[9px] font-bold text-navy">Connect</Text>
-                  </Pressable>
-                ) : null}
                 <Pressable
                                       onPress={() => {
                       feedbackTap();
@@ -354,24 +343,16 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
             >
               <Text className="text-[9px] font-bold text-navy">Switch</Text>
             </Pressable>
-            <Pressable
-              onPress={() => {
-                feedbackTap();
-                Alert.alert("Forget this network?", `Remove ${carApName || "Car hotspot"}.`, [
-                  { text: "Cancel", style: "cancel" },
-                  { text: "Forget", style: "destructive", onPress: () => void requestRouter({ kind: "del", ssid: carApName || "BalanceBot_WiFi" }) },
-                ]);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={`Forget ${carApName || "Car hotspot"}`}
-              hitSlop={6}
-            >
-              <Feather name="trash-2" size={12} color="#94a3b8" />
-            </Pressable>
+
           </View>
 
-          {/* Saved routers (car truth) — merged left, switch + delete */}
-          {carNetworks.slice(0, 3).map((r) => (
+          {/* Saved routers (car truth) — merged left, switch + delete.
+              The car's own hotspot is shown above, so drop it here to avoid
+              a duplicate BalanceBot_WiFi row. */}
+          {carNetworks
+            .filter((r) => r !== (carApName || ""))
+            .slice(0, 3)
+            .map((r) => (
             <View
               key={r}
               className="flex-row items-center gap-1.5 rounded-lg border border-line bg-card px-2 py-1.5"
@@ -564,16 +545,18 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                         <Pressable
                           onPress={() => {
                             feedbackTap();
-                            if (wifiConnected) return;
+                            if (wifiConnected || connecting) return;
                             void handleConnect(d);
                           }}
-                          disabled={wifiConnected}
+                          disabled={wifiConnected || connecting}
                           accessibilityRole="button"
                           accessibilityLabel={`Connect to ${d.name || d.address}`}
-                          className={`rounded-md bg-select-bg px-2.5 py-1 ${wifiConnected ? "opacity-40" : ""}`}
+                          className={`rounded-md bg-select-bg px-2.5 py-1 ${wifiConnected || connecting ? "opacity-40" : ""}`}
                           testID={`conn-bt-connect-${d.address}`}
                         >
-                          <Text className="text-[10px] font-black text-select-ink">CONNECT</Text>
+                          <Text className="text-[10px] font-black text-select-ink">
+                            {connecting && connectingAddress === d.address ? "Connecting…" : "CONNECT"}
+                          </Text>
                         </Pressable>
                       </View>
                     ))
@@ -712,7 +695,7 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                   disabled={connecting || btLinked}
                   accessibilityRole="button"
                   accessibilityLabel="Connect to car"
-                  className="min-h-11 items-center justify-center rounded-lg bg-success py-2.5"
+                  className={`min-h-11 items-center justify-center rounded-lg bg-success py-2.5 ${connecting || btLinked ? "opacity-60" : ""}`}
                   testID="conn-wifi-connect"
                 >
                   <Text className="text-[11px] font-black uppercase tracking-wide text-white">

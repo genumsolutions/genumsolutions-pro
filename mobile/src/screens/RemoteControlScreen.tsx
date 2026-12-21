@@ -643,6 +643,7 @@ export function RemoteControlScreen({ navigation }: Props) {
   // Pads are the primary drive surface — show them by default for every mode;
   // users can still hide via Settings (choice lives for the session only).
   const [showJoystick, setShowJoystick] = useState(true);
+  const [reconnecting, setReconnecting] = useState(false);
   // Phase 2 (owner 2026-10-12): `showRouter` now opens the CONNECTIVITY panel
   // (BT + Wi-Fi + router management in one place). The connection method the
   // embedded ConnectionSection shows is owned HERE so the choice survives the
@@ -913,18 +914,23 @@ export function RemoteControlScreen({ navigation }: Props) {
       </Text>,
       <>
         <Pressable
-          onPress={() => {
+          onPress={async () => {
             feedbackTap();
-            // U-120 Phase C: the ONLY reconnect path — routes through the
-            // method that dropped (Bluetooth retry / Wi-Fi re-dial) and runs
-            // only because the user tapped Reconnect.
-            void handleReconnectConfirm();
+            setReconnecting(true);
+            try {
+              await handleReconnectConfirm();
+            } finally {
+              setReconnecting(false);
+            }
           }}
-          className="rounded-full bg-gold px-3 py-1.5"
+          disabled={reconnecting}
+          className={`rounded-full bg-gold px-3 py-1.5 ${reconnecting ? "opacity-60" : ""}`}
           hitSlop={6}
           testID="reconnect-retry"
         >
-          <Text className="text-[11px] font-bold text-white">Reconnect</Text>
+          <Text className="text-[11px] font-bold text-white">
+            {reconnecting ? "Reconnecting…" : "Reconnect"}
+          </Text>
         </Pressable>
         <Pressable
           onPress={() => {

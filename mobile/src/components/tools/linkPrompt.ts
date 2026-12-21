@@ -94,11 +94,11 @@ function factsLine(args: LinkPromptArgs): string {
 
 /** The one question the card asks — the method is the only detail kept. */
 const RECONNECT_BODY = (method: LinkPromptMethod, facts: string) =>
-  `The ${method} link is down, so controls are paused.${facts} Check the car is powered on and nearby. Reconnect makes one attempt; if the car is still starting, wait a moment before trying again.`;
+  `The ${method} link is down, so controls are paused.${facts} Reconnect makes one attempt;`;
 
 /** Cause copy when the car rebooted — a sentence, never the reset RECORD. */
 const RESTART_CAUSE_BODY = (method: LinkPromptMethod, facts: string) =>
-  `Your car restarted and the ${method} link is down.${facts} Wait for startup to finish, then tap Reconnect for one attempt or Cancel to stay disconnected.`;
+  `Your car restarted and the ${method} link is down.${facts} Tap Reconnect for one attempt.`;
 
 /**
  * The ONE decision: which prompt belongs on screen right now, given the live

@@ -344,7 +344,7 @@ describe("U-120 Phase C — reconnecting is never automatic", () => {
   it("the screen reconnects ONLY through the method-routing confirm", () => {
     // The button must not dial a transport directly anymore: Reconnect →
     // handleReconnectConfirm (Bluetooth retry vs Wi-Fi re-dial by method).
-    expect(screen).toContain("void handleReconnectConfirm();");
+    expect(screen).toContain("handleReconnectConfirm();");
     expect(screen).not.toContain("void handleSppsRetry();");
     expect(hub).toContain('reconnectMethod === "Wi-Fi"');
   });
