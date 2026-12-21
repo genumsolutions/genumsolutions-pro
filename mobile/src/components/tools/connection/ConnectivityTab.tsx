@@ -325,16 +325,48 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
             ))
           )}
 
-          {/* The car's own hotspot (the stable Wi-Fi target) */}
-          <View className="flex-row items-center gap-1.5 rounded-lg border border-line bg-card px-2 py-1.5">
+          {/* The car's own hotspot (the stable Wi-Fi target) — merged left */}
+          <View className="flex-row items-center gap-1.5 rounded-lg border border-line bg-card px-2 py-1.5" testID="conn-saved-hotspot">
             <Feather name="wifi" size={12} color={accent} />
             <Text numberOfLines={1} className="min-w-0 flex-1 text-[11px] font-semibold text-ink">
               {carApName || "Car hotspot"}
             </Text>
             <Text className="text-[9px] text-muted">WebSocket :81</Text>
+            <Pressable
+              onPress={async () => {
+                feedbackTap();
+                try {
+                  const entries = normalizeRouters(carNetworks, { ownApName: carApName, activeSsid: carSsid });
+                  const plan = planSwitch({ target: carApName || "BalanceBot_WiFi", entries, ownApName: carApName });
+                  const outcome = plan ? await runSwitchPlan(plan) : await requestRouter({ kind: "use", ssid: carApName || "BalanceBot_WiFi" });
+                  if (!outcome.ok) Alert.alert("Could not switch", outcome.reason);
+                } catch (e) {
+                  Alert.alert("Could not switch", e instanceof Error ? e.message : "Try again.");
+                }
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Switch bot to hotspot"
+              className="rounded-full border border-line px-2 py-0.5"
+            >
+              <Text className="text-[9px] font-bold text-navy">Switch</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                feedbackTap();
+                Alert.alert("Forget this network?", `Remove ${carApName || "Car hotspot"}.`, [
+                  { text: "Cancel", style: "cancel" },
+                  { text: "Forget", style: "destructive", onPress: () => void requestRouter({ kind: "del", ssid: carApName || "BalanceBot_WiFi" }) },
+                ]);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`Forget ${carApName || "Car hotspot"}`}
+              hitSlop={6}
+            >
+              <Feather name="trash-2" size={12} color="#94a3b8" />
+            </Pressable>
           </View>
 
-          {/* Saved routers (car truth) */}
+          {/* Saved routers (car truth) — merged left, switch + delete */}
           {carNetworks.slice(0, 3).map((r) => (
             <View
               key={r}
@@ -345,6 +377,38 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                 {r}
               </Text>
               <Text className="text-[9px] text-muted">router</Text>
+              <Pressable
+                onPress={async () => {
+                  feedbackTap();
+                  try {
+                    const entries = normalizeRouters(carNetworks, { ownApName: carApName, activeSsid: carSsid });
+                    const plan = planSwitch({ target: r, entries, ownApName: carApName });
+                    const outcome = plan ? await runSwitchPlan(plan) : await requestRouter({ kind: "use", ssid: r });
+                    if (!outcome.ok) Alert.alert("Could not switch", outcome.reason);
+                  } catch (e) {
+                    Alert.alert("Could not switch", e instanceof Error ? e.message : "Try again.");
+                  }
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={`Switch bot to ${r}`}
+                className="rounded-full border border-line px-2 py-0.5"
+              >
+                <Text className="text-[9px] font-bold text-navy">Switch</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  feedbackTap();
+                  Alert.alert("Forget this network?", `Remove ${r}.`, [
+                    { text: "Cancel", style: "cancel" },
+                    { text: "Forget", style: "destructive", onPress: () => void requestRouter({ kind: "del", ssid: r }) },
+                  ]);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={`Forget ${r}`}
+                hitSlop={6}
+              >
+                <Feather name="trash-2" size={12} color="#94a3b8" />
+              </Pressable>
             </View>
           ))}
 
@@ -464,7 +528,7 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                         : "No car found yet. Tap Scan for car."}
                     </Text>
                   ) : (
-                    sppDevices.map((d) => (
+                    sppDevices.filter((d) => d.bonded === true).map((d) => (
                       <View
                         key={d.address}
                         className="flex-row items-center gap-2 rounded-lg border border-line bg-card px-2 py-1.5"
@@ -614,84 +678,6 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                 </View>
               </View>
 
-              {/* Bot active network + switch targets (P2) */}
-              <View className="rounded-lg border border-line bg-card p-2" testID="conn-bot-network">
-                <View className="flex-row items-center justify-between">
-                  <Text className="text-[10px] font-black uppercase tracking-widest text-ink">
-                    Bot active network
-                  </Text>
-                  <Text className="text-[9px] font-bold text-muted">
-                    {carNetMatch ? "Phone on same network" : "Phone network differs"}
-                  </Text>
-                </View>
-                <Text numberOfLines={1} className="mt-0.5 text-[11px] font-bold text-ink">
-                  {carSsid || carApName || "unknown"}
-                </Text>
-                {phoneSsid ? (
-                  <Text numberOfLines={1} className="text-[9px] text-muted">
-                    Phone: {phoneSsid}
-                  </Text>
-                ) : null}
-                {routerSwitchNotice ? (
-                  <Pressable
-                    onPress={() => dismissRouterSwitchNotice?.()}
-                    className="mt-1 rounded-md border border-warn/40 bg-warn/10 px-2 py-1"
-                    testID="conn-router-switch-notice"
-                  >
-                    <Text className="text-[9px] font-bold text-warn">
-                      {`Bot moved to ${routerSwitchNotice}. Join it on this phone.`}
-                    </Text>
-                  </Pressable>
-                ) : null}
-                <Text className="mt-1.5 text-[9px] font-black uppercase tracking-widest text-muted">
-                  Switch bot to
-                </Text>
-                <View className="mt-0.5 gap-1">
-                  {[
-                    carApName || "BalanceBot_WiFi",
-                    ...carNetworks.filter((r) => r !== (carApName || "BalanceBot_WiFi")),
-                  ].map((ssid) => (
-                    <Pressable
-                      key={ssid}
-                      onPress={async () => {
-                        feedbackTap();
-                        try {
-                          const entries = normalizeRouters(carNetworks, {
-                            ownApName: carApName,
-                            activeSsid: carSsid,
-                          });
-                          const plan = planSwitch({
-                            target: ssid,
-                            entries,
-                            ownApName: carApName,
-                          });
-                          const outcome = plan
-                            ? await runSwitchPlan(plan)
-                            : await requestRouter({ kind: "use", ssid });
-                          if (!outcome.ok) {
-                            Alert.alert("Could not switch", outcome.reason);
-                          }
-                        } catch (e) {
-                          Alert.alert(
-                            "Could not switch",
-                            e instanceof Error ? e.message : "Try again.",
-                          );
-                        }
-                      }}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Switch bot to ${ssid}`}
-                      className="min-h-8 flex-row items-center justify-between rounded-md border border-line bg-surface px-2 py-1"
-                      testID={`conn-switch-${ssid}`}
-                    >
-                      <Text numberOfLines={1} className="min-w-0 flex-1 text-[10px] font-semibold text-ink">
-                        {ssid}
-                      </Text>
-                      <Text className="text-[9px] font-bold text-navy">Switch</Text>
-                    </Pressable>
-                  ))}
-                </View>
-              </View>
-
               <View className="flex-row items-center gap-1">
                 <Text className="text-[9px] font-bold text-muted">Protocol</Text>
                 {(["WebSocket", "UDP", "TCP", "HTTP"] as const).map((p, i) => (
@@ -735,12 +721,12 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                   }}
                   disabled={connecting || btLinked}
                   accessibilityRole="button"
-                  accessibilityLabel="Connect and switch to car"
+                  accessibilityLabel="Connect to car"
                   className="min-h-11 items-center justify-center rounded-lg bg-success py-2.5"
                   testID="conn-wifi-connect"
                 >
                   <Text className="text-[11px] font-black uppercase tracking-wide text-white">
-                    {connecting ? "Connecting…" : "⚡ Connect & Switch to Car"}
+                    {connecting ? "Connecting…" : "Connect to Car"}
                   </Text>
                 </Pressable>
               )}

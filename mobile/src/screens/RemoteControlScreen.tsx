@@ -1101,85 +1101,12 @@ export function RemoteControlScreen({ navigation }: Props) {
             start at the SAME shell inset, so the two bars line up on the left
             edge (the old px-1 pushed this row 4 px right of Back). */}
         <View className="mt-1 flex h-11 flex-shrink-0 flex-row items-center gap-1">
-          {btLinked ? (
-            <Pressable
-              onPress={() => {
-                feedbackTap();
-                void handleBtDisconnect();
-              }}
-              accessibilityRole="button"
-              accessibilityLabel="Disconnect Bluetooth"
-              testID="remote-disconnect-bt"
-              disabled={hub.disconnectingLink !== null}
-              accessibilityState={{
-                disabled: hub.disconnectingLink !== null,
-                busy: hub.disconnectingLink === "bluetooth",
-              }}
-              hitSlop={8}
-              className={`h-10 shrink-0 flex-row items-center gap-1.5 rounded-full border-2 border-line bg-card px-3.5 ${hub.disconnectingLink !== null ? "opacity-60" : "active:opacity-70"}`}
-            >
-              <Feather name="bluetooth" size={14} color="#64748b" />
-              <Text className="text-[12px] font-bold text-muted">
-                {hub.disconnectingLink === "bluetooth"
-                  ? "Disconnecting…"
-                  : "Bluetooth"}
-              </Text>
-              {hub.disconnectingLink === "bluetooth" ? (
-                <Feather name="clock" size={13} color="#64748b" />
-              ) : (
-                <Feather name="x-circle" size={14} color="#ef4444" />
-              )}
-            </Pressable>
-          ) : null}
-          {/* U-124 ⑥ (owner 2026-10-24, "when i connect the car through the
-              bluetooth method only … multiple disconnect buttons … another
-              wifi, which is duplicate"): BOTH Wi-Fi variants now require the
-              Wi-Fi link itself. The hotspot variant used to key on the
-              PHONE's network alone, so sitting on the car's own hotspot while
-              only Bluetooth was linked still offered a "disconnect Wi-Fi"
-              button for a link that was not up — a second Wi-Fi control in a
-              BT-only status bar. At most ONE Wi-Fi chip ever renders, and only
-              while there is a Wi-Fi link to tear down. */}
-          {wifiConnected ? (
-            <Pressable
-              onPress={() => {
-                feedbackTap();
-                void handleWifiDisconnect();
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={
-                onOwnHotspot
-                  ? "Disconnect Wi-Fi (hotspot)"
-                  : "Disconnect Wi-Fi (router)"
-              }
-              testID="remote-disconnect-wifi"
-              disabled={hub.disconnectingLink !== null}
-              accessibilityState={{
-                disabled: hub.disconnectingLink !== null,
-                busy: hub.disconnectingLink === "wifi",
-              }}
-              hitSlop={8}
-              className={`h-10 shrink-0 flex-row items-center gap-1.5 rounded-full border-2 border-line bg-card px-3.5 ${hub.disconnectingLink !== null ? "opacity-60" : "active:opacity-70"}`}
-            >
-              <Feather name="wifi" size={14} color="#64748b" />
-              <Text className="text-[12px] font-bold text-muted">
-                {hub.disconnectingLink === "wifi"
-                  ? "Disconnecting…"
-                  : onOwnHotspot
-                    ? "Wi-Fi (hotspot)"
-                    : "Wi-Fi (router)"}
-              </Text>
-              {hub.disconnectingLink === "wifi" ? (
-                <Feather name="clock" size={13} color="#64748b" />
-              ) : (
-                <Feather name="x-circle" size={14} color="#ef4444" />
-              )}
-            </Pressable>
-          ) : null}
+          {/* Disconnect is handled in the Connectivity tab; top bar no longer
+              duplicates it (owner: remove unnecessary duplicate). */}
           {/* Q2 default (owner): the compact telemetry line is the FIRST
-              thing dropped when the row gets tight — the disconnect chips and
-              the tab pills are controls and always fit. The same readings are
-              on the Telemetry tab and the readout column. */}
+              thing dropped when the row gets tight — the tab pills are controls
+              and always fit. The same readings are on the Telemetry tab and the
+              readout column. */}
           {isRobocar ? (
             <Text
               numberOfLines={1}
@@ -1210,6 +1137,7 @@ export function RemoteControlScreen({ navigation }: Props) {
                   setShowJoystick(true);
                   setUseJoystick(false);
                   setShowSettings(false);
+                  setShowRouter(false);
                 }}
                 hitSlop={6}
                 accessibilityRole="button"
@@ -1229,6 +1157,7 @@ export function RemoteControlScreen({ navigation }: Props) {
                   setShowJoystick(true);
                   setUseJoystick(true);
                   setShowSettings(false);
+                  setShowRouter(false);
                 }}
                 hitSlop={6}
                 accessibilityRole="button"
