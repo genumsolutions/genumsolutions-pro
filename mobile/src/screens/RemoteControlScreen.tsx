@@ -1522,7 +1522,35 @@ export function RemoteControlScreen({ navigation }: Props) {
                 </View>
               </View>
             </SettingsGroup>
-            {/* Restart car — its own tile, per the design. */}
+            {/* Max speed — its own tile, per the design. */}
+            <SettingsGroup title="Max speed" icon="activity">
+              <View className="mt-1 min-h-11 flex-row items-center justify-between">
+                <View className="flex-1 pr-3">
+                  <Text className="text-[10px] font-bold uppercase tracking-wide text-muted">
+                    Max speed
+                  </Text>
+                  <Text className="mt-0.5 text-[9px] text-muted">
+                    Cap on top speed for this car.
+                  </Text>
+                </View>
+                <View className="flex-row items-center gap-1">
+                  <Text className="font-mono text-[10px] font-bold text-ink">
+                    {maxSpeedCap}
+                  </Text>
+                  <StepperPill
+                    onPress={() => setMaxSpeedCap(maxSpeedCap - 5)}
+                    disabled={!canControl || maxSpeedCap <= SPEED_MIN}
+                    icon="minus"
+                  />
+                  <StepperPill
+                    onPress={() => setMaxSpeedCap(maxSpeedCap + 5)}
+                    disabled={!canControl || maxSpeedCap >= SPEED_MAX}
+                    icon="plus"
+                  />
+                </View>
+              </View>
+            </SettingsGroup>
+            {/* Restart — its own tile, per the design. */}
             <SettingsGroup title="Restart" icon="refresh-cw">
               <View className="mt-1 min-h-11 flex-row items-center justify-between">
                 <View className="flex-1 pr-3">
@@ -1551,34 +1579,6 @@ export function RemoteControlScreen({ navigation }: Props) {
                     {carRestarting ? "Restarting…" : "Restart"}
                   </Text>
                 </Pressable>
-              </View>
-            </SettingsGroup>
-            {/* Max speed — its own tile, per the design. */}
-            <SettingsGroup title="Max speed" icon="activity">
-              <View className="mt-1 min-h-11 flex-row items-center justify-between">
-                <View className="flex-1 pr-3">
-                  <Text className="text-[10px] font-bold uppercase tracking-wide text-muted">
-                    Max speed
-                  </Text>
-                  <Text className="mt-0.5 text-[9px] text-muted">
-                    Cap on top speed for this car.
-                  </Text>
-                </View>
-                <View className="flex-row items-center gap-1">
-                  <Text className="font-mono text-[10px] font-bold text-ink">
-                    {maxSpeedCap}
-                  </Text>
-                  <StepperPill
-                    onPress={() => setMaxSpeedCap(maxSpeedCap - 5)}
-                    disabled={!canControl || maxSpeedCap <= SPEED_MIN}
-                    icon="minus"
-                  />
-                  <StepperPill
-                    onPress={() => setMaxSpeedCap(maxSpeedCap + 5)}
-                    disabled={!canControl || maxSpeedCap >= SPEED_MAX}
-                    icon="plus"
-                  />
-                </View>
               </View>
             </SettingsGroup>
             {/* Group 4 — Danger zone, always LAST. Reset is a real action:
