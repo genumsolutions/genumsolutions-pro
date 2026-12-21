@@ -1517,11 +1517,11 @@ export function RemoteControlScreen({ navigation }: Props) {
               </View>
             </SettingsGroup>
             {/* Restart car — its own tile, per the design. */}
-            <SettingsGroup title="Restart car" icon="refresh-cw">
+            <SettingsGroup title="Restart" icon="refresh-cw">
               <View className="mt-1 min-h-11 flex-row items-center justify-between">
                 <View className="flex-1 pr-3">
                   <Text className="text-[10px] font-bold uppercase tracking-wide text-ink">
-                    Restart car
+                    Restart
                   </Text>
                   <Text className="mt-0.5 text-[9px] text-muted">
                     Reboots the car. Saved settings stay.
@@ -1537,39 +1537,8 @@ export function RemoteControlScreen({ navigation }: Props) {
                   }}
                   disabled={!linked || carRestarting}
                   accessibilityRole="button"
-                  accessibilityLabel="Restart car"
+                  accessibilityLabel="Restart"
                   testID="remote-restart-car"
-                  className={`rounded-full bg-navy px-4 py-2 active:opacity-70 ${!linked || carRestarting ? "opacity-40" : ""}`}
-                >
-                  <Text className="text-[11px] font-black text-white">
-                    {carRestarting ? "Restarting…" : "Restart"}
-                  </Text>
-                </Pressable>
-              </View>
-            </SettingsGroup>
-            {/* Restart bot — reboots the ESP32 firmware. */}
-            <SettingsGroup title="Restart bot" icon="power">
-              <View className="mt-1 min-h-11 flex-row items-center justify-between">
-                <View className="flex-1 pr-3">
-                  <Text className="text-[10px] font-bold uppercase tracking-wide text-ink">
-                    Restart bot
-                  </Text>
-                  <Text className="mt-0.5 text-[9px] text-muted">
-                    Reboots the bot firmware. Saved settings stay.
-                  </Text>
-                </View>
-                <Pressable
-                  onPress={() => {
-                    feedbackTap();
-                    const res = restartCar();
-                    if (!res.ok && res.error) {
-                      showConnectionMessage(res.error, "error");
-                    }
-                  }}
-                  disabled={!linked || carRestarting}
-                  accessibilityRole="button"
-                  accessibilityLabel="Restart bot"
-                  testID="remote-restart-bot"
                   className={`rounded-full bg-navy px-4 py-2 active:opacity-70 ${!linked || carRestarting ? "opacity-40" : ""}`}
                 >
                   <Text className="text-[11px] font-black text-white">
