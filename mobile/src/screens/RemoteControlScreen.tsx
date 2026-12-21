@@ -136,7 +136,10 @@ function StepperPill({
 }) {
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => {
+        feedbackTap();
+        onPress();
+      }}
       disabled={disabled}
       hitSlop={6}
       accessibilityRole="button"
