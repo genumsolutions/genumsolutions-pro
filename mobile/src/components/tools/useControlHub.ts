@@ -365,6 +365,10 @@ export function useControlHub(routeCategory?: string) {
   );
   const [scanning, setScanning] = useState(false);
   const [connecting, setConnecting] = useState(false);
+  // Owner 2026-12-22: the live step of a connect / reconnect attempt, shown as
+  // an animated progress line while the handoff runs (null when idle).
+  // Only the connect handlers write it.
+  const [connectStage, setConnectStage] = useState<string | null>(null);
   const [linkVerified, setLinkVerified] = useState(false);
   const [connectingAddress, setConnectingAddress] = useState<string | null>(
     null,
@@ -2126,6 +2130,7 @@ export function useControlHub(routeCategory?: string) {
           setSppStatus("connected");
           setSppStatusMsg(message ?? "Connected");
           setReconnectDue(false);
+          setConnectStage(null);
           // A-7: fresh link â€” drop any stub truth from the previous session
           // so the next car (or a re-flashed car) starts from the fallback
           // table until it reports per-token truth again (remote R-10 parity).
@@ -2276,6 +2281,7 @@ export function useControlHub(routeCategory?: string) {
           setConnected(true);
           setWifiConnected(true);
           setConnecting(false);
+          setConnectStage(null);
           setError(null);
           setReconnectDue(false);
           // A-7/R-10: fresh link â€” drop stale stub/avail truth from the old
@@ -2674,18 +2680,58 @@ export function useControlHub(routeCategory?: string) {
         !mountedRef.current || connectAttemptRef.current !== attemptId;
       setConnectingAddress(device.address);
       setError(null);
-      // Dual-link: connecting Bluetooth does NOT tear down a live Wi-Fi link.
+      setConnecting(true);
+      setConnectStage("Preparing Bluetooth connection…");
+      // Exclusive ownership on the car (firmware 1.0.9, owner rule 2026-12-22):
+      // the car serves ONE method while a client is connected and turns the
+      // other one off. So a live Wi-Fi link is closed FIRST, then the car gets
+      // its handoff pause, and only then is Bluetooth dialled. Dialling BT
+      // while the car still parks it was the "Bluetooth connect timed out"
+      // error.
       manualCloseRef.current = false;
+      try {
+        if (wifiService.isConnected) {
+          setConnectStage("Closing Wi-Fi link…");
+          showConnectionMessage("Closing Wi-Fi link…", "success");
+          await closeWifiForHandoff();
+          setConnectStage("Waiting for the car to switch to Bluetooth…");
+          showConnectionMessage(
+            "Waiting for the car to switch to Bluetooth…",
+            "success",
+          );
+          await waitForTransportHandoff();
+        }
+      } catch {
+        /* a close that fails still leaves the dial below to report the truth */
+      }
+      if (cancelled()) {
+        setConnecting(false);
+        setConnectingAddress(null);
+        setConnectStage(null);
+        return { ok: false, reason: "Cancelled." };
+      }
       try {
         if (cancelled()) {
           setConnecting(false);
           setConnectingAddress(null);
+          setConnectStage(null);
           return { ok: false, reason: "Cancelled." };
         }
         let lastBtError: unknown = null;
-        const btAttempts = 1;
+        const btAttempts = BT_HANDOFF_ATTEMPTS;
         for (let attempt = 0; attempt < btAttempts; attempt++) {
           if (cancelled()) break;
+          setConnectStage(
+            attempt === 0
+              ? "Opening Bluetooth…"
+              : `Retrying Bluetooth (${attempt + 1}/${btAttempts})…`,
+          );
+          showConnectionMessage(
+            attempt === 0
+              ? "Opening Bluetooth…"
+              : `Retrying Bluetooth (${attempt + 1}/${btAttempts})…`,
+            "success",
+          );
           try {
             await sppService.connect(device.address);
             lastBtError = null;
@@ -2707,6 +2753,7 @@ export function useControlHub(routeCategory?: string) {
           }
           setConnecting(false);
           setConnectingAddress(null);
+          setConnectStage(null);
           return { ok: false, reason: "Cancelled." };
         }
         if (lastBtError !== null) throw lastBtError;
@@ -2716,8 +2763,9 @@ export function useControlHub(routeCategory?: string) {
         setDeviceName(device.name);
         setConnecting(false);
         setConnectingAddress(null);
-        // The opposite transport is closed before this dial, matching the
-        // firmware's exclusive link ownership.
+        setConnectStage(null);
+        // The opposite transport was closed before this dial, matching the
+        // car's exclusive link ownership.
         showConnectionMessage(`Connected to ${device.name}`, "success");
         // Persist the chosen method with the device profile so the next
         // connect to this same device raises over the same radio.
@@ -2747,6 +2795,7 @@ export function useControlHub(routeCategory?: string) {
         // same native flow without a rethrow.
         setConnecting(false);
         setConnectingAddress(null);
+        setConnectStage(null);
         // Keep the found-device list: a failed connect must not force a new scan.
         setError(reason);
         if (mountedRef.current) showConnectionMessage(reason, "error");
@@ -2763,14 +2812,26 @@ export function useControlHub(routeCategory?: string) {
     setReconnectDue(false);
     setError(null);
     manualCloseRef.current = false;
+    // Owner 2026-12-22: the reconnect shows its own steps too (one stage line
+    // in the status card + one bottom notice, never two at once).
+    setConnecting(true);
+    setConnectStage("Reconnecting Bluetooth…");
+    showConnectionMessage("Reconnecting Bluetooth…", "success");
     try {
       await sppService.retryConnect();
     } catch (e) {
       if (mountedRef.current) {
-        setError(e instanceof Error ? e.message : "Retry failed");
+        const reason = e instanceof Error ? e.message : "Retry failed";
+        setError(reason);
+        showConnectionMessage(reason, "error");
+      }
+    } finally {
+      if (mountedRef.current) {
+        setConnecting(false);
+        setConnectStage(null);
       }
     }
-  }, []);
+  }, [showConnectionMessage]);
 
   // U-118 (owner 2026-10-20): the restart prompt's dedicated actions
   // (handleRestartReconnect / handleRestartDismiss) are GONE with the restart
@@ -2898,13 +2959,51 @@ export function useControlHub(routeCategory?: string) {
       // hotspot subnet, that gateway is tried FIRST; the remembered address
       // stays as fallback, then the findCarForUser() rescues below.
       const apUrl = carApWsUrlForPhoneIp(phoneIp);
+      // A reconnect starts from the START: when the phone is not on the car's
+      // own hotspot, look the car up first (hint -> mDNS -> last lease ->
+      // bounded sweep) and dial the address that answered before the
+      // remembered one — a stale lease must not cost a full dial timeout.
+      let discoveredHost: string | null = null;
+      if (!apUrl) {
+        setConnectStage("Finding the car on this network…");
+        showConnectionMessage("Finding the car on this network…", "success");
+        const looked = await findCarForUser();
+        if (cancelled()) {
+          setConnecting(false);
+          setConnectStage(null);
+          return { ok: false, reason: "Cancelled." };
+        }
+        if (looked.ok && looked.host) discoveredHost = looked.host;
+      }
       const dialUrls: string[] = [];
       if (apUrl) dialUrls.push(apUrl);
+      if (discoveredHost) {
+        const foundUrl = CAR_WS_URL(discoveredHost);
+        if (!dialUrls.includes(foundUrl)) dialUrls.push(foundUrl);
+      }
       if (!dialUrls.includes(rememberedUrl)) dialUrls.push(rememberedUrl);
-      // Dual-link: connecting Wi-Fi does NOT tear down a live Bluetooth link.
+      // Exclusive ownership on the car (firmware 1.0.9, owner rule 2026-12-22):
+      // close a live Bluetooth link first, wait for the car's handoff, then
+      // dial. The car serves one method at a time.
       manualCloseRef.current = false;
       setWirelessMethod("wifi");
       setConnecting(true);
+      setConnectStage("Preparing Wi-Fi connection…");
+      try {
+        if (sppService.isConnected || bleService.isConnected) {
+          setConnectStage("Closing Bluetooth link…");
+          showConnectionMessage("Closing Bluetooth link…", "success");
+          await closeBluetoothForHandoff();
+          setConnectStage("Waiting for the car to switch to Wi-Fi…");
+          showConnectionMessage(
+            "Waiting for the car to switch to Wi-Fi…",
+            "success",
+          );
+          await waitForTransportHandoff();
+        }
+      } catch {
+        /* the dial below reports the truth if the close failed */
+      }
       setLinkVerified(sppService.isConnected || bleService.isConnected || wifiService.isConnected);
       // Deliver over the ONE shared socket every hub reads -- the SAME
       // WebSocket the website page (http://192.168.245.1) uses for drive.
@@ -2926,6 +3025,12 @@ export function useControlHub(routeCategory?: string) {
         if (cancelled()) break;
         for (let attempt = 0; attempt < WIFI_HANDOFF_ATTEMPTS; attempt++) {
           if (cancelled()) break;
+          const stage =
+            attempt === 0
+              ? `Connecting to ${wsUrl.replace(/^wss?:\/\//, "")}…`
+              : `Retrying Wi-Fi (${attempt + 1}/${WIFI_HANDOFF_ATTEMPTS})…`;
+          setConnectStage(stage);
+          showConnectionMessage(stage, "success");
           await wifiService.connect(wsUrl);
           if (cancelled()) {
             try { await wifiService.disconnect(); } catch { /* ignore */ }
@@ -3082,7 +3187,10 @@ export function useControlHub(routeCategory?: string) {
         if (mountedRef.current) showConnectionMessage(reason, "error");
         return { ok: false, reason };
       } finally {
-        if (mountedRef.current) setConnecting(false);
+        if (mountedRef.current) {
+          setConnecting(false);
+          setConnectStage(null);
+        }
       }
     },
     [wifiUrl, phoneIp, showConnectionMessage, wirelessMethod, findCarForUser],
@@ -4789,6 +4897,7 @@ export function useControlHub(routeCategory?: string) {
     scanning,
     connecting,
     connectingAddress,
+    connectStage,
     wifiConnected,
     // R1: the WiFi socket is open AND the car has answered on it. Distinct
     // from wifiConnected's transport-only truth so the UI can say "linked,

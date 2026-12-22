@@ -68,7 +68,7 @@ function callbackBody(startMarker: string, endMarker: string): string {
 }
 
 describe("transport handoff ordering", () => {
-  it("dual-link: Bluetooth dials without closing a live Wi-Fi link", () => {
+  it("exclusive: Bluetooth closes a live Wi-Fi link, then settles, then dials", () => {
     const body = callbackBody(
       "const handleConnect = useCallback(",
       "const handleSppsRetry = useCallback(",
@@ -76,13 +76,13 @@ describe("transport handoff ordering", () => {
     const closeAt = body.indexOf("await closeWifiForHandoff()");
     const settleAt = body.indexOf("await waitForTransportHandoff()");
     const dialAt = body.indexOf("await sppService.connect(device.address)");
-    // Dual-link: no forced handoff close; the other transport stays up.
-    expect(closeAt).toBe(-1);
-    expect(settleAt).toBe(-1);
-    expect(dialAt).toBeGreaterThan(-1);
+    // Owner 2026-12-22 (firmware 1.0.9): one method at a time on the car.
+    expect(closeAt).toBeGreaterThan(-1);
+    expect(settleAt).toBeGreaterThan(closeAt);
+    expect(dialAt).toBeGreaterThan(settleAt);
   });
 
-  it("dual-link: Wi-Fi dials without closing a live Bluetooth link", () => {
+  it("exclusive: Wi-Fi closes a live Bluetooth link, then settles, then dials", () => {
     const body = callbackBody(
       "const handleWifiConnect = useCallback(",
       "const handleWifiDisconnect = useCallback(",
@@ -90,10 +90,9 @@ describe("transport handoff ordering", () => {
     const closeAt = body.indexOf("await closeBluetoothForHandoff()");
     const settleAt = body.indexOf("await waitForTransportHandoff()");
     const dialAt = body.indexOf("await wifiService.connect(wsUrl)");
-    // Dual-link: no forced handoff close; the other transport stays up.
-    expect(closeAt).toBe(-1);
-    expect(settleAt).toBe(-1);
-    expect(dialAt).toBeGreaterThan(-1);
+    expect(closeAt).toBeGreaterThan(-1);
+    expect(settleAt).toBeGreaterThan(closeAt);
+    expect(dialAt).toBeGreaterThan(settleAt);
   });
 
   it("marks the outgoing link as manual and sends a safe stop before closing", () => {

@@ -1,29 +1,35 @@
 // =====================================================================
-// connection/ConnectivityTab — the 2026-12-21 redesign.
+// connection/ConnectivityTab — the 2026-12-22 action layout.
 //
 // The owner's design (three reference screens + the connectivity architecture
 // PDF, root folder): a LANDSCAPE two-pane surface.
 //
-//   LEFT (35%)  CONNECTION STATUS card (pill, target, protocol, one action)
-//               + SAVED PROFILES / RECENT DEVICES (one tap to reconnect).
+//   LEFT (35%)  CONNECTION STATUS card (pill, target, protocol, animated
+//               progress while connecting, ONE Disconnect button) + SAVED
+//               PROFILES / RECENT DEVICES (one tap to reconnect).
 //   RIGHT (65%) five method tabs: Bluetooth | Wi-Fi | Wired USB | RF Bridge |
 //               Cloud. Only Bluetooth and Wi-Fi are wired; the other three are
 //               marked SOON and open one honest "coming in V2.0" panel.
 //
-// Scope rule from the owner: "focus on completing the bluetooth and the wifi
-// method for now and keep other remaining on the coming soon part."
+// Owner rule 2026-12-22 (P-05):
+//   - the DISCONNECT button lives ONLY in the left half, in the top
+//     CONNECTION STATUS card — never in the Bluetooth / Wi-Fi bodies;
+//   - the CONNECT button lives ONLY in the right half (the method body), ONE
+//     button with the SAME design for every method;
+//   - the connect flow shows its steps (Closing…, Waiting…, Opening…) with an
+//     animation, and every step is announced once (no duplicate notices).
 //
-// This component does not decide anything about the link. It renders the hub's
-// facts and calls the hub's existing actions (handleScan / handleConnect /
-// handleWifiConnect / cancelConnect / handleBtDisconnect / handleWifiDisconnect
-// / handleWifiProvision / routerAdd). ConnectionSection stays untouched as the
-// in-depth manager (Wi-Fi router add/edit/switch) and is still used where it
-// already is.
+// The car serves ONE method while a client is connected (firmware 1.0.9) and
+// turns the other off; both are offered again when nothing is connected. The
+// hub's handlers close the live sibling before dialling, so the tab never
+// offers a connect that can only fail while a link is live.
 // =====================================================================
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   Alert,
+  Animated,
+  Easing,
   Pressable,
   ScrollView,
   Text,
@@ -69,6 +75,13 @@ const SOON_CARDS: { title: string; note: string; icon: React.ComponentProps<type
   { title: "Cloud MQTT / Internet", note: "Remote control, telemetry and GPS from anywhere", icon: "cloud" },
 ];
 
+// ONE connect-button design for every method (owner P-05: "same design for
+// all the methods"). Bluetooth and Wi-Fi both render this exact block.
+const CONNECT_BTN =
+  "min-h-11 items-center justify-center rounded-lg bg-success py-2.5";
+const CONNECT_BTN_TXT =
+  "text-[11px] font-black uppercase tracking-wide text-white";
+
 export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProps) {
   const accent = useAccentColor();
   const [tab, setTab] = useState<TabId>("wifi");
@@ -92,6 +105,9 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
   const [wifiMode, setWifiMode] = useState<WifiMode>("auto");
   const [hostDraft, setHostDraft] = useState<string | null>(null);
   const [portDraft, setPortDraft] = useState("81");
+  // The Bluetooth device the ONE Connect button dials (default: first paired
+  // car). Tapping a paired row selects it; the row itself never dials.
+  const [selectedBt, setSelectedBt] = useState<string | null>(null);
 
   const {
     error,
@@ -101,17 +117,12 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
     btLinked,
     wifiConnected,
     connecting,
-    connectingAddress,
+    connectStage,
     carApName,
     carSsid,
     carNetworks,
     carNetworkHint,
-    carNetMatch,
     phoneSsid,
-    routerSwitchNotice,
-    dismissRouterSwitchNotice,
-    requestRouter,
-    setCarNetworkHint,
     handleScan,
     handleConnect,
     handleWifiConnect,
@@ -120,6 +131,8 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
     handleWifiDisconnect,
     forgetBluetoothDevice,
     runSwitchPlan,
+    requestRouter,
+    setCarNetworkHint,
   } = hub;
 
   const anyLink = btLinked || wifiConnected;
@@ -130,11 +143,23 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
     : wifiConnected
       ? "wifi"
       : null;
-  const status = connecting ? "CONNECTING" : anyLink ? "CONNECTED" : "OFFLINE";
+  // `busy` covers the whole attempt, including the steps after a transport
+  // reports disconnected during a handoff (connectStage stays set until the
+  // attempt ends, so the progress line never blinks off).
+  const busy = connecting || connectStage != null;
+  const status = busy ? "CONNECTING" : anyLink ? "CONNECTED" : "OFFLINE";
   const liveBt = useMemo(
     () => sppDevices.find((d) => (d as { connected?: boolean }).connected),
     [sppDevices],
   );
+  const bondedDevices = useMemo(
+    () => sppDevices.filter((d) => d.bonded === true),
+    [sppDevices],
+  );
+  const selectedDevice =
+    bondedDevices.find((d) => d.address === selectedBt) ??
+    bondedDevices[0] ??
+    null;
   const target = btLinked
     ? liveBt?.name || liveBt?.address || "Bluetooth car"
     : wifiConnected
@@ -142,10 +167,8 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
         ? `${carApName} (Wi-Fi Direct)`
         : "Wi-Fi link"
       : "No car selected";
-  const protocolLine = connecting
-    ? connectingAddress
-      ? `Connecting via ${connectingAddress}…`
-      : "Opening the link…"
+  const protocolLine = busy
+    ? connectStage ?? "Opening the link…"
     : btLinked
       ? "Bluetooth SPP"
       : wifiConnected
@@ -154,7 +177,35 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
 
   const host = hostDraft ?? carNetworkHint ?? (wifiMode === "ap" ? "192.168.245.1" : CAR_MDNS_HOST);
 
+  // ---- connect-step animation: a pulsing dot + a sliding progress bar ----
+  const pulse = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!busy) {
+      pulse.setValue(0);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, {
+          toValue: 1,
+          duration: 650,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulse, {
+          toValue: 0,
+          duration: 650,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [busy, pulse]);
+
   const connectWifi = () => {
+    if (busy || anyLink) return;
     if (wifiMode === "hotspot") {
       // The car joins the phone hotspot; find it on this phone's network.
       void handleWifiConnect();
@@ -172,6 +223,11 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
     if (!cleanHost) return;
     const port = portDraft.trim() || "81";
     void handleWifiConnect(`ws://${cleanHost}:${port}`);
+  };
+
+  const connectBluetooth = () => {
+    if (busy || anyLink || !selectedDevice) return;
+    void handleConnect(selectedDevice);
   };
 
   return (
@@ -236,23 +292,85 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
               </Text>
             ) : null}
 
-            {connecting ? (
+            {/* The ONE action area of the tab (owner P-05/P-06):
+                - while a connect / reconnect runs: animated step + Cancel;
+                - while a link is live: the ONLY Disconnect button of the whole
+                  Connectivity tab, here in the top Connection status card.
+                The right-hand method bodies never carry a Disconnect. */}
+            {busy ? (
+              <View className="mt-2 gap-1.5" testID="conn-progress">
+                <View className="flex-row items-center gap-1.5">
+                  <Animated.View
+                    style={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: 4,
+                      backgroundColor: accent,
+                      opacity: pulse.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [0.25, 1],
+                      }),
+                      transform: [
+                        {
+                          scale: pulse.interpolate({
+                            inputRange: [0, 1],
+                            outputRange: [0.8, 1.4],
+                          }),
+                        },
+                      ],
+                    }}
+                  />
+                  <Text
+                    numberOfLines={2}
+                    className="min-w-0 flex-1 text-[10px] font-bold text-ink"
+                    testID="conn-progress-stage"
+                  >
+                    {connectStage ?? "Working…"}
+                  </Text>
+                </View>
+                <View className="h-1 overflow-hidden rounded-full bg-line">
+                  <Animated.View
+                    style={{
+                      width: "40%",
+                      height: 4,
+                      borderRadius: 2,
+                      backgroundColor: accent,
+                      opacity: pulse.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [0.25, 1],
+                      }),
+                    }}
+                  />
+                </View>
+                <Pressable
+                  onPress={() => {
+                    feedbackTap();
+                    cancelConnect?.();
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Cancel connection"
+                  className="min-h-9 items-center justify-center rounded-lg border border-danger/60 bg-danger/15 py-1.5"
+                  testID="conn-cancel"
+                >
+                  <Text className="text-[11px] font-bold text-danger">Cancel Connection</Text>
+                </Pressable>
+              </View>
+            ) : anyLink ? (
               <Pressable
                 onPress={() => {
                   feedbackTap();
-                  cancelConnect?.();
+                  if (btLinked) void handleBtDisconnect();
+                  else void handleWifiDisconnect();
                 }}
                 accessibilityRole="button"
-                accessibilityLabel="Cancel connection"
+                accessibilityLabel={btLinked ? "Disconnect Bluetooth" : "Disconnect Wi-Fi"}
                 className="mt-2 min-h-9 items-center justify-center rounded-lg border border-danger/60 bg-danger/15 py-1.5"
-                testID="conn-cancel"
+                testID="conn-status-disconnect"
               >
-                <Text className="text-[11px] font-bold text-danger">Cancel Connection</Text>
+                <Text className="text-[11px] font-bold text-danger">
+                  {btLinked ? "Disconnect Bluetooth" : "Disconnect Wi-Fi"}
+                </Text>
               </Pressable>
-            ) : anyLink ? (
-              <Text className="mt-2 text-[9px] leading-3 text-muted">
-                Connected. Use Disconnect on the card below.
-              </Text>
             ) : (
               <Text className="mt-2 text-[9px] leading-3 text-muted">
                 Ready to pair. Pick Bluetooth or Wi-Fi on the right.
@@ -270,7 +388,7 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
               <Text className="text-[10px] text-muted">No saved car yet.</Text>
             </View>
           ) : (
-            sppDevices.filter((d) => d.bonded === true).slice(0, 4).map((d) => (
+            bondedDevices.slice(0, 4).map((d) => (
               <View
                 key={d.address}
                 className="flex-row items-center gap-1.5 rounded-lg border border-line bg-card px-2 py-1.5"
@@ -282,21 +400,21 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                 </Text>
                 <Text className="text-[9px] text-muted">SPP</Text>
                 <Pressable
-                                      onPress={() => {
-                      feedbackTap();
-                      Alert.alert(
-                        "Forget this car?",
-                        `Remove ${d.name || d.address} from saved cars.`,
-                        [
-                          { text: "Cancel", style: "cancel" },
-                          {
-                            text: "Forget",
-                            style: "destructive",
-                            onPress: () => void forgetBluetoothDevice(d.address),
-                          },
-                        ],
-                      );
-                    }}
+                  onPress={() => {
+                    feedbackTap();
+                    Alert.alert(
+                      "Forget this car?",
+                      `Remove ${d.name || d.address} from saved cars.`,
+                      [
+                        { text: "Cancel", style: "cancel" },
+                        {
+                          text: "Forget",
+                          style: "destructive",
+                          onPress: () => void forgetBluetoothDevice(d.address),
+                        },
+                      ],
+                    );
+                  }}
                   accessibilityRole="button"
                   accessibilityLabel={`Forget ${d.name || d.address}`}
                   hitSlop={6}
@@ -468,93 +586,84 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                 </View>
               </View>
 
-              {btLinked ? (
-                <View className="rounded-lg border border-success/40 bg-success/10 p-2" testID="conn-bt-connected">
-                  <View className="flex-row items-center gap-1.5">
-                    <Feather name="link" size={13} color={accent} />
-                    <Text className="text-[11px] font-black text-ink">Connected · Classic SPP</Text>
-                  </View>
-                  <Text numberOfLines={1} className="mt-0.5 text-[10px] text-muted">
-                    {target}
-                  </Text>
-                  <Pressable
-                    onPress={() => {
-                      feedbackTap();
-                      void handleBtDisconnect();
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel="Disconnect Bluetooth"
-                    className="mt-1.5 min-h-8 items-center justify-center rounded-lg border border-danger/60 bg-danger/15 py-1"
-                    testID="conn-bt-disconnect"
-                  >
-                    <Text className="text-[10px] font-bold text-danger">Disconnect</Text>
-                  </Pressable>
-                </View>
+              <Pressable
+                onPress={() => {
+                  feedbackTap();
+                  void handleScan();
+                }}
+                disabled={sppSupported === false || (sppStatus as string) === "scanning" || anyLink}
+                accessibilityRole="button"
+                accessibilityLabel="Scan for car"
+                className="min-h-9 flex-row items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3"
+                testID="conn-bt-scan"
+              >
+                <Feather name="search" size={12} color={accent} />
+                <Text className="text-[11px] font-bold text-ink">
+                  {(sppStatus as string) === "scanning" ? "Scanning…" : "Scan for car"}
+                </Text>
+              </Pressable>
+
+              {bondedDevices.length === 0 ? (
+                <Text className="py-2 text-center text-[10px] text-muted">
+                  {(sppStatus as string) === "scanning"
+                    ? "Scanning for nearby car…"
+                    : "No paired car found yet. Pair the car in phone Bluetooth settings, then tap Scan for car."}
+                </Text>
               ) : (
-                <>
-                  <Pressable
-                    onPress={() => {
-                      feedbackTap();
-                      void handleScan();
-                    }}
-                    disabled={sppSupported === false || (sppStatus as string) === "scanning" || wifiConnected}
-                    accessibilityRole="button"
-                    accessibilityLabel="Scan for car"
-                    className="min-h-9 flex-row items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3"
-                    testID="conn-bt-scan"
-                  >
-                    <Feather name="search" size={12} color={accent} />
-                    <Text className="text-[11px] font-bold text-ink">
-                      {(sppStatus as string) === "scanning" ? "Scanning…" : "Scan for car"}
-                    </Text>
-                  </Pressable>
-                  {sppDevices.length === 0 ? (
-                    <Text className="py-2 text-center text-[10px] text-muted">
-                      {(sppStatus as string) === "scanning"
-                        ? "Scanning for nearby car…"
-                        : "No car found yet. Tap Scan for car."}
-                    </Text>
-                  ) : (
-                    sppDevices.filter((d) => d.bonded === true).map((d) => (
-                      <View
-                        key={d.address}
-                        className="flex-row items-center gap-2 rounded-lg border border-line bg-card px-2 py-1.5"
-                        testID={`conn-bt-found-${d.address}`}
-                      >
-                        <Feather name="bluetooth" size={12} color={accent} />
-                        <View className="min-w-0 flex-1">
-                          <Text numberOfLines={1} className="text-[11px] font-semibold text-ink">
-                            {d.name || d.address}
-                          </Text>
-                          <Text className="text-[9px] text-muted">
-                            {(d as { rssi?: number }).rssi != null
-                              ? `${(d as { rssi?: number }).rssi} dBm`
-                              : d.address}
-                          </Text>
-                        </View>
-                        <Pressable
-                          onPress={() => {
-                            feedbackTap();
-                            if (wifiConnected || connecting) return;
-                            void handleConnect(d);
-                          }}
-                          disabled={wifiConnected || connecting}
-                          accessibilityRole="button"
-                          accessibilityLabel={`Connect to ${d.name || d.address}`}
-                          className={`rounded-md bg-select-bg px-2.5 py-1 ${wifiConnected || connecting ? "opacity-40" : ""}`}
-                          testID={`conn-bt-connect-${d.address}`}
-                        >
-                          <Text className="text-[10px] font-black text-select-ink">
-                            {connecting && connectingAddress === d.address ? "Connecting…" : "CONNECT"}
-                          </Text>
-                        </Pressable>
+                bondedDevices.map((d) => {
+                  const picked = selectedDevice?.address === d.address;
+                  return (
+                    <Pressable
+                      key={d.address}
+                      onPress={() => {
+                        if (anyLink || busy) return;
+                        feedbackTap();
+                        setSelectedBt(d.address);
+                      }}
+                      disabled={anyLink || busy}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Select ${d.name || d.address}`}
+                      accessibilityState={{ selected: picked }}
+                      className={`flex-row items-center gap-2 rounded-lg border px-2 py-1.5 ${
+                        picked ? "border-select-ink bg-select-bg" : "border-line bg-card"
+                      } ${anyLink || busy ? "opacity-60" : ""}`}
+                      testID={`conn-bt-found-${d.address}`}
+                    >
+                      <Feather name="bluetooth" size={12} color={picked ? accent : "#64748b"} />
+                      <View className="min-w-0 flex-1">
+                        <Text numberOfLines={1} className="text-[11px] font-semibold text-ink">
+                          {d.name || d.address}
+                        </Text>
+                        <Text className="text-[9px] text-muted">
+                          {(d as { rssi?: number }).rssi != null
+                            ? `${(d as { rssi?: number }).rssi} dBm`
+                            : d.address}
+                        </Text>
                       </View>
-                    ))
-                  )}
-                </>
+                      {picked ? <Feather name="check" size={13} color={accent} /> : null}
+                    </Pressable>
+                  );
+                })
               )}
 
-
+              {/* The ONE connect button of this method (right half only). */}
+              <Pressable
+                onPress={() => {
+                  feedbackTap();
+                  connectBluetooth();
+                }}
+                disabled={!selectedDevice || busy || anyLink}
+                accessibilityRole="button"
+                accessibilityLabel="Connect via Bluetooth"
+                className={`${CONNECT_BTN} ${
+                  !selectedDevice || busy || anyLink ? "opacity-60" : ""
+                }`}
+                testID="conn-bt-connect"
+              >
+                <Text className={CONNECT_BTN_TXT}>
+                  {busy ? "Connecting…" : anyLink ? "Connected" : "Connect via Bluetooth"}
+                </Text>
+              </Pressable>
             </View>
           ) : null}
 
@@ -654,45 +763,23 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                   : "Connect via Bluetooth first if you need to configure the car's Wi-Fi router."}
               </Text>
 
-              {wifiConnected && !connecting ? (
-                <View
-                  className="min-h-10 flex-row items-center gap-2 rounded-lg border border-success/40 bg-success/10 px-2 py-1.5"
-                  testID="conn-wifi-connected"
-                >
-                  <Feather name="wifi" size={13} color={accent} />
-                  <Text className="min-w-0 flex-1 text-[11px] font-black text-ink">
-                    {`CONNECTED · Wi-Fi · ${host}`}
-                  </Text>
-                  <Pressable
-                    onPress={() => {
-                      feedbackTap();
-                      void handleWifiDisconnect();
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel="Disconnect Wi-Fi"
-                    className="min-h-8 rounded-lg border border-danger/60 bg-danger/15 px-2 py-1"
-                    testID="conn-wifi-disconnect"
-                  >
-                    <Text className="text-[10px] font-bold text-danger">Disconnect</Text>
-                  </Pressable>
-                </View>
-              ) : (
-                <Pressable
-                  onPress={() => {
-                    feedbackTap();
-                    connectWifi();
-                  }}
-                  disabled={connecting || btLinked}
-                  accessibilityRole="button"
-                  accessibilityLabel="Connect to car"
-                  className={`min-h-11 items-center justify-center rounded-lg bg-success py-2.5 ${connecting || btLinked ? "opacity-60" : ""}`}
-                  testID="conn-wifi-connect"
-                >
-                  <Text className="text-[11px] font-black uppercase tracking-wide text-white">
-                    {connecting ? "Connecting…" : "Connect to Car"}
-                  </Text>
-                </Pressable>
-              )}
+              {/* The ONE connect button of this method (right half only) —
+                  the same design as the Bluetooth one above. */}
+              <Pressable
+                onPress={() => {
+                  feedbackTap();
+                  connectWifi();
+                }}
+                disabled={busy || anyLink}
+                accessibilityRole="button"
+                accessibilityLabel="Connect via Wi-Fi"
+                className={`${CONNECT_BTN} ${busy || anyLink ? "opacity-60" : ""}`}
+                testID="conn-wifi-connect"
+              >
+                <Text className={CONNECT_BTN_TXT}>
+                  {busy ? "Connecting…" : anyLink ? "Connected" : "Connect via Wi-Fi"}
+                </Text>
+              </Pressable>
             </View>
           ) : null}
 

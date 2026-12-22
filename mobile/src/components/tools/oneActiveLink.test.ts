@@ -75,26 +75,29 @@ describe("exclusive transport handoff", () => {
     expect(sppStatusCases().length).toBeGreaterThanOrEqual(3);
   });
 
-  it("dual-link: Bluetooth connect does not close a live Wi-Fi link", () => {
+  it("exclusive: Bluetooth connect closes a live Wi-Fi link before dialling", () => {
     const connectBody = body("handleConnect", "handleSppsRetry");
     const closeAt = connectBody.indexOf("await closeWifiForHandoff()");
+    const settleAt = connectBody.indexOf("await waitForTransportHandoff()");
     const dialAt = connectBody.indexOf(
       "await sppService.connect(device.address)",
     );
-    // Dual-link: no forced handoff close; the other transport stays up.
-    expect(closeAt).toBe(-1);
-    expect(dialAt).toBeGreaterThan(-1);
-    expect(connectBody).not.toContain("await waitForTransportHandoff()");
+    // Owner 2026-12-22 (firmware 1.0.9): the car serves ONE method at a time,
+    // so the app closes the live sibling and waits for the handoff before the
+    // dial. Dialling while the car still parks it was the BT timeout.
+    expect(closeAt).toBeGreaterThan(-1);
+    expect(settleAt).toBeGreaterThan(closeAt);
+    expect(dialAt).toBeGreaterThan(settleAt);
   });
 
-  it("dual-link: Wi-Fi connect does not close a live Bluetooth link", () => {
+  it("exclusive: Wi-Fi connect closes a live Bluetooth link before dialling", () => {
     const connectBody = body("handleWifiConnect", "handleWifiDisconnect");
     const closeAt = connectBody.indexOf("await closeBluetoothForHandoff()");
+    const settleAt = connectBody.indexOf("await waitForTransportHandoff()");
     const dialAt = connectBody.indexOf("await wifiService.connect(wsUrl)");
-    // Dual-link: no forced handoff close; the other transport stays up.
-    expect(closeAt).toBe(-1);
-    expect(dialAt).toBeGreaterThan(-1);
-    expect(connectBody).not.toContain("await waitForTransportHandoff()");
+    expect(closeAt).toBeGreaterThan(-1);
+    expect(settleAt).toBeGreaterThan(closeAt);
+    expect(dialAt).toBeGreaterThan(settleAt);
   });
 
   it("handoff sends the safety stop, marks the close manual, and closes each radio", () => {
