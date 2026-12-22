@@ -409,7 +409,7 @@ export function WifiPanel({
                     compete with the one action that matters, switching. Only
                     rendered when this list owns management (the Remote's
                     Connectivity panel does it now — see `manage`). */}
-                {(r.state === "saved" || r.state === "active") && manage ? (
+                {r.state === "saved" && manage ? (
                   <View className="flex-row items-center gap-1.5 pr-2">
                     {/* U-93: Edit = set a new password for this network. */}
                     <Pressable

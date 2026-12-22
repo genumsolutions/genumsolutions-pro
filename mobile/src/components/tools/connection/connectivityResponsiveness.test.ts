@@ -376,7 +376,7 @@ describe("2026-12-20 — Connectivity is THREE separate, scrollable sections", (
     expect(panel).toContain("disabled:\n                      !reachable ||");
     expect(panel).toContain("disabled={!canAdd}");
     expect(panel).toContain(
-      '(r.state === "saved" || r.state === "active") && manage',
+      'r.state === "saved" && manage',
     );
     // edit + forget are car commands too (2 render sites); the scan already
     // carried this exact gate, so the string appears three times — never two.

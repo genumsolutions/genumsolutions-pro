@@ -250,19 +250,9 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                 <Text className="text-[11px] font-bold text-danger">Cancel Connection</Text>
               </Pressable>
             ) : anyLink ? (
-              <Pressable
-                onPress={() => {
-                  feedbackTap();
-                  if (btLinked) void handleBtDisconnect();
-                  else if (wifiConnected) void handleWifiDisconnect();
-                }}
-                accessibilityRole="button"
-                accessibilityLabel="Disconnect"
-                className="mt-2 min-h-9 items-center justify-center rounded-lg border border-danger/60 bg-danger/15 py-1.5"
-                testID={btLinked ? "conn-disconnect-bt" : "conn-disconnect-wifi"}
-              >
-                <Text className="text-[11px] font-bold text-danger">Disconnect</Text>
-              </Pressable>
+              <Text className="mt-2 text-[9px] leading-3 text-muted">
+                Connected. Use Disconnect on the card below.
+              </Text>
             ) : (
               <Text className="mt-2 text-[9px] leading-3 text-muted">
                 Ready to pair. Pick Bluetooth or Wi-Fi on the right.
