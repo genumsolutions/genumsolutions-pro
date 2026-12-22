@@ -96,7 +96,9 @@ import {
 } from "./connection/commands";
 import { deriveRouters } from "./connection/routerMemory";
 import {
+  CAR_AP_WS_URL,
   carApWsUrlForPhoneIp,
+  carIsOnOwnHotspot,
   isCarApGateway,
   phoneIpOnCarApSubnet,
 } from "./connection/dial";
@@ -2902,10 +2904,37 @@ export function useControlHub(routeCategory?: string) {
     }
   }, []);
 
+  // 2026-12-22 (owner): the car's STATE/JSON carries SSID=<the network it is
+  // ACTUALLY on> and AP=<its own hotspot name>. Wait for one such frame so the
+  // selected Wi-Fi mode can be checked against car truth instead of guessed.
+  const readCarNetwork = useCallback(
+    (): Promise<{ ssid: string | null; ap: string | null }> => {
+      return new Promise((resolve) => {
+        let done = false;
+        let timer: ReturnType<typeof setTimeout> | null = null;
+        const finish = (v: { ssid: string | null; ap: string | null }) => {
+          if (done) return;
+          done = true;
+          if (timer !== null) clearTimeout(timer);
+          off();
+          resolve(v);
+        };
+        const off = wifiService.onTelemetry((t) => {
+          if (t.ssid !== undefined || t.ap !== undefined) {
+            finish({ ssid: t.ssid ?? null, ap: t.ap ?? null });
+          }
+        });
+        timer = setTimeout(() => finish({ ssid: null, ap: null }), 2000);
+        void wifiService.requestState().catch(() => {});
+      });
+    },
+    [],
+  );
+
   // The firmware grants one transport ownership at a time. Switching methods
   // must close the current transport before dialing the requested one.
   const handleWifiConnect = useCallback(
-    async (overrideUrl?: string) => {
+    async (overrideUrl?: string, wifiMode?: "auto" | "ap" | "hotspot") => {
       // A new attempt supersedes any earlier in-flight attempt.
       const attemptId = ++connectAttemptRef.current;
       const cancelled = () =>
@@ -2926,6 +2955,21 @@ export function useControlHub(routeCategory?: string) {
       // this handler in the SAME tick -- the `wifiUrl` state has not re-rendered
       // yet, so a first connect would dial the bundled default instead of the
       // restored address. An explicit override is dialled directly.
+      // 2026-12-22 (owner): each Wi-Fi mode must mean what it says.
+      //   ap      - Direct Car AP: dial ONLY the car's own hotspot gateway, and
+      //             only while this phone sits on the car's hotspot subnet.
+      //   hotspot - Phone Hotspot: reach the car on THIS phone's network; the
+      //             car must not be on its own hotspot.
+      //   auto    - Auto-Scan: look the car up and dial what answers.
+      const mode: "auto" | "ap" | "hotspot" = wifiMode ?? "auto";
+      if (mode === "ap" && phoneIp && !phoneIpOnCarApSubnet(phoneIp)) {
+        const reason = `This phone is not on the car's hotspot${
+          carApName ? ` (${carApName})` : ""
+        }. Join the car's hotspot in the phone's Wi-Fi settings first, then connect with Direct Car AP.`;
+        setError(reason);
+        showConnectionMessage(reason, "error");
+        return { ok: false, reason };
+      }
       let effectiveUrl = overrideUrl?.trim() || wifiUrl;
       // 2026-12-13 (owner: "nothing happens and the connect button is disabled
       // too" after the car rejoined the home router): the stored address was
@@ -2935,53 +2979,68 @@ export function useControlHub(routeCategory?: string) {
       // constant, FIND the car first and dial what answers.
       const blindApDefault =
         effectiveUrl.replace(/\/+$/, "") === DEFAULT_WS_URL;
-      if (!effectiveUrl || (blindApDefault && !phoneIpOnCarApSubnet(phoneIp))) {
-        // 2026-12-13 (owner: "nothing happens" on the home router): an empty
-        // address is not a dead end -- LOOK for the car first (the remembered
-        // lease the car last reported, then a bounded sweep of this phone's
-        // own network). Only an empty-handed search is an error.
-        const looked = await findCarForUser();
-        if (looked.ok && looked.host) effectiveUrl = CAR_WS_URL(looked.host);
-      }
-      if (!effectiveUrl) {
-        const reason = `The car is not answering on this network. Check the car is powered and that this phone is on the same network as the car.`;
-        setError(reason);
-        showConnectionMessage(reason, "error");
-        return { ok: false, reason };
-      }
-      const rememberedUrl =
-        effectiveUrl.startsWith("ws://") || effectiveUrl.startsWith("wss://")
-          ? effectiveUrl
-          : `ws://${effectiveUrl}`;
-      // Phone-network-aware order (owner bug: phone joined to the car's own
-      // hotspot in phone Settings, but the app Connect button dialled the
-      // REMEMBERED router address and failed). If the phone IP is on the car
-      // hotspot subnet, that gateway is tried FIRST; the remembered address
-      // stays as fallback, then the findCarForUser() rescues below.
-      const apUrl = carApWsUrlForPhoneIp(phoneIp);
-      // A reconnect starts from the START: when the phone is not on the car's
-      // own hotspot, look the car up first (hint -> mDNS -> last lease ->
-      // bounded sweep) and dial the address that answered before the
-      // remembered one — a stale lease must not cost a full dial timeout.
-      let discoveredHost: string | null = null;
-      if (!apUrl) {
-        setConnectStage("Finding the car on this network…");
-        showConnectionMessage("Finding the car on this network…", "success");
+      if (
+        mode === "auto" &&
+        (!effectiveUrl || (blindApDefault && !phoneIpOnCarApSubnet(phoneIp)))
+      ) {
         const looked = await findCarForUser();
         if (cancelled()) {
           setConnecting(false);
           setConnectStage(null);
           return { ok: false, reason: "Cancelled." };
         }
-        if (looked.ok && looked.host) discoveredHost = looked.host;
+        if (looked.ok && looked.host) effectiveUrl = CAR_WS_URL(looked.host);
       }
+      const rememberedUrl = effectiveUrl
+        ? effectiveUrl.startsWith("ws://") || effectiveUrl.startsWith("wss://")
+          ? effectiveUrl
+          : `ws://${effectiveUrl}`
+        : "";
+      // Phone-network-aware order (owner bug: phone joined to the car's own
+      // hotspot in phone Settings, but the app Connect button dialled the
+      // REMEMBERED router address and failed).
+      const apUrl = carApWsUrlForPhoneIp(phoneIp);
+      let discoveredHost: string | null = null;
       const dialUrls: string[] = [];
-      if (apUrl) dialUrls.push(apUrl);
-      if (discoveredHost) {
-        const foundUrl = CAR_WS_URL(discoveredHost);
-        if (!dialUrls.includes(foundUrl)) dialUrls.push(foundUrl);
+      if (mode === "ap") {
+        // Direct Car AP: ONLY the car's own hotspot gateway. A remembered
+        // router address or a typed host is never dialled in this mode.
+        const apOnly = apUrl ?? (phoneIp ? null : CAR_AP_WS_URL);
+        if (apOnly) dialUrls.push(apOnly);
+      } else {
+        // Auto-Scan and Phone Hotspot both walk the same discovery (hint ->
+        // mDNS -> last lease -> bounded sweep of THIS phone's subnet).
+        // Phone Hotspot never falls back to a remembered address or the car's
+        // AP: the car can only be reached on the phone's own network there.
+        if (mode === "hotspot" || !apUrl) {
+          setConnectStage("Finding the car on this network…");
+          showConnectionMessage("Finding the car on this network…", "success");
+          const looked = await findCarForUser();
+          if (cancelled()) {
+            setConnecting(false);
+            setConnectStage(null);
+            return { ok: false, reason: "Cancelled." };
+          }
+          if (looked.ok && looked.host) discoveredHost = looked.host;
+        }
+        if (mode === "auto" && apUrl) dialUrls.push(apUrl);
+        if (discoveredHost) {
+          const foundUrl = CAR_WS_URL(discoveredHost);
+          if (!dialUrls.includes(foundUrl)) dialUrls.push(foundUrl);
+        }
+        if (mode === "auto" && rememberedUrl && !dialUrls.includes(rememberedUrl)) {
+          dialUrls.push(rememberedUrl);
+        }
       }
-      if (!dialUrls.includes(rememberedUrl)) dialUrls.push(rememberedUrl);
+      if (dialUrls.length === 0) {
+        const reason =
+          mode === "hotspot"
+            ? "The car is not answering on this phone's network. Turn on the phone hotspot and make sure the car is joined to it, then try again."
+            : "The car is not answering on this network. Check the car is powered and that this phone is on the same network as the car.";
+        setError(reason);
+        showConnectionMessage(reason, "error");
+        return { ok: false, reason };
+      }
       // Exclusive ownership on the car (firmware 1.0.9, owner rule 2026-12-22):
       // close a live Bluetooth link first, wait for the car's handoff, then
       // dial. The car serves one method at a time.
@@ -3073,6 +3132,49 @@ export function useControlHub(routeCategory?: string) {
         setLinkVerified(
           answered || sppService.isConnected || bleService.isConnected,
         );
+        // 2026-12-22 (owner): Direct Car AP / Phone Hotspot must be true to
+        // their name. Ask the car which network it is on and refuse the link
+        // when it does not match the selected mode.
+        if (answered && mode !== "auto") {
+          const net = await readCarNetwork();
+          const carNet = (net.ssid ?? "").trim();
+          const ownAp = ((net.ap ?? carApName ?? "").trim() || null) as string | null;
+          const onOwn = carIsOnOwnHotspot({
+            reportedSsid: carNet || null,
+            ownApName: ownAp,
+          });
+          let mismatch: string | null = null;
+          if (carNet && mode === "ap" && !onOwn) {
+            mismatch = `The car is on "${carNet}", not on its own hotspot${
+              ownAp ? ` (${ownAp})` : ""
+            }. Use Auto-Scan for the network the car is on.`;
+          } else if (carNet && mode === "hotspot") {
+            if (onOwn) {
+              mismatch =
+                "The car is on its own hotspot, not on this phone's network. Turn on the phone hotspot and make the car join it first.";
+            } else {
+              const p = (phoneSsid ?? "").trim();
+              if (p && p.toLowerCase() !== carNet.toLowerCase()) {
+                mismatch = `This phone is on "${p}" but the car is on "${carNet}".`;
+              }
+            }
+          }
+          if (cancelled()) {
+            try { await wifiService.disconnect(); } catch { /* ignore */ }
+            setConnecting(false);
+            return { ok: false, reason: "Cancelled." };
+          }
+          if (mismatch) {
+            try { await wifiService.disconnect(); } catch { /* ignore */ }
+            setWifiConnected(false);
+            setLinkVerified(sppService.isConnected || bleService.isConnected);
+            setError(mismatch);
+            showConnectionMessage(mismatch, "error");
+            setConnecting(false);
+            setConnectStage(null);
+            return { ok: false, reason: mismatch };
+          }
+        }
         if (answered) {
           setWifiUrl(workingUrl);
           setWifiConnected(true);
@@ -3193,8 +3295,20 @@ export function useControlHub(routeCategory?: string) {
         }
       }
     },
-    [wifiUrl, phoneIp, showConnectionMessage, wirelessMethod, findCarForUser],
-  ) as (overrideUrl?: string) => Promise<ConnectOutcome>;
+    [
+      wifiUrl,
+      phoneIp,
+      carApName,
+      phoneSsid,
+      readCarNetwork,
+      showConnectionMessage,
+      wirelessMethod,
+      findCarForUser,
+    ],
+  ) as (
+    overrideUrl?: string,
+    wifiMode?: "auto" | "ap" | "hotspot",
+  ) => Promise<ConnectOutcome>;
 
   // U-80b: AUTO-discover when the PHONE lands on a new network.
   //

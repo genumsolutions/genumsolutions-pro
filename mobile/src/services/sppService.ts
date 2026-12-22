@@ -394,9 +394,41 @@ export class SppService {
         "Bluetooth connect timed out. Is the car powered on and in range?",
       );
 
+    // 2026-12-22 (owner: "already attempting connection to the device" after a
+    // disconnect from the other method): the native module keeps its in-flight
+    // connect in its own map until THAT attempt finishes. A cancelled / timed
+    // out / superseded attempt therefore makes the next connectToDevice reject
+    // with ALREADY_CONNECTING ("Already attempting connection to device X") —
+    // and there is no native API to cancel it. Wait for the stale attempt to
+    // settle and dial again instead of failing the connect.
+    const isAlreadyConnecting = (e: unknown): boolean => {
+      const anyErr = e as { code?: unknown; message?: unknown } | null;
+      const text = `${typeof anyErr?.code === "string" ? anyErr.code : ""} ${
+        typeof anyErr?.message === "string"
+          ? anyErr.message
+          : e instanceof Error
+            ? e.message
+            : String(e)
+      }`;
+      return /already attempting|ALREADY_CONNECTING|already connecting/i.test(text);
+    };
+    const dialWaitingForNative = async () => {
+      let lastErr: unknown = null;
+      for (let wait = 0; wait < 8; wait++) {
+        try {
+          return await dial();
+        } catch (e) {
+          lastErr = e;
+          if (!isAlreadyConnecting(e)) throw e;
+          await new Promise((r) => setTimeout(r, 900));
+        }
+      }
+      throw lastErr;
+    };
+
     try {
       try {
-        await dial();
+        await dialWaitingForNative();
       } catch (first) {
         // One clean retry for a socket/IO failure left over from the previous
         // connection ("socket might be closed" / "read failed" / "Broken pipe").
@@ -411,7 +443,7 @@ export class SppService {
           /* ignore */
         }
         await new Promise((r) => setTimeout(r, 700));
-        await dial();
+        await dialWaitingForNative();
       }
 
       // Immediate: show connected status

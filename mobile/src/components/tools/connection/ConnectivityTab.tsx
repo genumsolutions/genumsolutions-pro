@@ -160,12 +160,27 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
     bondedDevices.find((d) => d.address === selectedBt) ??
     bondedDevices[0] ??
     null;
+  // 2026-12-22 (owner): the target line names the network the car is REALLY
+  // on (car truth: carSsid / carApName / phoneSsid), never a fixed "Wi-Fi
+  // Direct" label. A router link must not read as the car's own hotspot.
+  const ownApUpper = (carApName ?? "").trim().toUpperCase();
+  const carSsidUpper = (carSsid ?? "").trim().toUpperCase();
+  const phoneUpper = (phoneSsid ?? "").trim().toUpperCase();
+  const carOnOwnHotspotNow =
+    carSsidUpper !== "" &&
+    (carSsidUpper === ownApUpper || isOwnApName(carSsid));
+  const carOnPhoneNow =
+    carSsidUpper !== "" && phoneUpper !== "" && carSsidUpper === phoneUpper;
   const target = btLinked
     ? liveBt?.name || liveBt?.address || "Bluetooth car"
     : wifiConnected
-      ? carApName && isOwnApName(carApName)
-        ? `${carApName} (Wi-Fi Direct)`
-        : "Wi-Fi link"
+      ? carOnOwnHotspotNow
+        ? `Car hotspot · ${carSsid || carApName}`
+        : carOnPhoneNow
+          ? `Phone hotspot · ${carSsid}`
+          : carSsid
+            ? `Router · ${carSsid}`
+            : "Wi-Fi link"
       : "No car selected";
   const protocolLine = busy
     ? connectStage ?? "Opening the link…"
@@ -175,7 +190,14 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
         ? "WebSocket on port 81"
         : "Pick a method on the right";
 
-  const host = hostDraft ?? carNetworkHint ?? (wifiMode === "ap" ? "192.168.245.1" : CAR_MDNS_HOST);
+  // Direct Car AP always shows the car's own hotspot gateway; a remembered
+  // router address must not appear there.
+  const host =
+    wifiMode === "ap"
+      ? "192.168.245.1"
+      : wifiMode === "hotspot"
+        ? ""
+        : hostDraft ?? carNetworkHint ?? CAR_MDNS_HOST;
 
   // ---- connect-step animation: a pulsing dot + a sliding progress bar ----
   const pulse = useRef(new Animated.Value(0)).current;
@@ -206,9 +228,17 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
 
   const connectWifi = () => {
     if (busy || anyLink) return;
+    // 2026-12-22 (owner): the selected mode is passed to the hub so each mode
+    // connects ONLY the way its name says (Direct Car AP = the car's hotspot,
+    // Phone Hotspot = this phone's network, Auto-Scan = whatever answers).
     if (wifiMode === "hotspot") {
       // The car joins the phone hotspot; find it on this phone's network.
-      void handleWifiConnect();
+      void handleWifiConnect(undefined, "hotspot");
+      return;
+    }
+    if (wifiMode === "ap") {
+      // Direct Car AP: the hub dials ONLY the car's own hotspot gateway.
+      void handleWifiConnect(undefined, "ap");
       return;
     }
     // Auto-Scan with no typed or saved address: let the hub run its full
@@ -216,13 +246,13 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
     // sweep). Sending the placeholder host as an explicit URL skipped that
     // discovery and failed on the Balance Bot (mDNS name balance-bot.local).
     if (wifiMode === "auto" && hostDraft == null && !carNetworkHint) {
-      void handleWifiConnect();
+      void handleWifiConnect(undefined, "auto");
       return;
     }
     const cleanHost = host.trim();
     if (!cleanHost) return;
     const port = portDraft.trim() || "81";
-    void handleWifiConnect(`ws://${cleanHost}:${port}`);
+    void handleWifiConnect(`ws://${cleanHost}:${port}`, "auto");
   };
 
   const connectBluetooth = () => {
@@ -719,8 +749,14 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                     }}
                     autoCapitalize="none"
                     autoCorrect={false}
-                    editable={wifiMode !== "hotspot"}
-                    placeholder={wifiMode === "ap" ? "192.168.245.1" : CAR_MDNS_HOST}
+                    editable={wifiMode === "auto"}
+                    placeholder={
+                      wifiMode === "ap"
+                        ? "192.168.245.1"
+                        : wifiMode === "hotspot"
+                          ? "Found on the phone's network"
+                          : CAR_MDNS_HOST
+                    }
                     placeholderTextColor="#94a3b8"
                     className="mt-0.5 min-h-9 rounded-md border border-line bg-card px-2 py-1.5 text-[11px] text-ink"
                     testID="conn-wifi-host"
