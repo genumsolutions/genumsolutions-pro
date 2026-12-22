@@ -61,16 +61,8 @@ import { SmartCityDeck } from "../components/tools/decks/SmartCityDeck";
 import { SmartDustbinDeck } from "../components/tools/decks/SmartDustbinDeck";
 import { HandheldDeck } from "../components/tools/decks/HandheldDeck";
 import { DroneControls } from "../components/tools/DroneControls";
-import {
-  ConnectionSection,
-  ConnectivityTab,
-  InlineMessage,
-} from "../components/tools/connection";
-import {
-  carIsOnOwnHotspot,
-  carWebPageIp,
-  carWebPageUrl,
-} from "../components/tools/connection/dial";
+import { ConnectivityTab, InlineMessage } from "../components/tools/connection";
+import { carWebPageIp, carWebPageUrl } from "../components/tools/connection/dial";
 import { isCarPageReachable } from "../components/tools/CarPageServingState";
 import { LOCAL_CAR_MODES, sortRemoteModes } from "../config/roboCarCatalog";
 import {
@@ -454,8 +446,6 @@ export function RemoteControlScreen({ navigation }: Props) {
     carRestartNotice,
     autoJoinRouter,
     setAutoJoinRouter,
-    connMethod,
-    setConnMethod,
     resetCarData,
     factoryResetApp,
     showConnectionMessage,
@@ -486,13 +476,6 @@ export function RemoteControlScreen({ navigation }: Props) {
 
   const isRobocar = !isDrone && !isNonRobocar;
 
-  // Distinguish the own hotspot from a router so the page address never
-  // falls back to the AP gateway while the car is on a different network.
-  const onOwnHotspot = carIsOnOwnHotspot({
-    reportedSsid: telemetry.ssid ?? null,
-    ownApName: carApName ?? null,
-    reportedIp: telemetry.ip ?? null,
-  });
   // U-113 P2 (owner issue 10): the chrome row shows the car's broadcast IP
   // as THE link to the car's page, so this is the ONE IP expression left.
   // Honesty kept from U-108/W5: a known STA IP first, the AP address (named

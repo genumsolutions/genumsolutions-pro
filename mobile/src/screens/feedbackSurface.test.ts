@@ -56,7 +56,7 @@ describe("U-119c · the hub's connection message reaches the screen", () => {
   it("imports the existing InlineMessage primitive (no new design language)", () => {
     // The strip must reuse what ConnectionSection and WifiPanel already use.
     expect(screen).toMatch(
-      /ConnectionSection,[\s\S]{0,80}InlineMessage,[\s\S]{0,120}\} from "\.\.\/components\/tools\/connection";/,
+      /import \{[^}]*\bInlineMessage\b[^}]*\} from "\.\.\/components\/tools\/connection";/,
     );
   });
 
