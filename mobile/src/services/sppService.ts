@@ -123,7 +123,7 @@ export class SppService {
    * inside this window produced the "java.io.IOException: socket might be
    * closed" failure on the second Bluetooth connect.
    */
-  private static readonly DISCONNECT_SETTLE_MS = 600;
+  private static readonly DISCONNECT_SETTLE_MS = 1200;
   /** Time of the last explicit disconnect (ms since epoch). */
   private lastDisconnectAt = 0;
   /** One in-flight connect per address; a second caller joins it. */
@@ -414,7 +414,7 @@ export class SppService {
     };
     const dialWaitingForNative = async () => {
       let lastErr: unknown = null;
-      for (let wait = 0; wait < 8; wait++) {
+      for (let wait = 0; wait < 22; wait++) {
         try {
           return await dial();
         } catch (e) {
