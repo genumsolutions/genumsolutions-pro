@@ -17,6 +17,16 @@ import {
   type CarTelemetry as CarTelemetryShared,
 } from "./carProtocol";
 
+// Web-preview safety: react-native-ble-plx constructs a native BleManager
+// that is not available on web and throws on first use. Guard the singleton
+// so its public API is a safe no-op on web (every caller already treats BLE
+// as unavailable there) while native builds still use the real BLE stack via
+// lazy BleManager construction below.
+function isWebPlatform(): boolean {
+  return Platform.OS === "web";
+}
+
+
 // CarTelemetry stays exported from this module so existing callers
 // (`import { bleService, type CarTelemetry } from '../services/bleService'`)
 // keep working after the protocol moved to carProtocol.
@@ -63,8 +73,12 @@ class BleService {
   private statusCallbacks: Set<StatusCallback> = new Set();
   private lineBuffer: string = "";
 
-  /** Lazily initialize BleManager on first use (prevents crash on import). */
+  /** Lazily initialize BleManager on first use (prevents crash on import).
+   *  On web this is never reached because every public method bails early. */
   private getManager(): BleManager {
+    if (isWebPlatform()) {
+      throw new Error("BleManager should not be constructed on web");
+    }
     if (!this.manager) {
       this.manager = new BleManager();
     }
@@ -95,18 +109,22 @@ class BleService {
   }
 
   get isConnected(): boolean {
+    if (isWebPlatform()) return false;
     return this.connectedDeviceId !== null;
   }
 
   get deviceId(): string | null {
+    if (isWebPlatform()) return null;
     return this.connectedDeviceId;
   }
 
   get deviceName(): string | null {
+    if (isWebPlatform()) return null;
     return this.connectedDeviceName;
   }
 
   onTelemetry(cb: TelemetryCallback): () => void {
+    if (isWebPlatform()) return () => {};
     this.telemetryCallbacks.add(cb);
     return () => {
       this.telemetryCallbacks.delete(cb);
@@ -114,6 +132,7 @@ class BleService {
   }
 
   onStatus(cb: StatusCallback): () => void {
+    if (isWebPlatform()) return () => {};
     this.statusCallbacks.add(cb);
     return () => {
       this.statusCallbacks.delete(cb);
@@ -124,15 +143,18 @@ class BleService {
     kind: "connecting" | "connected" | "disconnected" | "error",
     message?: string,
   ) {
+    if (isWebPlatform()) return;
     this.statusCallbacks.forEach((cb) => cb(kind, message));
   }
 
   private emitTelemetry(t: CarTelemetry) {
+    if (isWebPlatform()) return;
     this.telemetryCallbacks.forEach((cb) => cb(t));
   }
 
   /** Scan for BLE devices for `seconds` duration. Returns discovered devices. */
   async scan(seconds: number = 10): Promise<BleDevice[]> {
+    if (isWebPlatform()) return [];
     const granted = await this.requestScanPermissions();
     if (!granted) {
       throw new Error(
@@ -182,6 +204,7 @@ class BleService {
   /** Android 12+ needs BLUETOOTH_SCAN/CONNECT granted at runtime before any
    *  scan/connect call; older Android needs location for discovery. */
   private async requestScanPermissions(): Promise<boolean> {
+    if (isWebPlatform()) return false;
     if (Platform.OS !== "android") return true;
     try {
       const list =
@@ -205,6 +228,7 @@ class BleService {
     deviceId: string,
     timeoutMs: number = BLE_CONNECT_TIMEOUT_MS,
   ): Promise<void> {
+    if (isWebPlatform()) return;
     try {
       this.emitStatus("connecting", deviceId);
       const mgr = this.getManager();
@@ -276,6 +300,7 @@ class BleService {
 
   /** Disconnect from the current device. */
   async disconnect(): Promise<void> {
+    if (isWebPlatform()) return;
     if (this.connectedDeviceId && this.manager) {
       try {
         await this.manager.cancelDeviceConnection(this.connectedDeviceId);
@@ -292,6 +317,7 @@ class BleService {
 
   /** Send a single GENUM command line to the device. */
   async sendLine(line: string): Promise<void> {
+    if (isWebPlatform()) return;
     if (!this.connectedDeviceId || !this.txCharacteristic) {
       throw new Error("Not connected");
     }
@@ -306,16 +332,19 @@ class BleService {
 
   /** Send direction command (F|B|L|R|S). */
   async sendDirection(d: "F" | "B" | "L" | "R" | "S"): Promise<void> {
+    if (isWebPlatform()) return;
     await this.sendLine(d);
   }
 
   /** Set speed (±255 signed for 2WD1M, or absolute 0-255). */
   async setSpeed(value: number): Promise<void> {
+    if (isWebPlatform()) return;
     await this.sendLine(`SPD${Math.round(value)}`);
   }
 
   /** Set servo angle (0-180). */
   async setServo(value: number): Promise<void> {
+    if (isWebPlatform()) return;
     await this.sendLine(`SERVO${Math.round(value)}`);
   }
 
@@ -327,11 +356,13 @@ class BleService {
     out: number;
     off: number;
   }): Promise<void> {
+    if (isWebPlatform()) return;
     await this.sendLine(buildCalibration(p));
   }
 
   /** Ask the car to re-broadcast STATE (mode/speed/trim/status). */
   async requestState(): Promise<void> {
+    if (isWebPlatform()) return;
     await this.sendLine(REQ_STATE_LINE);
   }
 
