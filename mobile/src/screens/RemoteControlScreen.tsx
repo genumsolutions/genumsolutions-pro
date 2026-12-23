@@ -815,6 +815,65 @@ export function RemoteControlScreen({ navigation }: Props) {
     </View>
   ) : null;
 
+  // Additional OLED mirrors for car and bot sides — same 128x64 SH1106 spec
+  const carOledSlot = is2wd1mActive ? (
+    <View
+      style={{ width: 180, height: 90 }}
+      className="overflow-hidden rounded-lg mr-3"
+    >
+      <OledDisplay
+        {...oledCommonProps}
+        compact
+        topField={topField}
+        previewMode={previewMode}
+        previewModeAvail={
+          previewMode
+            ? modeAvailStatus(previewMode.token, carStubMap, carAvailMap)
+            : undefined
+        }
+        steerLimit={steerLimit}
+      />
+    </View>
+  ) : null;
+  const fourOledSlot = is4wd4mActive ? (
+    <View
+      style={{ width: 180, height: 90 }}
+      className="overflow-hidden rounded-lg mr-3"
+    >
+      <OledDisplay
+        {...oledCommonProps}
+        compact
+        topField={topField}
+        previewMode={previewMode}
+        previewModeAvail={
+          previewMode
+            ? modeAvailStatus(previewMode.token, carStubMap, carAvailMap)
+            : undefined
+        }
+        steerLimit={steerLimit}
+      />
+    </View>
+  ) : null;
+  const botOledSlot = isNonRobocar ? (
+    <View
+      style={{ width: 180, height: 90 }}
+      className="overflow-hidden rounded-lg mr-3"
+    >
+      <OledDisplay
+        {...oledCommonProps}
+        compact
+        topField={topField}
+        previewMode={previewMode}
+        previewModeAvail={
+          previewMode
+            ? modeAvailStatus(previewMode.token, carStubMap, carAvailMap)
+            : undefined
+        }
+        steerLimit={steerLimit}
+      />
+    </View>
+  ) : null;
+
   // The reconnect prompt is a centered modal over the drive deck, not a banner
   // pinned to the bottom edge.
   const renderPromptShell = (
@@ -1229,6 +1288,14 @@ export function RemoteControlScreen({ navigation }: Props) {
             keeps the transport nominally up while the car answers NOTHING.
             The hub's pure `isCarSilent` detector names that state honestly,
             and this strip says what to do about it. */}
+        {/* ── Car & bot OLED mirrors (same 128x64 SH1106 spec as ESP remote) ── */}
+        {(carOledSlot || fourOledSlot || botOledSlot) && (
+          <View className="mt-1 flex-shrink-0 flex-row items-center justify-center gap-2">
+            {carOledSlot}
+            {fourOledSlot}
+            {botOledSlot}
+          </View>
+        )}
         {/* ── Content area ── */}
         {isDrone || isNonRobocar ? (
           /* U-58 (owner report 2026-09-30 — "everything merging and overlapping

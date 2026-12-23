@@ -3670,7 +3670,7 @@ export function useControlHub(routeCategory?: string) {
           reply.slice("WIFICFG;WIFI;".length).trim().toUpperCase() === "ON";
         if (
           toggleChangeProtectedRef.current("wifiEnabled", on) &&
-          transportToggleRef.current.wifiEnabled !== on
+          (transportToggleRef.current.wifiEnabled === null || transportToggleRef.current.wifiEnabled !== on)
         ) {
           transportToggleRef.current = {
             ...transportToggleRef.current,
@@ -3684,7 +3684,7 @@ export function useControlHub(routeCategory?: string) {
           reply.slice("WIFICFG;BT;".length).trim().toUpperCase() === "ON";
         if (
           toggleChangeProtectedRef.current("btEnabled", on) &&
-          transportToggleRef.current.btEnabled !== on
+          (transportToggleRef.current.btEnabled === null || transportToggleRef.current.btEnabled !== on)
         ) {
           transportToggleRef.current = {
             ...transportToggleRef.current,

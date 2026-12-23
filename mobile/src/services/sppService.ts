@@ -533,14 +533,18 @@ export class SppService {
       this.lastAddress || this.connectingAddress || this.connectedAddress;
     if (!addr)
       throw new Error("No device to retry. Scan and pick a car again.");
-    // Bugfix: retryConnect used to pre-set connectingAddress and then call
-    // connect(), whose re-entry guard `connectingAddress === address` saw the
-    // pre-set marker and silently returned — leaving the app believing a
-    // connect was in flight forever (the "must restart the app" bug).
-    this.connectingAddress = null;
-    this.connectedAddress = null;
-    this.connectedName = null;
+    // Preserve the address for future retry tracking.
+    this.lastAddress = addr;
+    // Let disconnect() handle the cleanup properly - it sets lastDisconnectedAddress
+    // and lastDisconnectAt before clearing the connection state. This ensures
+    // the settle window (800ms) is correctly applied for same-device reconnects.
+    // Without this, lastDisconnectedAddress would be null and the settle wait
+    // would always apply (or never apply correctly), causing the "socket might be
+    // closed" error on second connect.
     await this.disconnect();
+    // After disconnect, connectedAddress is null, so connect() proceeds normally.
+    // The 800ms settle window protects against stale RFCOMM sockets from the
+    // previous session, as documented in openConnection().
     await this.connect(addr);
   }
 
