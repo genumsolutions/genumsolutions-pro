@@ -126,6 +126,10 @@ export class SppService {
   private static readonly DISCONNECT_SETTLE_MS = 1200;
   /** Time of the last explicit disconnect (ms since epoch). */
   private lastDisconnectAt = 0;
+  /** Address that was disconnected at `lastDisconnectAt` (null = unknown / any).
+   *  The RFCOMM settle wait only applies to the SAME device being re-dialled;
+   *  a fresh device has no stale socket to release, so dialling it need not wait. */
+  private lastDisconnectedAddress: string | null = null;
   /** One in-flight connect per address; a second caller joins it. */
   private connectPromise: { address: string; promise: Promise<void> } | null =
     null;
@@ -370,9 +374,19 @@ export class SppService {
     }
     // Let the closed RFCOMM socket release on the phone AND on the car before
     // dialling again. Without this pause the second connect failed with
-    // "java.io.IOException: socket might be closed".
+    // "java.io.IOException: socket might be closed". The settle only matters
+    // for the SAME device that was just disconnected: a fresh device has no
+    // stale socket to release, so dialling it must not pay the wait (which
+    // only delayed a switch to a different car).
+    const sameDevice =
+      this.lastDisconnectedAddress === null ||
+      this.lastDisconnectedAddress === address;
     const sinceDisconnect = Date.now() - this.lastDisconnectAt;
-    if (sinceDisconnect >= 0 && sinceDisconnect < SppService.DISCONNECT_SETTLE_MS) {
+    if (
+      sameDevice &&
+      sinceDisconnect >= 0 &&
+      sinceDisconnect < SppService.DISCONNECT_SETTLE_MS
+    ) {
       await new Promise((r) =>
         setTimeout(r, SppService.DISCONNECT_SETTLE_MS - sinceDisconnect),
       );
@@ -498,6 +512,7 @@ export class SppService {
       } catch {
         /* ignore */
       }
+      this.lastDisconnectedAddress = address;
       this.lastDisconnectAt = Date.now();
       this.emitStatus(
         "error",
@@ -562,6 +577,7 @@ export class SppService {
    */
   async disconnect(): Promise<void> {
     this.manualClose = true;
+    this.lastDisconnectedAddress = this.connectedAddress;
     this.lastDisconnectAt = Date.now();
     // Ignore the late native DEVICE_DISCONNECTED event from this close so it
     // cannot tear down the NEXT connection.
