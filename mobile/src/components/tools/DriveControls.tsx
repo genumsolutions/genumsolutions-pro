@@ -518,8 +518,8 @@ function DualDpad({
             style={{
               left: "50%",
               top: "50%",
-              transform: [{ translateX: -90 }, { translateY: -45 }],
-              width: 180,
+              transform: [{ translateX: -180 }, { translateY: -45 }],
+              width: 360,
               height: 90,
             }}
           >
@@ -896,9 +896,9 @@ function DualJoystick({
               pointerEvents="none"
               style={{
                 position: "absolute",
-                left: geo.w * 0.5 - 90,
+                left: geo.w * 0.5 - 180,
                 top: geo.h * 0.5 - 45,
-                width: 180,
+                width: 360,
                 height: 90,
               }}
             >

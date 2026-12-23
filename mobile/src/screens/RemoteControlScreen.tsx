@@ -52,6 +52,7 @@ import { DriveControls } from "../components/tools/DriveControls";
 import { BalanceControls } from "../components/tools/BalanceControls";
 import { ModeChooser } from "../components/tools/ModeChooser";
 import { OledDisplay } from "../components/tools/OledDisplay";
+import { CarOledDisplay } from "../components/tools/CarOledDisplay";
 import { DriveTelemetry } from "../components/tools/DriveTelemetry";
 import { SensorGrid } from "../components/tools/SensorGrid";
 import { hasDeck } from "../components/tools/decks/deckkit";
@@ -791,7 +792,7 @@ export function RemoteControlScreen({ navigation }: Props) {
         : undefined,
     trim,
   };
-  const oledSlot = isRobocar ? (
+  const espOledSlot = isRobocar ? (
     /* R-17 (owner): the mirror reads best a little BIGGER — 180x90 keeps the
        2:1 aspect of the physical 128x64 OLED while giving the compact
        pixel-faithful rendering more room (A-49 single-scale rows still fit
@@ -815,64 +816,35 @@ export function RemoteControlScreen({ navigation }: Props) {
     </View>
   ) : null;
 
-  // Additional OLED mirrors for car and bot sides — same 128x64 SH1106 spec
-  const carOledSlot = is2wd1mActive ? (
-    <View
-      style={{ width: 180, height: 90 }}
-      className="overflow-hidden rounded-lg mr-3"
-    >
-      <OledDisplay
-        {...oledCommonProps}
-        compact
-        topField={topField}
+  // Combined OLED slot: ESP remote OLED + Car/bot own OLED side by side
+  const oledSlot = (
+    <View className="flex-row gap-1">
+      {espOledSlot}
+      {carOledSlot}
+    </View>
+  );
+
+  // Additional OLED mirror for the car/bot's OWN physical OLED — mirrors the
+  // car Oled_1_3 display (FW_NAME header, Mode/Status/Speed body, network info).
+  const carOledSlot = (
+    <View style={{ width: 180, height: 90 }} className="overflow-hidden rounded-lg">
+      <CarOledDisplay
+        connected={connected}
+        wifiConnected={wifiConnected}
+        deviceName={deviceName}
+        activeMode={activeMode}
+        speed={speed}
+        driveStatus={driveStatus}
+        telemetry={telemetry}
+        isDrone={isDrone}
+        isNonRobocar={isNonRobocar}
+        carStubMap={carStubMap}
+        carAvailMap={carAvailMap}
         previewMode={previewMode}
-        previewModeAvail={
-          previewMode
-            ? modeAvailStatus(previewMode.token, carStubMap, carAvailMap)
-            : undefined
-        }
-        steerLimit={steerLimit}
+        projectLabel={projectLabel}
       />
     </View>
-  ) : null;
-  const fourOledSlot = is4wd4mActive ? (
-    <View
-      style={{ width: 180, height: 90 }}
-      className="overflow-hidden rounded-lg mr-3"
-    >
-      <OledDisplay
-        {...oledCommonProps}
-        compact
-        topField={topField}
-        previewMode={previewMode}
-        previewModeAvail={
-          previewMode
-            ? modeAvailStatus(previewMode.token, carStubMap, carAvailMap)
-            : undefined
-        }
-        steerLimit={steerLimit}
-      />
-    </View>
-  ) : null;
-  const botOledSlot = isNonRobocar ? (
-    <View
-      style={{ width: 180, height: 90 }}
-      className="overflow-hidden rounded-lg mr-3"
-    >
-      <OledDisplay
-        {...oledCommonProps}
-        compact
-        topField={topField}
-        previewMode={previewMode}
-        previewModeAvail={
-          previewMode
-            ? modeAvailStatus(previewMode.token, carStubMap, carAvailMap)
-            : undefined
-        }
-        steerLimit={steerLimit}
-      />
-    </View>
-  ) : null;
+  );
 
   // The reconnect prompt is a centered modal over the drive deck, not a banner
   // pinned to the bottom edge.
@@ -1288,14 +1260,8 @@ export function RemoteControlScreen({ navigation }: Props) {
             keeps the transport nominally up while the car answers NOTHING.
             The hub's pure `isCarSilent` detector names that state honestly,
             and this strip says what to do about it. */}
-        {/* ── Car & bot OLED mirrors (same 128x64 SH1106 spec as ESP remote) ── */}
-        {(carOledSlot || fourOledSlot || botOledSlot) && (
-          <View className="mt-1 flex-shrink-0 flex-row items-center justify-center gap-2">
-            {carOledSlot}
-            {fourOledSlot}
-            {botOledSlot}
-          </View>
-        )}
+        {/* Car OLED mirror is shown inside the drive deck (telemetrySlot) alongside
+            the ESP remote OLED — see DriveControls telemetrySlot prop. */}
         {/* ── Content area ── */}
         {isDrone || isNonRobocar ? (
           /* U-58 (owner report 2026-09-30 — "everything merging and overlapping
