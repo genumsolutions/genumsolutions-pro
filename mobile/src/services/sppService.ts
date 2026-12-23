@@ -123,7 +123,7 @@ export class SppService {
    * inside this window produced the "java.io.IOException: socket might be
    * closed" failure on the second Bluetooth connect.
    */
-  private static readonly DISCONNECT_SETTLE_MS = 300;
+  private static readonly DISCONNECT_SETTLE_MS = 800;
   /** Time of the last explicit disconnect (ms since epoch). */
   private lastDisconnectAt = 0;
   /** Address that was disconnected at `lastDisconnectAt` (null = unknown / any).
@@ -428,15 +428,15 @@ export class SppService {
     };
     const dialWaitingForNative = async () => {
       let lastErr: unknown = null;
-      for (let wait = 0; wait < 8; wait++) {
+      for (let wait = 0; wait < 10; wait++) {
         try {
           return await dial();
         } catch (e) {
           lastErr = e;
           if (!isAlreadyConnecting(e)) throw e;
           // Emit a status so the UI shows progress instead of a blank "Connecting"
-          this.emitStatus("connecting", `Waiting for previous connection to settle… (${wait + 1}/8)`);
-          await new Promise((r) => setTimeout(r, 300));
+          this.emitStatus("connecting", `Retrying connect… (${wait + 1}/10)`);
+          await new Promise((r) => setTimeout(r, 500));
         }
       }
       throw lastErr;
@@ -458,7 +458,7 @@ export class SppService {
         } catch {
           /* ignore */
         }
-        await new Promise((r) => setTimeout(r, 300));
+        await new Promise((r) => setTimeout(r, 500));
         await dialWaitingForNative();
       }
 
