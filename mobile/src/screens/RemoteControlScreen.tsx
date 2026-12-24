@@ -738,11 +738,7 @@ export function RemoteControlScreen({ navigation }: Props) {
     getProjectCategory(activeCategory)?.name ??
     (activeCategory ? activeCategory : "Car");
   const is4wd4mActive = !is2wd1mActive && activeCategory === "robocar";
-  const projectLabel = is2wd1mActive
-    ? `${baseProjectLabel} (2WD1M CAR)`
-    : is4wd4mActive
-      ? `${baseProjectLabel} (4WD4M CAR)`
-      : baseProjectLabel;
+  const projectLabel = baseProjectLabel;
   // The IP involved: the car's page/telemetry address, or the socket host.
   const linkIp =
     pageIp ??
