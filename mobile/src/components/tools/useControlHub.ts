@@ -647,7 +647,7 @@ export function useControlHub(routeCategory?: string) {
   const carFwIdRef = useRef<string | null>(null);
   // The app preference mirrors the car's persisted boot AUTOJOIN setting;
   // when enabled it also permits the app's existing smart-link behavior.
-  const [autoJoinRouter, setAutoJoinRouterState] = useState<boolean>(true);
+  const [autoJoinRouter, setAutoJoinRouterState] = useState<boolean>(false);
   const autoJoinRouterRef = useRef(autoJoinRouter);
   autoJoinRouterRef.current = autoJoinRouter;
   // One write per join guard for the wifi-history recorder.
