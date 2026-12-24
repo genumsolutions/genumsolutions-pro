@@ -50,6 +50,7 @@ export function OledDisplay({
   previewMode = null,
   previewComingSoon = false,
   previewModeAvail,
+  activeModeAvail,
   steerLimit: _steerLimit,
   trim,
 }: OledDisplayProps) {
@@ -99,6 +100,14 @@ export function OledDisplay({
     }
     if (previewComingSoon)
       return { kind: "coming" as const, text: "COMING SOON" };
+    if (!previewMode && activeModeAvail) {
+      if (activeModeAvail === "GONE")
+        return { kind: "coming" as const, text: "NOT ON THIS CAR" };
+      if (activeModeAvail === "CS")
+        return { kind: "coming" as const, text: "COMING SOON" };
+      if (activeModeAvail === "WIP")
+        return { kind: "coming" as const, text: "WORK IN PROGRESS" };
+    }
     if (previewMode) {
       if (
         previewMode.token === "BT" ||

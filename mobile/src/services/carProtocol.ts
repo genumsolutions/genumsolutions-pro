@@ -472,7 +472,12 @@ export type ModeAvailReport = "LIVE" | "WIP" | "CS" | "GONE";
  * RF-manual needs the RF handset, which no GENUM car carries, so it stays
  * COMING SOON fleet-wide until a handset ships.
  */
-export const FALLBACK_STUB_TOKENS: ReadonlySet<string> = new Set(["MAN"]);
+export const FALLBACK_STUB_TOKENS: ReadonlySet<string> = new Set([
+  "PATH",
+  "OBS_US",
+  "OBS_IR",
+  "MAN",
+]);
 
 /**
  * Normalize a mode token for stub-map lookups (uppercase, trimmed).

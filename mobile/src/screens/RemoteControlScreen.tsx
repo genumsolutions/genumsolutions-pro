@@ -820,6 +820,11 @@ export function RemoteControlScreen({ navigation }: Props) {
             ? modeAvailStatus(previewMode.token, carStubMap, carAvailMap)
             : undefined
         }
+        activeModeAvail={modeAvailStatus(
+          activeMode.token,
+          carStubMap,
+          carAvailMap,
+        )}
         steerLimit={steerLimit}
       />
     </View>

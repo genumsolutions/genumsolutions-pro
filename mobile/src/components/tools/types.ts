@@ -336,6 +336,8 @@ export type OledDisplayProps = {
    * parity). Falls back to previewComingSoon when undef.
    */
   previewModeAvail?: ModeAvailReport;
+  /** Car-truth availability for the ACTIVE mode; CS/WIP draws the mark. */
+  activeModeAvail?: ModeAvailReport;
   /** 2WD1M: the user-set MAX steer limit for the top bar — the ESP remote
       top bar shows the LIMIT, never the live servo angle. */
   steerLimit?: number;

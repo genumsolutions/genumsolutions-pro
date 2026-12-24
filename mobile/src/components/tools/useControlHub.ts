@@ -219,8 +219,8 @@ const TRANSPORT_HANDOFF_DELAY_MS = 1200;
 // Wi-Fi dial tries after a Bluetooth handoff. One try is not enough.
 // First try can land while car still restarts hotspot/serving, or
 // while low-memory guard has serving parked.
-const WIFI_HANDOFF_ATTEMPTS = 4;
-const TRANSPORT_RETRY_GAP_MS = 1500;
+const WIFI_HANDOFF_ATTEMPTS = 2;
+const TRANSPORT_RETRY_GAP_MS = 800;
 
 // Bluetooth dial tries after a Wi-Fi handoff. Same gap between tries.
 const BT_HANDOFF_ATTEMPTS = 3;
@@ -2972,37 +2972,30 @@ export function useControlHub(routeCategory?: string) {
         showConnectionMessage(reason, "error");
         return { ok: false, reason };
       }
-      let effectiveUrl = overrideUrl?.trim() || wifiUrl;
-      // 2026-12-13 (owner: "nothing happens and the connect button is disabled
-      // too" after the car rejoined the home router): the stored address was
-      // still the car's own AP constant, which the phone cannot reach from the
-      // router, so the dial sat out its whole timeout before any search ran.
-      // When the phone is NOT on a car hotspot and the address is that
-      // constant, FIND the car first and dial what answers.
-      const blindApDefault =
-        effectiveUrl.replace(/\/+$/, "") === DEFAULT_WS_URL;
-      if (
-        mode === "auto" &&
-        (!effectiveUrl || (blindApDefault && !phoneIpOnCarApSubnet(phoneIp)))
-      ) {
-        const looked = await findCarForUser();
-        if (cancelled()) {
-          setConnecting(false);
-          setConnectStage(null);
-          return { ok: false, reason: "Cancelled." };
-        }
-        if (looked.ok && looked.host) effectiveUrl = CAR_WS_URL(looked.host);
-      }
-      const rememberedUrl = effectiveUrl
-        ? effectiveUrl.startsWith("ws://") || effectiveUrl.startsWith("wss://")
-          ? effectiveUrl
-          : `ws://${effectiveUrl}`
-        : "";
-      // Phone-network-aware order (owner bug: phone joined to the car's own
-      // hotspot in phone Settings, but the app Connect button dialled the
-      // REMEMBERED router address and failed).
+      const effectiveUrl = overrideUrl?.trim() || wifiUrl;
+      const normalizeWsUrl = (raw: string) =>
+        raw.startsWith("ws://") || raw.startsWith("wss://") ? raw : `ws://${raw}`;
+      const pushDialUrl = (list: string[], raw: string | null | undefined) => {
+        const value = (raw ?? "").trim();
+        if (!value) return;
+        const url = normalizeWsUrl(value);
+        if (!list.includes(url)) list.push(url);
+      };
+      // Fast direct candidates first: phone on the car hotspot, typed/hinted
+      // address, last router lease, remembered Wi-Fi URL. No subnet sweep
+      // runs while there is a direct candidate. A blind car-AP URL is never
+      // dialled when the phone is not on the car hotspot subnet (it can only
+      // time out and made Connect look dead after a router switch).
       const apUrl = carApWsUrlForPhoneIp(phoneIp);
-      let discoveredHost: string | null = null;
+      const onCarApSubnet = !!apUrl;
+      const rememberedUrl = effectiveUrl ? normalizeWsUrl(effectiveUrl) : "";
+      const blindApDefault =
+        rememberedUrl.replace(/\/+$/, "") === DEFAULT_WS_URL;
+      const explicitUrl = overrideUrl?.trim()
+        ? normalizeWsUrl(overrideUrl.trim())
+        : null;
+      const hintHost = (carNetworkHintRef.current ?? "").trim();
+      const leaseHost = (lastRouterIpRef.current ?? "").trim();
       const dialUrls: string[] = [];
       if (mode === "ap") {
         // Direct Car AP: ONLY the car's own hotspot gateway. A remembered
@@ -3010,28 +3003,42 @@ export function useControlHub(routeCategory?: string) {
         const apOnly = apUrl ?? (phoneIp ? null : CAR_AP_WS_URL);
         if (apOnly) dialUrls.push(apOnly);
       } else {
-        // Auto-Scan and Phone Hotspot both walk the same discovery (hint ->
-        // mDNS -> last lease -> bounded sweep of THIS phone's subnet).
-        // Phone Hotspot never falls back to a remembered address or the car's
-        // AP: the car can only be reached on the phone's own network there.
-        if (mode === "hotspot" || !apUrl) {
-          setConnectStage("Finding the car on this network…");
-          showConnectionMessage("Finding the car on this network…", "success");
-          const looked = await findCarForUser();
-          if (cancelled()) {
-            setConnecting(false);
-            setConnectStage(null);
-            return { ok: false, reason: "Cancelled." };
+        if (mode === "auto" && apUrl) pushDialUrl(dialUrls, apUrl);
+        if (explicitUrl) pushDialUrl(dialUrls, explicitUrl);
+        if (hintHost && !hintHost.includes(" ") && !/^wss?:/i.test(hintHost)) {
+          const hintUrl = CAR_WS_URL(hintHost);
+          if (!(mode === "hotspot" && isCarApGateway(hintUrl))) {
+            pushDialUrl(dialUrls, hintUrl);
           }
-          if (looked.ok && looked.host) discoveredHost = looked.host;
         }
-        if (mode === "auto" && apUrl) dialUrls.push(apUrl);
-        if (discoveredHost) {
-          const foundUrl = CAR_WS_URL(discoveredHost);
-          if (!dialUrls.includes(foundUrl)) dialUrls.push(foundUrl);
+        if (leaseHost) {
+          const leaseUrl = CAR_WS_URL(leaseHost);
+          if (!(mode === "hotspot" && isCarApGateway(leaseUrl))) {
+            pushDialUrl(dialUrls, leaseUrl);
+          }
         }
-        if (mode === "auto" && rememberedUrl && !dialUrls.includes(rememberedUrl)) {
-          dialUrls.push(rememberedUrl);
+        if (
+          rememberedUrl &&
+          !(blindApDefault && !onCarApSubnet) &&
+          !(mode === "hotspot" && isCarApGateway(rememberedUrl))
+        ) {
+          pushDialUrl(dialUrls, rememberedUrl);
+        }
+      }
+      // Discovery (mDNS + bounded subnet sweep) runs only when there is no
+      // direct candidate yet; if direct candidates fail, the rescue path
+      // below runs the same discovery. A known IP connects immediately.
+      if (dialUrls.length === 0) {
+        setConnectStage("Finding the car on this network…");
+        showConnectionMessage("Finding the car on this network…", "success");
+        const looked = await findCarForUser();
+        if (cancelled()) {
+          setConnecting(false);
+          setConnectStage(null);
+          return { ok: false, reason: "Cancelled." };
+        }
+        if (looked.ok && looked.host) {
+          pushDialUrl(dialUrls, CAR_WS_URL(looked.host));
         }
       }
       if (dialUrls.length === 0) {

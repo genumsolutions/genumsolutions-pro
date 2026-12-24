@@ -675,13 +675,17 @@ describe("parseTelemetryLine", () => {
 });
 
 describe("A-7 / R-10 car-truth availability resolution", () => {
-  it("defaults unreported tokens to AVAILABLE except MAN (owner 2026-09-15)", () => {
-    expect(isTokenComingSoon("PATH", {})).toBe(false);
+  it("defaults unreported tokens: only 2WD1M, 4WD4M and AUTO are built", () => {
+    expect(isTokenComingSoon("PATH", {})).toBe(true);
+    expect(isTokenComingSoon("OBS_US", {})).toBe(true);
+    expect(isTokenComingSoon("OBS_IR", {})).toBe(true);
+    expect(isTokenComingSoon("MAN", {})).toBe(true);
     expect(isTokenComingSoon("MYSTERY_MODE", {})).toBe(false);
     expect(isTokenComingSoon("BT", {})).toBe(false);
+    expect(isTokenComingSoon("4WD4M", {})).toBe(false);
+    expect(isTokenComingSoon("2WD1M", {})).toBe(false);
+    expect(isTokenComingSoon("AUTO", {})).toBe(false);
     expect(isTokenComingSoon("ESP_SER", {})).toBe(false);
-    // MAN is the only hard CS default (needs the RF handset).
-    expect(isTokenComingSoon("MAN", {})).toBe(true);
     expect(modeAvailStatus("MAN", {})).toBe("CS");
   });
 
@@ -690,7 +694,7 @@ describe("A-7 / R-10 car-truth availability resolution", () => {
     const map = { PATH: true };
     expect(isTokenComingSoon("PATH", map)).toBe(true);
     // Unreported tokens still default live.
-    expect(isTokenComingSoon("OBS_US", map)).toBe(false);
+    expect(isTokenComingSoon("AUTO", map)).toBe(false);
   });
 
   it("car truth can PARK a default-live token", () => {
@@ -701,7 +705,7 @@ describe("A-7 / R-10 car-truth availability resolution", () => {
 
   it("is case-insensitive and trims whitespace", () => {
     expect(isTokenComingSoon("  bt ", { BT: false })).toBe(false);
-    expect(isTokenComingSoon("path", {})).toBe(false);
+    expect(isTokenComingSoon("path", {})).toBe(true);
   });
 
   it("treats a missing/empty token as coming soon", () => {

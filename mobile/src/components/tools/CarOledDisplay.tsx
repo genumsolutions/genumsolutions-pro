@@ -1,7 +1,7 @@
 import React from "react";
 import { Text, View } from "react-native";
 import type { CarMode } from "../../config/roboCarCatalog";
-import type { CarTelemetry } from "../../services/carProtocol";
+import { modeAvailStatus, type CarTelemetry } from "../../services/carProtocol";
 
 type CarOledDisplayProps = {
   connected: boolean;
@@ -83,15 +83,24 @@ export function CarOledDisplay(props: CarOledDisplayProps) {
     telemetry,
     previewMode,
     projectLabel = "Car",
+    carStubMap,
+    carAvailMap,
   } = props;
 
   const mono = (extra = "") => `font-mono ${extra}`;
 
   const shown = previewMode ?? activeMode;
   const carToken = (telemetry?.mode ?? "").trim().toUpperCase();
-  const modeToken = (carToken || shown.token || "").trim().toUpperCase();
+  const shownToken = (shown.token ?? "").trim().toUpperCase();
+  const modeToken = previewMode ? shownToken : carToken || shownToken;
   const modeLabel = FW_MODE_NAMES[modeToken] ?? firmwareModeName(shown);
   const isAuto = modeToken === "AUTO";
+
+  // Match the physical OLED: a mode whose firmware is not LIVE (COMING SOON /
+  // WORK IN PROGRESS) shows only the large centred mark, never the dashboard.
+  const modeAvail = modeAvailStatus(modeToken, carStubMap ?? {}, carAvailMap);
+  const isStub = modeAvail !== "LIVE";
+  const stubText = modeAvail === "WIP" ? "WORK IN PROGRESS" : "COMING SOON";
 
   const headerLabel = resolveCarProjectLabel({
     deviceName,
@@ -101,7 +110,7 @@ export function CarOledDisplay(props: CarOledDisplayProps) {
   });
 
   const linked = connected || wifiConnected;
-  const ssidText = telemetry?.ssid || "No Network";
+  const ssidText = telemetry?.ssid || telemetry?.ap || "No Network";
   const ipText = telemetry?.ip || "0.0.0.0";
   // Status line follows the live link: a dropped link reads Disconnected
   // instead of keeping the last drive word; a live link shows the newest
@@ -132,7 +141,16 @@ export function CarOledDisplay(props: CarOledDisplayProps) {
       </View>
       {/* Body: 4 rows, matching the firmware 128x64 layout */}
       <View className="min-h-0 flex-1 justify-between pt-0.5">
-        {isAuto ? (
+        {isStub ? (
+          <View className="flex-1 items-center justify-center">
+            <Text
+              numberOfLines={1}
+              className={mono("text-[11px] font-bold leading-[13px] text-emerald-300")}
+            >
+              {stubText}
+            </Text>
+          </View>
+        ) : isAuto ? (
           <>
             <View className="flex-row justify-between">
               <Text className={mono("text-[8px] leading-[10px] text-emerald-300")}>
@@ -181,12 +199,25 @@ export function CarOledDisplay(props: CarOledDisplayProps) {
             >
               Status : {statusText}
             </Text>
-            <Text
-              numberOfLines={1}
-              className={mono("text-[8px] leading-[10px] text-emerald-300")}
-            >
-              Speed : {speed}
-            </Text>
+            <View className="flex-row items-end justify-between">
+              <Text
+                numberOfLines={1}
+                className={mono("text-[8px] leading-[10px] text-emerald-300")}
+              >
+                Speed : {speed}
+              </Text>
+              {linked ? (
+                <View className="flex-row items-end gap-[2px]">
+                  {[4, 6, 8, 10].map((h, i) => (
+                    <View
+                      key={i}
+                      style={{ width: 3, height: h }}
+                      className="bg-emerald-300"
+                    />
+                  ))}
+                </View>
+              ) : null}
+            </View>
             {connected ? (
               <>
                 <Text

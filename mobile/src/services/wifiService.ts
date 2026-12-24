@@ -41,13 +41,13 @@ type StatusCallback = (
 // "Connecting..." never resolved. Hard cap: if the socket is not OPEN
 // within CONNECT_TIMEOUT_MS, tear it down and surface a real, actionable
 // error.
-const CONNECT_TIMEOUT_MS = 8000;
+const CONNECT_TIMEOUT_MS = 5000;
 // R1 fix (owner round 1, 2026-09-28): a WebSocket can OPEN while nothing is
 // really there — the phone is on the right network but the car's web layer is
 // dead, so the car never answers. Transport-up is NOT car-up. After the socket
 // opens we wait this long for the first inbound frame that proves the car is
 // alive (STATE / CAPS / REPLY / TEL), and report the difference to the user.
-const CAR_ANSWER_TIMEOUT_MS = 5000;
+const CAR_ANSWER_TIMEOUT_MS = 3500;
 
 /**
  * What the socket said when it closed. The app used to throw this away —
