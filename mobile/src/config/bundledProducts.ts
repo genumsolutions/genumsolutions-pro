@@ -1988,11 +1988,11 @@ export const BUNDLED_PRODUCTS: Product[] = [
     ],
     prerequisites: ["Arduino Core for ESP32 (3.3.x)", "U8g2 (SH1106 OLED)"],
     deliverables: [
-      "Genum_2WD1M_CAR_NEW source tree",
+      "Genum_2WD1M_CAR source tree",
       "Wiring reference + build metadata",
     ],
     estimatedDuration: "2 hours",
-    sourceFolder: "Genum_2WD1M_CAR_NEW",
+    sourceFolder: "Genum_2WD1M_CAR",
     documentationUrl: "",
     videoUrl: "",
     maintenanceNotes: "",
