@@ -259,6 +259,17 @@ const ALLOWED_DRIVE_STATUSES = [
   "EMERGENCY STOP",
   "Speed set",
   "Trim updated",
+  // Router/setting change statuses the firmware reports in its status line.
+  "Router switch",
+  "Router saved",
+  "Router deleted",
+  "Routers cleared",
+  "Own hotspot",
+  "WiFi saved",
+  "Auto-join ON",
+  "Auto-join OFF",
+  "Page ON",
+  "Page OFF",
 ] as const;
 
 /** Case-insensitive prefix match against the whitelist. */

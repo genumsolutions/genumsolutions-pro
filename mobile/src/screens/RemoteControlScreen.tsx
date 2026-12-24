@@ -52,7 +52,10 @@ import { DriveControls } from "../components/tools/DriveControls";
 import { BalanceControls } from "../components/tools/BalanceControls";
 import { ModeChooser } from "../components/tools/ModeChooser";
 import { OledDisplay } from "../components/tools/OledDisplay";
-import { CarOledDisplay } from "../components/tools/CarOledDisplay";
+import {
+  CarOledDisplay,
+  resolveCarProjectLabel,
+} from "../components/tools/CarOledDisplay";
 import { DriveTelemetry } from "../components/tools/DriveTelemetry";
 import { SensorGrid } from "../components/tools/SensorGrid";
 import { hasDeck } from "../components/tools/decks/deckkit";
@@ -738,7 +741,17 @@ export function RemoteControlScreen({ navigation }: Props) {
     getProjectCategory(activeCategory)?.name ??
     (activeCategory ? activeCategory : "Car");
   const is4wd4mActive = !is2wd1mActive && activeCategory === "robocar";
-  const projectLabel = baseProjectLabel;
+  // Car info truth: while linked, name the real car (Balance Bot / 2WD1M Car /
+  // 4WD4M Car) from its link identity and reported mode instead of the
+  // generic category label for every car.
+  const projectLabel = linked
+    ? resolveCarProjectLabel({
+        deviceName,
+        carApName,
+        modeToken: telemetry.mode ?? null,
+        fallback: baseProjectLabel,
+      })
+    : baseProjectLabel;
   // The IP involved: the car's page/telemetry address, or the socket host.
   const linkIp =
     pageIp ??

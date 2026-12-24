@@ -917,13 +917,11 @@ export function useControlHub(routeCategory?: string) {
       .then((modes) => {
         if (!active || modes.length === 0) return;
         setCarModes(modes);
-        // Only set a default mode if the car hasn't already reported one via
-        // telemetry (carModeIdRef is set in applyTelemetry).  The car's
-        // STATE;MODE=... is the authoritative source â€” don't overwrite it.
-        if (!carModeIdRef.current) {
-          const target = modes.find((m) => m.id === "2wd1m") || modes[0];
-          setActiveMode(target);
-        }
+        // Do NOT guess a car's mode here. The old forced "2wd1m" default
+        // labelled every car (4WD4M, 2WD1M, Balance Bot) as 2WD1M until the
+        // car reported its real mode, and it was saved into the per-car
+        // profile. The car's STATE;MODE= (applyTelemetry) and the remembered
+        // per-car profile are the only mode sources.
       })
       .catch(() => {
         /* keep bundled fallback */
@@ -1025,7 +1023,10 @@ export function useControlHub(routeCategory?: string) {
         if (!active) return;
         setSavedPrefs(resolved);
         if (resolved) {
+          // Car truth wins: a live STATE;MODE= must not be replaced by an
+          // older saved profile mode (that is how every car showed 2WD1M).
           if (
+            !carModeIdRef.current &&
             resolved.modeId &&
             carModes.some((m) => m.id === resolved.modeId)
           ) {
@@ -1187,6 +1188,7 @@ export function useControlHub(routeCategory?: string) {
       if (!active) return;
       setSavedPrefs(merged.prefs);
       if (
+        !carModeIdRef.current &&
         merged.prefs.modeId &&
         carModes.some((m) => m.id === merged.prefs.modeId)
       ) {
