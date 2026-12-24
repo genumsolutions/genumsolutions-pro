@@ -68,22 +68,22 @@ export function CarOledDisplay(props: CarOledDisplayProps) {
           </Text>
         ) : (
           <View className="w-full">
-            <Text className={mono("text-[9px] text-emerald-300")}>Status: {statusText}</Text>
-            <Text className={mono("text-[9px] text-emerald-300")}>Speed: {speed}</Text>
+            <Text className={mono("text-[9px] text-emerald-300")}>Status : {statusText}</Text>
+            <Text className={mono("text-[9px] text-emerald-300")}>Speed : {speed}</Text>
             {connected ? (
               <>
-                <Text className={mono("text-[9px] text-emerald-300")}>Bluetooth: SPP</Text>
-                <Text className={mono("text-[9px] text-emerald-300")}>Type: SPP</Text>
+                <Text className={mono("text-[9px] text-emerald-300")}>Bluetooth : SPP</Text>
+                <Text className={mono("text-[9px] text-emerald-300")}>Type : SPP</Text>
               </>
             ) : wifiConnected ? (
               <>
-                <Text className={mono("text-[9px] text-emerald-300")}>WiFi: {ssidText}</Text>
-                <Text className={mono("text-[9px] text-emerald-300")}>IP: {ipText}</Text>
+                <Text className={mono("text-[9px] text-emerald-300")}>WiFi : {ssidText}</Text>
+                <Text className={mono("text-[9px] text-emerald-300")}>IP : {ipText}</Text>
               </>
             ) : (
               <>
-                <Text className={mono("text-[9px] text-emerald-300")}>WiFi: {ssidText}</Text>
-                <Text className={mono("text-[9px] text-emerald-300")}>IP: {ipText}</Text>
+                <Text className={mono("text-[9px] text-emerald-300")}>WiFi : {ssidText}</Text>
+                <Text className={mono("text-[9px] text-emerald-300")}>IP : {ipText}</Text>
               </>
             )}
           </View>

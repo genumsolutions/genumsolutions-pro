@@ -428,15 +428,16 @@ export class SppService {
     };
     const dialWaitingForNative = async () => {
       let lastErr: unknown = null;
-      for (let wait = 0; wait < 10; wait++) {
+      for (let wait = 0; wait < 15; wait++) {
         try {
           return await dial();
         } catch (e) {
           lastErr = e;
           if (!isAlreadyConnecting(e)) throw e;
           // Emit a status so the UI shows progress instead of a blank "Connecting"
-          this.emitStatus("connecting", `Retrying connect… (${wait + 1}/10)`);
-          await new Promise((r) => setTimeout(r, 500));
+          this.emitStatus("connecting", `Retrying connect… (${wait + 1}/15)`);
+          // Wait longer for the native module to settle after a stale attempt
+          await new Promise((r) => setTimeout(r, 800));
         }
       }
       throw lastErr;
