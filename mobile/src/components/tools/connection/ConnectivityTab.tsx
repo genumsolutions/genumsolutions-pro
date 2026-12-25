@@ -105,6 +105,23 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
   const [wifiMode, setWifiMode] = useState<WifiMode>("auto");
   const [hostDraft, setHostDraft] = useState<string | null>(null);
   const [portDraft, setPortDraft] = useState("81");
+  // Phone Hotspot: this phone's hotspot name and password. Only the NAME is
+  // remembered on the phone; the password is never stored.
+  const [hotspotSsid, setHotspotSsid] = useState("");
+  const [hotspotPass, setHotspotPass] = useState("");
+  const [hotspotBusy, setHotspotBusy] = useState(false);
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const v = await AsyncStorage.getItem("genum.conn.hotspot");
+        if (active && v) setHotspotSsid(v);
+      } catch {}
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
   // The Bluetooth device the ONE Connect button dials (default: first paired
   // car). Tapping a paired row selects it; the row itself never dials.
   const [selectedBt, setSelectedBt] = useState<string | null>(null);
@@ -146,7 +163,7 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
   // `busy` covers the whole attempt, including the steps after a transport
   // reports disconnected during a handoff (connectStage stays set until the
   // attempt ends, so the progress line never blinks off).
-  const busy = connecting || connectStage != null;
+  const busy = connecting || connectStage != null || hotspotBusy;
   const status = busy ? "CONNECTING" : anyLink ? "CONNECTED" : "OFFLINE";
   const liveBt = useMemo(
     () => sppDevices.find((d) => (d as { connected?: boolean }).connected),
@@ -226,16 +243,85 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
     return () => loop.stop();
   }, [busy, pulse]);
 
+  // Phone Hotspot end-to-end:
+  //   - no live link: the car is already on this phone's hotspot; just dial.
+  //   - Bluetooth linked: send the hotspot name + password to the car (ADD +
+  //     USE), close Bluetooth, then find the car on the phone hotspot network.
+  const connectHotspot = async () => {
+    if (busy) return;
+    const ssid = hotspotSsid.trim();
+    if (!anyLink) {
+      void handleWifiConnect(undefined, "hotspot");
+      return;
+    }
+    if (!ssid) {
+      Alert.alert(
+        "Hotspot name needed",
+        "Type the name of this phone's hotspot first.",
+      );
+      return;
+    }
+    setHotspotBusy(true);
+    AsyncStorage.setItem("genum.conn.hotspot", ssid).catch(() => {});
+    try {
+      const entries = normalizeRouters(carNetworks, {
+        ownApName: carApName,
+        activeSsid: carSsid,
+      });
+      const plan = planSwitch({
+        target: ssid,
+        pass: hotspotPass,
+        entries,
+        ownApName: carApName,
+      });
+      if (!plan) {
+        Alert.alert("Could not use that hotspot", "Pick another hotspot name.");
+        return;
+      }
+      const outcome = await runSwitchPlan(plan);
+      if (!outcome.ok) {
+        Alert.alert("Could not send the hotspot to the car", outcome.reason);
+        return;
+      }
+      // Close the live link so the car can join the phone hotspot.
+      if (btLinked) await handleBtDisconnect();
+      else if (wifiConnected) await handleWifiDisconnect();
+      // The car needs time to join the hotspot and get a lease. Try to reach
+      // it a few times; the first success ends the flow.
+      let last: { ok: boolean; reason?: string } = {
+        ok: false,
+        reason: "The car did not answer.",
+      };
+      for (let i = 0; i < 3; i++) {
+        await new Promise((r) => setTimeout(r, i === 0 ? 6000 : 4000));
+        last = await handleWifiConnect(undefined, "hotspot");
+        if (last.ok) break;
+      }
+      if (!last.ok && last.reason) {
+        Alert.alert("Could not reach the car on the phone hotspot", last.reason);
+      }
+    } catch (e) {
+      Alert.alert(
+        "Could not reach the car on the phone hotspot",
+        e instanceof Error ? e.message : "Try again.",
+      );
+    } finally {
+      setHotspotBusy(false);
+    }
+  };
+
   const connectWifi = () => {
-    if (busy || anyLink) return;
+    if (busy) return;
     // 2026-12-22 (owner): the selected mode is passed to the hub so each mode
     // connects ONLY the way its name says (Direct Car AP = the car's hotspot,
     // Phone Hotspot = this phone's network, Auto-Scan = whatever answers).
     if (wifiMode === "hotspot") {
-      // The car joins the phone hotspot; find it on this phone's network.
-      void handleWifiConnect(undefined, "hotspot");
+      // The car joins the phone hotspot (provisioned over Bluetooth when it is
+      // linked, else already joined); then find it on this phone's network.
+      void connectHotspot();
       return;
     }
+    if (anyLink) return;
     if (wifiMode === "ap") {
       // Direct Car AP: the hub dials ONLY the car's own hotspot gateway.
       void handleWifiConnect(undefined, "ap");
@@ -735,6 +821,38 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                 })}
               </View>
 
+              {wifiMode === "hotspot" ? (
+                <View className="gap-1.5">
+                  <View>
+                    <Text className="text-[9px] font-bold text-muted">Hotspot name</Text>
+                    <TextInput
+                      value={hotspotSsid}
+                      onChangeText={setHotspotSsid}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      returnKeyType="next"
+                      placeholder="This phone's hotspot name"
+                      placeholderTextColor="#94a3b8"
+                      className="mt-0.5 min-h-9 rounded-md border border-line bg-card px-2 py-1.5 text-[11px] text-ink"
+                      testID="conn-hotspot-ssid"
+                    />
+                  </View>
+                  <View>
+                    <Text className="text-[9px] font-bold text-muted">Hotspot password</Text>
+                    <TextInput
+                      value={hotspotPass}
+                      onChangeText={setHotspotPass}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      secureTextEntry
+                      placeholder="Leave empty for an open hotspot"
+                      placeholderTextColor="#94a3b8"
+                      className="mt-0.5 min-h-9 rounded-md border border-line bg-card px-2 py-1.5 text-[11px] text-ink"
+                      testID="conn-hotspot-pass"
+                    />
+                  </View>
+                </View>
+              ) : (
               <View className="flex-row gap-1.5">
                 <View className="min-w-0 flex-1">
                   <Text className="text-[9px] font-bold text-muted">IP Address / Hostname</Text>
@@ -742,7 +860,7 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                     value={host}
                     onChangeText={setHostDraft}
                     onBlur={() => {
-                      if (hostDraft != null && wifiMode !== "hotspot") {
+                      if (hostDraft != null) {
                         setCarNetworkHint(hostDraft.trim());
                       }
                       setHostDraft(null);
@@ -751,11 +869,7 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                     autoCorrect={false}
                     editable={wifiMode === "auto"}
                     placeholder={
-                      wifiMode === "ap"
-                        ? "192.168.245.1"
-                        : wifiMode === "hotspot"
-                          ? "Found on the phone's network"
-                          : CAR_MDNS_HOST
+                      wifiMode === "ap" ? "192.168.245.1" : CAR_MDNS_HOST
                     }
                     placeholderTextColor="#94a3b8"
                     className="mt-0.5 min-h-9 rounded-md border border-line bg-card px-2 py-1.5 text-[11px] text-ink"
@@ -773,6 +887,7 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                   />
                 </View>
               </View>
+              )}
 
               <View className="flex-row items-center gap-1">
                 <Text className="text-[9px] font-bold text-muted">Protocol</Text>
@@ -795,25 +910,45 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
 
               <Text className="text-[9px] leading-3 text-muted">
                 {wifiMode === "hotspot"
-                  ? "Turn on the phone hotspot first; the car joins it and is found on this network."
+                  ? "Turn on the phone hotspot (2.4 GHz) first. With Bluetooth linked, Connect sends this hotspot to the car, then joins it."
                   : "Connect via Bluetooth first if you need to configure the car's Wi-Fi router."}
               </Text>
 
               {/* The ONE connect button of this method (right half only) —
-                  the same design as the Bluetooth one above. */}
+                  the same design as the Bluetooth one above. In Phone Hotspot
+                  mode a Bluetooth link is allowed: Connect sends the hotspot to
+                  the car, closes Bluetooth, then dials on the phone network. */}
               <Pressable
                 onPress={() => {
                   feedbackTap();
                   connectWifi();
                 }}
-                disabled={busy || anyLink}
+                disabled={
+                  busy ||
+                  (wifiMode === "hotspot"
+                    ? anyLink && (!btLinked || !hotspotSsid.trim())
+                    : anyLink)
+                }
                 accessibilityRole="button"
                 accessibilityLabel="Connect via Wi-Fi"
-                className={`${CONNECT_BTN} ${busy || anyLink ? "opacity-60" : ""}`}
+                className={`${CONNECT_BTN} ${
+                  busy ||
+                  (wifiMode === "hotspot"
+                    ? anyLink && (!btLinked || !hotspotSsid.trim())
+                    : anyLink)
+                    ? "opacity-60"
+                    : ""
+                }`}
                 testID="conn-wifi-connect"
               >
                 <Text className={CONNECT_BTN_TXT}>
-                  {busy ? "Connecting…" : anyLink ? "Connected" : "Connect via Wi-Fi"}
+                  {busy
+                    ? "Connecting…"
+                    : wifiMode === "hotspot" && btLinked
+                      ? "Send hotspot & connect"
+                      : anyLink
+                        ? "Connected"
+                        : "Connect via Wi-Fi"}
                 </Text>
               </Pressable>
             </View>
