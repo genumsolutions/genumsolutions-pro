@@ -36,6 +36,7 @@ import {
   View,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
+import { useNavigation } from "@react-navigation/native";
 import { ADMIN_TAB_HINTS } from "../config/adminTabs";
 import PrintAdminPanel, {
   PrintSectionTabs,
@@ -146,6 +147,7 @@ import {
   saveProjectComponents,
   clearAllUserPreferences,
   freshStartAllCarData,
+  clearAllLogs,
 } from "../services/adminService";
 import { AdminSubTabs } from "../components/admin/AdminSubTabs";
 import {
@@ -1692,6 +1694,34 @@ function AdminConsole() {
                     </Text>
                   </Pressable>
                 </View>
+                <Pressable
+                  onPress={() => {
+                    Alert.alert(
+                      "Clear all logs?",
+                      "Deletes crash reports, app logs and user activity logs for every user. Accounts stay.",
+                      [
+                        { text: "Cancel", style: "cancel" },
+                        {
+                          text: "Clear logs",
+                          style: "destructive",
+                          onPress: async () => {
+                            try {
+                              await clearAllLogs();
+                              Alert.alert("Done", "All logs cleared.");
+                            } catch (e) {
+                              Alert.alert("Failed", e instanceof Error ? e.message : "Error");
+                            }
+                          },
+                        },
+                      ],
+                    );
+                  }}
+                  className="mt-2 rounded-lg border border-red-300 px-3 py-2"
+                >
+                  <Text className="text-center text-[11px] font-bold text-red-700">
+                    Clear all logs
+                  </Text>
+                </Pressable>
               </View>
             ) : null}
             {usersSection === "Projects" ? (
@@ -4924,6 +4954,7 @@ function UsersSection({
   currentUserId: string;
 }) {
   // Section state
+  const navigation = useNavigation<any>();
   const [expandedUsers, setExpandedUsers] = useState<Record<string, boolean>>(
     {},
   );
@@ -4988,12 +5019,19 @@ function UsersSection({
         }
         renderItem={({ item }) => (
           <View className="mb-3 rounded-xl border border-line bg-card p-4">
-            <Text
-              numberOfLines={2}
-              className="font-display text-sm font-bold text-ink"
+            <Pressable
+              onPress={() =>
+                navigation.push("AdminUserDetail", { userId: item.id })
+              }
+              className="self-start"
             >
-              {item.name || "—"}
-            </Text>
+              <Text
+                numberOfLines={2}
+                className="font-display text-sm font-bold text-ink"
+              >
+                {item.name || "—"}
+              </Text>
+            </Pressable>
             {/* 2026-11-14: emails have no spaces to wrap at, so a long address
                 used to run out past the card edge instead of truncating.
                 2026-12-10: the row is now conditional - accounts without an

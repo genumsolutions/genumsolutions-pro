@@ -42,7 +42,11 @@ export type RootStackParamList = {
    *  parameters, and telemetry channel picks stored per user × robot. */
   /** R4-7: the user hub — devices ever connected + per-robot profiles. */
   UserPreferences: undefined;
+  /** Layered per-robot profile page opened from UserPreferences. */
+  UserRobotProfile: { robotId: string };
   Admin: undefined;
+  /** Layered admin page for a single user (opened from Users tab). */
+  AdminUserDetail: { userId: string };
   Journal: undefined;
   Learning: undefined;
   Printing: undefined;

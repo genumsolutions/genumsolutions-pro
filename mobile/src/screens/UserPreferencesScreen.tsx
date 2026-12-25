@@ -29,7 +29,7 @@ import {
   View,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import { useFocusEffect } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useApp } from "../context/AppContext";
 import {
   fetchRobotSettings,
@@ -61,6 +61,7 @@ function parseValue(raw: string): string | number | boolean {
 
 export function UserPreferencesScreen() {
   const { user, isSignedIn, isPro } = useApp();
+  const navigation = useNavigation<any>();
   const [rows, setRows] = useState<RobotSettingRow[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [offline, setOffline] = useState(false);
@@ -591,6 +592,19 @@ export function UserPreferencesScreen() {
                             {Object.keys(row.settings).length} saved settings
                           </Text>
                         </View>
+                        <Pressable
+                          onPress={() =>
+                            navigation.push("UserRobotProfile", {
+                              robotId: row.robotId,
+                            })
+                          }
+                          className="ml-2 shrink-0 rounded-full border border-line px-3 py-1.5"
+                          hitSlop={6}
+                        >
+                          <Text className="text-xs font-bold text-navy">
+                            Open
+                          </Text>
+                        </Pressable>
                         <Pressable
                           onPress={() => startEdit(row)}
                           className="ml-2 shrink-0 rounded-full border border-line px-3 py-1.5"

@@ -1483,6 +1483,15 @@ export async function clearAllUserPreferences(): Promise<void> {
   await clearAllRobotSettings();
   await clearAllCarProfiles();
 }
+export async function clearAllLogs(): Promise<void> {
+  await clearAllCrashReports();
+  await clearAllAppLogs();
+  const { error } = await supabase
+    .from("user_activity_log")
+    .delete()
+    .not("id", "is", null);
+  if (error) throw error;
+}
 export async function freshStartAllCarData(): Promise<void> {
   await clearAllRobotSettings();
   await clearAllCarProfiles();

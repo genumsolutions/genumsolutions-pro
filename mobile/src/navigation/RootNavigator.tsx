@@ -11,6 +11,7 @@ import { HomeScreen } from "../screens/HomeScreen";
 import { ShopScreen } from "../screens/ShopScreen";
 import { CartScreen } from "../screens/CartScreen";
 import { AdminScreen } from "../screens/AdminScreen";
+import { AdminUserDetailScreen } from "../screens/AdminUserDetailScreen";
 import { AccountScreen } from "../screens/AccountScreen";
 import { MenuScreen } from "../screens/MenuScreen";
 import { MainTabPager } from "./MainTabPager";
@@ -26,6 +27,7 @@ import { RemoteControlScreen } from "../screens/RemoteControlScreen";
 import { DeviceSetupScreen } from "../screens/DeviceSetupScreen";
 import { DeviceConnectionScreen } from "../screens/DeviceConnectionScreen";
 import { UserPreferencesScreen } from "../screens/UserPreferencesScreen";
+import { UserRobotProfileScreen } from "../screens/UserRobotProfileScreen";
 import { UpdateScreen } from "../screens/UpdateScreen";
 import { JournalScreen } from "../screens/JournalScreen";
 import { LearningScreen } from "../screens/LearningScreen";
@@ -77,6 +79,10 @@ const DeviceConnectionScreenSafe = withErrorBoundary(
   "DeviceConnection",
 );
 const AdminScreenSafe = withErrorBoundary(AdminScreen, "Admin");
+const AdminUserDetailScreenSafe = withErrorBoundary(
+  AdminUserDetailScreen,
+  "AdminUserDetail",
+);
 const JournalScreenSafe = withErrorBoundary(JournalScreen, "Journal");
 const LearningScreenSafe = withErrorBoundary(LearningScreen, "Learning");
 const PrintingScreenSafe = withErrorBoundary(PrintingScreen, "Printing");
@@ -85,6 +91,10 @@ const LegalScreenSafe = withErrorBoundary(LegalScreen, "Legal");
 const UserPreferencesScreenSafe = withErrorBoundary(
   UserPreferencesScreen,
   "UserPreferences",
+);
+const UserRobotProfileScreenSafe = withErrorBoundary(
+  UserRobotProfileScreen,
+  "UserRobotProfile",
 );
 
 // Wrapper to adapt UpdateScreen (modal with visible/onClose) to navigation screen
@@ -253,11 +263,31 @@ export function RootNavigator() {
           }}
         />
         <Stack.Screen
+          name="UserRobotProfile"
+          component={UserRobotProfileScreenSafe}
+          options={{
+            headerShown: true,
+            title: "Robot profile",
+            headerTintColor: "#1e3a8a",
+            headerBackTitle: "Back",
+          }}
+        />
+        <Stack.Screen
           name="Admin"
           component={AdminScreenSafe}
           options={{
             headerShown: true,
             title: "Admin",
+            headerTintColor: "#1e3a8a",
+            headerBackTitle: "Back",
+          }}
+        />
+        <Stack.Screen
+          name="AdminUserDetail"
+          component={AdminUserDetailScreenSafe}
+          options={{
+            headerShown: true,
+            title: "User detail",
             headerTintColor: "#1e3a8a",
             headerBackTitle: "Back",
           }}
