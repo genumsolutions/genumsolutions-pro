@@ -45,6 +45,10 @@ import {
   type KnownDevice,
 } from "../services/deviceProfileRegistryService";
 import { resetControlProfileToDefaults } from "../services/ecosystemSyncService";
+import {
+  fetchUserCrashReports,
+  type UserCrashReport,
+} from "../services/crashReportService";
 import { sppService } from "../services/sppService";
 import { bleService } from "../services/bleService";
 import { wifiService } from "../services/wifiService";
@@ -80,6 +84,10 @@ export function UserPreferencesScreen() {
   // Technical identifiers stay hidden by default; reveal on demand.
   const [detailsKey, setDetailsKey] = useState<string | null>(null);
 
+  // ── Logs: per-user crash reports (firmware health) ──
+  const [crashReports, setCrashReports] = useState<UserCrashReport[]>([]);
+  const [crashLoaded, setCrashLoaded] = useState(false);
+
   // Editor state: null = list view; a robotId = editing (or '' = creating).
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftRobotId, setDraftRobotId] = useState("");
@@ -105,17 +113,26 @@ export function UserPreferencesScreen() {
     setDevicesLoaded(true);
   }, []);
 
+  const loadCrashReports = useCallback(async () => {
+    if (!user?.id) return;
+    const result = await fetchUserCrashReports(user.id);
+    setCrashReports(result);
+    setCrashLoaded(true);
+  }, [user?.id]);
+
   useEffect(() => {
     if (isSignedIn) {
       void load();
       void loadDevices();
+      void loadCrashReports();
     }
-  }, [isSignedIn, load, loadDevices]);
+  }, [isSignedIn, load, loadDevices, loadCrashReports]);
   useFocusEffect(
     useCallback(() => {
       if (!isSignedIn) return;
       void load();
       void loadDevices();
+      void loadCrashReports();
       void pushLocalDevicesToCloud().then((r) => {
         if (r.pushed > 0) void loadDevices();
       });
@@ -354,7 +371,17 @@ export function UserPreferencesScreen() {
                       className="rounded-2xl border border-line bg-card p-4"
                     >
                       <View className="flex-row items-center justify-between">
-                        <View className="min-w-0 flex-1">
+                        <Pressable
+                          onPress={() => {
+                            feedbackTap();
+                            navigation.push("UserDeviceDetail", {
+                              profileKey: device.profileKey,
+                            });
+                          }}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Open ${device.name} details`}
+                          className="min-w-0 flex-1"
+                        >
                           <Text
                             numberOfLines={1}
                             className="text-sm font-bold text-ink"
@@ -376,7 +403,7 @@ export function UserPreferencesScreen() {
                               Tap Details to see connection information.
                             </Text>
                           )}
-                        </View>
+                        </Pressable>
                         {device.mirrored ? (
                           <View className="ml-2 shrink-0 rounded-full bg-emerald-100 px-2 py-0.5">
                             <Text className="text-[10px] font-bold text-emerald-700">
@@ -556,6 +583,68 @@ export function UserPreferencesScreen() {
               )}
             </View>
           )}
+
+          {/* ── ③ LOGS (firmware health per device) ─────────────────── */}
+          <View className="mt-5">
+            <View className="flex-row items-center gap-1">
+              <Feather name="activity" size={12} color="#1e3a8a" />
+              <Text className="text-[11px] font-black uppercase tracking-wide text-muted">
+                Logs ({crashReports.length})
+              </Text>
+            </View>
+            {!crashLoaded ? (
+              <View className="mt-4 items-center">
+                <ActivityIndicator color="#1e3a8a" />
+              </View>
+            ) : crashReports.length === 0 ? (
+              <View className="mt-3 rounded-2xl border border-line bg-card p-4">
+                <Text className="text-sm text-muted">
+                  No crash reports yet — they appear after you connect a car.
+                </Text>
+              </View>
+            ) : (
+              <View className="mt-3 space-y-3">
+                {crashReports.map((r) => (
+                  <View
+                    key={r.id}
+                    className="rounded-2xl border border-line bg-card p-4"
+                  >
+                    <View className="flex-row items-center justify-between">
+                      <Text className="text-sm font-bold text-ink">
+                        {r.boardId || "Unknown board"}
+                      </Text>
+                      {r.hasCrash ? (
+                        <View className="rounded-full bg-red-100 px-2 py-0.5">
+                          <Text className="text-[10px] font-bold text-red-600">
+                            crash
+                          </Text>
+                        </View>
+                      ) : (
+                        <View className="rounded-full bg-emerald-100 px-2 py-0.5">
+                          <Text className="text-[10px] font-bold text-emerald-700">
+                            ok
+                          </Text>
+                        </View>
+                      )}
+                    </View>
+                    <Text className="mt-1 text-[11px] text-muted">
+                      {r.fwVersion ? `fw ${r.fwVersion}` : "no fw"}
+                      {r.connectionMethod ? ` · ${r.connectionMethod}` : ""}
+                      {r.resetReason ? ` · reset: ${r.resetReason}` : ""}
+                    </Text>
+                    {r.crashCount != null ? (
+                      <Text className="mt-0.5 text-[11px] text-muted">
+                        crashes: {r.crashCount} · boots: {r.bootCount ?? "?"}
+                      </Text>
+                    ) : null}
+                    <Text className="mt-0.5 text-[10px] text-muted">
+                      {new Date(r.reportedAt).toLocaleString()}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
 
           {/* ── ② ROBOT PROFILES (existing scope, untouched) ─────────── */}
           {editingId === null ? (

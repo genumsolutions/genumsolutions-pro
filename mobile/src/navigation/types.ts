@@ -44,6 +44,8 @@ export type RootStackParamList = {
   UserPreferences: undefined;
   /** Layered per-robot profile page opened from UserPreferences. */
   UserRobotProfile: { robotId: string };
+  /** Layered per-car detail page opened from UserPreferences. */
+  UserDeviceDetail: { profileKey: string };
   Admin: undefined;
   /** Layered admin page for a single user (opened from Users tab). */
   AdminUserDetail: { userId: string };

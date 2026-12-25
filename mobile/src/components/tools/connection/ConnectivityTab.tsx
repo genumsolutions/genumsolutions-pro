@@ -498,6 +498,7 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                 }}
                 accessibilityRole="button"
                 accessibilityLabel={btLinked ? "Disconnect Bluetooth" : "Disconnect Wi-Fi"}
+                accessibilityHint="Ends the current link to the car"
                 className="mt-2 min-h-9 items-center justify-center rounded-lg border border-danger/60 bg-danger/15 py-1.5"
                 testID="conn-status-disconnect"
               >
@@ -789,6 +790,7 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                 disabled={!selectedDevice || busy || anyLink}
                 accessibilityRole="button"
                 accessibilityLabel="Connect via Bluetooth"
+                accessibilityHint="Starts a Bluetooth link to the selected car"
                 className={`${CONNECT_BTN} ${
                   !selectedDevice || busy || anyLink ? "opacity-60" : ""
                 }`}
@@ -957,6 +959,7 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                 }
                 accessibilityRole="button"
                 accessibilityLabel="Connect via Wi-Fi"
+                accessibilityHint="Starts a Wi-Fi link to the car"
                 className={`${CONNECT_BTN} ${
                   busy ||
                   (wifiMode === "hotspot"

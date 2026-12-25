@@ -1264,6 +1264,11 @@ export function RemoteControlScreen({ navigation }: Props) {
                   size={13}
                   color={showSettings ? "#ffffff" : "#64748b"}
                 />
+                <Text
+                  className={`text-[12px] font-bold ${showSettings ? "text-white" : "text-muted"}`}
+                >
+                  Settings
+                </Text>
               </Pressable>
             </View>
           ) : null}
