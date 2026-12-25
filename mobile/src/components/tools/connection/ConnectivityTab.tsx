@@ -188,6 +188,24 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
     (carSsidUpper === ownApUpper || isOwnApName(carSsid));
   const carOnPhoneNow =
     carSsidUpper !== "" && phoneUpper !== "" && carSsidUpper === phoneUpper;
+  // Car truth fixes the Wi-Fi mode while a Wi-Fi link is live: own hotspot ->
+  // Direct Car AP; this phone's hotspot (SSID or hotspot name) -> Phone
+  // Hotspot; any other network -> Auto-Scan.
+  const hotspotUpper = hotspotSsid.trim().toUpperCase();
+  const liveWifiMode: WifiMode | null = wifiConnected
+    ? carOnOwnHotspotNow
+      ? "ap"
+      : carOnPhoneNow || (hotspotUpper !== "" && carSsidUpper === hotspotUpper)
+        ? "hotspot"
+        : "auto"
+    : null;
+  // A live link owns the tab: never leave the other method selected on screen.
+  useEffect(() => {
+    if (activeMethod !== null && tab !== activeMethod) setTab(activeMethod);
+  }, [activeMethod, tab]);
+  useEffect(() => {
+    if (liveWifiMode !== null && wifiMode !== liveWifiMode) setWifiMode(liveWifiMode);
+  }, [liveWifiMode, wifiMode]);
   const target = btLinked
     ? liveBt?.name || liveBt?.address || "Bluetooth car"
     : wifiConnected
@@ -791,16 +809,24 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
               <View className="flex-row gap-1.5">
                 {WIFI_MODES.map((m) => {
                   const selected = m.id === wifiMode;
+                  // Wi-Fi in use: the live mode stays highlighted, the others dim
+                  // and cannot be picked (no residue, no switch mid-link).
+                  const dimmed = liveWifiMode !== null && !selected;
                   return (
                     <Pressable
                       key={m.id}
                       onPress={() => setWifiMode(m.id)}
+                      disabled={busy || dimmed}
                       accessibilityRole="button"
                       accessibilityLabel={m.label}
-                      accessibilityState={{ selected }}
+                      accessibilityState={{ selected, disabled: busy || dimmed }}
                       testID={`conn-wifi-mode-${m.id}`}
                       className={`min-h-12 flex-1 rounded-lg border px-1.5 py-1.5 ${
-                        selected ? "border-select-ink bg-select-bg" : "border-line bg-card"
+                        selected
+                          ? "border-select-ink bg-select-bg"
+                          : dimmed
+                            ? "border-line bg-card opacity-40"
+                            : "border-line bg-card"
                       }`}
                     >
                       <View className="flex-row items-center gap-1">
