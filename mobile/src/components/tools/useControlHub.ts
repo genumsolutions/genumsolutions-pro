@@ -55,7 +55,7 @@ import { rememberDeviceKey } from "../../services/deviceProfileRegistryService";
 import { registerCurrentDevice } from "../../services/deviceRegistryService";
 import { syncCrashReport } from "../../services/crashReportService";
 import { appendLog, flushAppLogs } from "../../services/appLogService";
-import { logDeviceEvent } from "../../services/ecosystemSyncService";
+import { logDeviceEvent, fetchAdminOverrides, queueFactoryReset, resetControlProfileToDefaults, clearPendingFactoryReset } from "../../services/ecosystemSyncService";
 import {
   encodeEnvelopeWire,
   isEnvelopeIntakeEnabled,
@@ -325,7 +325,7 @@ function phoneSsidOf(state: NetInfoState): string | null {
   return ssid || null;
 }
 
-export function useControlHub(routeCategory?: string) {
+export function useControlHub(routeCategory?: string, userId?: string) {
   // The `transports/` LinkManager registry is NOT wired here: the live
   // connection UI is the `connection/methods.ts` picker, and the hub's own
   // `sendCommand` fan-out (below) is the ONE wire path. Nothing in production
@@ -358,6 +358,40 @@ export function useControlHub(routeCategory?: string) {
     }
     prevConnectedRef.current = connected;
   }, [connected]);
+  // Phase 5C: auto-execute any queued factory reset for this user on connect.
+  useEffect(() => {
+    if (!connected || !userId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const { rows } = await fetchAdminOverrides("user_devices", userId);
+        const pending = rows.find(
+          (r) => r.overrideJson?.pending_factory_reset === true,
+        );
+        if (cancelled || !pending) return;
+        // Send FACTORY;RESET over the active transport.
+        try {
+          if (sppService.isConnected) await sppService.sendLine(FACTORY_RESET_LINE);
+          if (bleService.isConnected) await bleService.sendLine(FACTORY_RESET_LINE);
+          if (wifiService.isConnected) await wifiService.sendLine(FACTORY_RESET_LINE);
+        } catch {
+          /* best effort */
+        }
+        await resetControlProfileToDefaults(userId);
+        await logDeviceEvent({
+          level: "info",
+          message: "factory reset executed from admin queue",
+          createdAt: Date.now(),
+        });
+        await clearPendingFactoryReset("user_devices", userId);
+      } catch {
+        /* best effort */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [connected, userId]);
   // U-113 P2 (issue 3): `connected` is the SHARED "some link is up" flag -- a
   // Wi-Fi connect sets it too. The Remote screen's Bluetooth chip must show
   // only while a BT transport is REALLY linked, so BT truth gets its own

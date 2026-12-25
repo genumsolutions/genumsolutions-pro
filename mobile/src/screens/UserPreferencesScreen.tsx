@@ -45,6 +45,9 @@ import {
   type KnownDevice,
 } from "../services/deviceProfileRegistryService";
 import { resetControlProfileToDefaults } from "../services/ecosystemSyncService";
+import { sppService } from "../services/sppService";
+import { bleService } from "../services/bleService";
+import { wifiService } from "../services/wifiService";
 import { feedbackTap } from "../services/hapticsService";
 type DraftPair = { key: string; value: string };
 
@@ -488,14 +491,39 @@ export function UserPreferencesScreen() {
                                     text: "Reset car",
                                     style: "destructive",
                                     onPress: async () => {
-                                      void resetControlProfileToDefaults(
-                                        device.profileKey,
-                                      );
-                                      Alert.alert(
-                                        "Car must be connected",
-                                        "Factory reset sends FACTORY;RESET to the car over Bluetooth/Wi-Fi. Please connect to the car from the Remote screen first, then try again. Your saved settings were reset to defaults.",
-                                        [{ text: "OK", style: "default" }]
-                                      );
+                                      const connected =
+                                        sppService.isConnected ||
+                                        bleService.isConnected ||
+                                        wifiService.isConnected;
+                                      if (connected) {
+                                        try {
+                                          if (sppService.isConnected)
+                                            await sppService.sendLine("FACTORY;RESET");
+                                          if (bleService.isConnected)
+                                            await bleService.sendLine("FACTORY;RESET");
+                                          if (wifiService.isConnected)
+                                            await wifiService.sendLine("FACTORY;RESET");
+                                        } catch {
+                                          /* best effort */
+                                        }
+                                        void resetControlProfileToDefaults(
+                                          device.profileKey,
+                                        );
+                                        Alert.alert(
+                                          "Factory reset sent",
+                                          "FACTORY;RESET was sent to the car and your saved settings were reset to defaults.",
+                                          [{ text: "OK", style: "default" }]
+                                        );
+                                      } else {
+                                        void resetControlProfileToDefaults(
+                                          device.profileKey,
+                                        );
+                                        Alert.alert(
+                                          "Cloud profile reset",
+                                          "No robot connected. Your saved settings were reset to defaults. Connect the robot to wipe its NVS flash.",
+                                          [{ text: "OK", style: "default" }]
+                                        );
+                                      }
                                     },
                                   },
                                 ],
