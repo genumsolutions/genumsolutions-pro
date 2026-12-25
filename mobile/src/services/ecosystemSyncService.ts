@@ -285,3 +285,20 @@ export async function queueFactoryReset(targetTable: string, targetId: string, r
     reason,
   });
 }
+
+export async function clearPendingFactoryReset(targetTable: string, targetId: string): Promise<{ ok: boolean; offline?: boolean }> {
+  try {
+    const userId = await currentUserId();
+    if (!userId) return { ok: false, offline: true };
+    const { error } = await supabase
+      .from("admin_overrides")
+      .delete()
+      .eq("target_table", targetTable)
+      .eq("target_id", targetId)
+      .contains("override_json", { pending_factory_reset: true });
+    if (error) return { ok: false };
+    return { ok: true };
+  } catch {
+    return { ok: false, offline: true };
+  }
+}

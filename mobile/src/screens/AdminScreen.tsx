@@ -54,7 +54,7 @@ import { isProjectPackage } from "../services/projectService";
 import { applyComponentsScope } from "../services/productService";
 import { galleryImages } from "../types";
 import { logger } from "../services/logger";
-import { fetchDeviceLogs } from "../services/ecosystemSyncService";
+import { fetchDeviceLogs, queueFactoryReset } from "../services/ecosystemSyncService";
 import { IMAGE_BUDGET_HINT } from "../lib/imageLimits";
 import {
   defaultProjectPricing,
@@ -5073,6 +5073,31 @@ function UsersSection({
                 >
                   <Text className="text-[11px] font-bold text-red-600">
                     Delete account
+                  </Text>
+                </Pressable>
+              ) : null}
+              {canDelete ? (
+                <Pressable
+                  onPress={async () => {
+                    const r = await queueFactoryReset(
+                      "user_devices",
+                      item.id,
+                      "admin queued factory reset",
+                    );
+                    if (r.ok) {
+                      Alert.alert(
+                        "Queued",
+                        "Factory reset will run on next device connect.",
+                      );
+                    } else {
+                      Alert.alert("Failed", r.offline ? "Offline" : "Error");
+                    }
+                  }}
+                  accessibilityRole="button"
+                  className="rounded-full border border-amber-200 px-3 py-1"
+                >
+                  <Text className="text-[11px] font-bold text-amber-700">
+                    Queue factory reset
                   </Text>
                 </Pressable>
               ) : null}
