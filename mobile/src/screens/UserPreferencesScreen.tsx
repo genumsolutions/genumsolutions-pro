@@ -44,6 +44,7 @@ import {
   pushLocalDevicesToCloud,
   type KnownDevice,
 } from "../services/deviceProfileRegistryService";
+import { resetControlProfileToDefaults } from "../services/ecosystemSyncService";
 import { feedbackTap } from "../services/hapticsService";
 type DraftPair = { key: string; value: string };
 
@@ -487,9 +488,12 @@ export function UserPreferencesScreen() {
                                     text: "Reset car",
                                     style: "destructive",
                                     onPress: async () => {
+                                      void resetControlProfileToDefaults(
+                                        device.profileKey,
+                                      );
                                       Alert.alert(
                                         "Car must be connected",
-                                        "Factory reset sends FACTORY;RESET to the car over Bluetooth/Wi-Fi. Please connect to the car from the Remote screen first, then try again.",
+                                        "Factory reset sends FACTORY;RESET to the car over Bluetooth/Wi-Fi. Please connect to the car from the Remote screen first, then try again. Your saved settings were reset to defaults.",
                                         [{ text: "OK", style: "default" }]
                                       );
                                     },

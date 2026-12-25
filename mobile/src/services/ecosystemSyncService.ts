@@ -192,7 +192,6 @@ export function mergeReqState(
   if (profile?.settings) {
     Object.assign(merged, profile.settings);
   }
-  // admin_overrides: only apply active ones (override_json.active !== false)
   for (const o of overrides || []) {
     const json = o.overrideJson || {};
     if (json.active === false) continue;
@@ -258,4 +257,31 @@ export async function saveAdminOverride(override: Omit<AdminOverride, "id" | "cr
   } catch {
     return { ok: false, offline: true };
   }
+}
+// ---------- factory reset relay helpers ----------
+
+export const FACTORY_DEFAULT_SETTINGS: Record<string, unknown> = {
+  speed: 100,
+  max_speed: 250,
+  steering: 35,
+  max_steering: 60,
+  remember_last: false,
+  trim: 0,
+  webpage: false,
+  theme: "A",
+  ramp: true,
+  default_mode: "2WD1M",
+};
+
+export async function resetControlProfileToDefaults(profileKey: string): Promise<{ ok: boolean; offline?: boolean }> {
+  return saveControlProfile(profileKey, { ...FACTORY_DEFAULT_SETTINGS });
+}
+
+export async function queueFactoryReset(targetTable: string, targetId: string, reason: string = "admin queued"): Promise<{ ok: boolean; offline?: boolean }> {
+  return saveAdminOverride({
+    targetTable,
+    targetId,
+    overrideJson: { pending_factory_reset: true },
+    reason,
+  });
 }
