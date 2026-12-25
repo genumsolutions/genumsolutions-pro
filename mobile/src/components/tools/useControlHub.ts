@@ -55,6 +55,7 @@ import { rememberDeviceKey } from "../../services/deviceProfileRegistryService";
 import { registerCurrentDevice } from "../../services/deviceRegistryService";
 import { syncCrashReport } from "../../services/crashReportService";
 import { appendLog, flushAppLogs } from "../../services/appLogService";
+import { logDeviceEvent } from "../../services/ecosystemSyncService";
 import {
   encodeEnvelopeWire,
   isEnvelopeIntakeEnabled,
@@ -345,6 +346,18 @@ export function useControlHub(routeCategory?: string) {
   const [connected, setConnected] = useState(
     sppService.isConnected || bleService.isConnected || wifiService.isConnected,
   );
+  // Phase 3B: log connection/boot event to device_logs (async, offline-first).
+  const prevConnectedRef = useRef(connected);
+  useEffect(() => {
+    if (connected && !prevConnectedRef.current) {
+      void logDeviceEvent({
+        level: "info",
+        message: "device connected",
+        createdAt: Date.now(),
+      });
+    }
+    prevConnectedRef.current = connected;
+  }, [connected]);
   // U-113 P2 (issue 3): `connected` is the SHARED "some link is up" flag -- a
   // Wi-Fi connect sets it too. The Remote screen's Bluetooth chip must show
   // only while a BT transport is REALLY linked, so BT truth gets its own

@@ -79,6 +79,7 @@ import {
 import { feedbackTap } from "../services/hapticsService";
 import { getProjectCategory } from "../config/project-catalog";
 import { useAccentColor } from "../theme/accent";
+import { isSupported } from "../types/telemetry-matrix";
 
 type Props = NativeStackScreenProps<RootStackParamList, "RemoteControl">;
 type Route = RouteProp<RootStackParamList, "RemoteControl">;
@@ -452,6 +453,7 @@ export function RemoteControlScreen({ navigation }: Props) {
     setAutoJoinRouter,
     resetCarData,
     factoryResetApp,
+    forgetBluetoothDevice,
     showConnectionMessage,
   } = hub;
 
@@ -741,6 +743,7 @@ export function RemoteControlScreen({ navigation }: Props) {
     getProjectCategory(activeCategory)?.name ??
     (activeCategory ? activeCategory : "Car");
   const is4wd4mActive = !is2wd1mActive && activeCategory === "robocar";
+  const steeringSupported = is2wd1mActive && isSupported("steering", "2WD1M");
   // Car info truth: while linked, name the real car (Balance Bot / 2WD1M Car /
   // 4WD4M Car) from its link identity and reported mode instead of the
   // generic category label for every car.
@@ -1503,8 +1506,8 @@ export function RemoteControlScreen({ navigation }: Props) {
             <SettingsGroup title="Driving" icon="navigation">
               {/* Steering limit + Trim (2WD1M only) */}
               <View
-                className={`${is2wd1mActive ? "" : "opacity-40"}`}
-                pointerEvents={is2wd1mActive ? "auto" : "none"}
+                className={`${steeringSupported ? "" : "opacity-40"}`}
+                pointerEvents={steeringSupported ? "auto" : "none"}
               >
                 <View className="mt-1 min-h-11 flex-row items-center justify-between">
                   <Text className="text-[10px] font-bold uppercase tracking-wide text-muted">
@@ -1704,6 +1707,44 @@ export function RemoteControlScreen({ navigation }: Props) {
                   hitSlop={6}
                 >
                   <Text className="text-xs font-bold text-red-600">Clear all</Text>
+                </Pressable>
+              </View>
+              <View className="mt-1 mb-4 min-h-11 flex-row items-center justify-between">
+                <View className="flex-1 pr-3">
+                  <Text className="text-[10px] font-bold uppercase tracking-wide text-red-600">
+                    Forget device
+                  </Text>
+                  <Text className="mt-0.5 text-[9px] text-muted">
+                    Removes this car from the saved device list on this phone.
+                  </Text>
+                </View>
+                <Pressable
+                  testID="forget-device"
+                  onPress={() => {
+                    feedbackTap();
+                    Alert.alert(
+                      "Forget device?",
+                      "This removes the saved device from this phone. Your account is kept.",
+                      [
+                        { text: "Cancel", style: "cancel" },
+                        {
+                          text: "Forget",
+                          style: "destructive",
+                          onPress: async () => {
+                            try {
+                              if (deviceName) await forgetBluetoothDevice(deviceName);
+                            } catch {}
+                            showConnectionMessage("Device forgotten", "success");
+                            navigation.goBack();
+                          },
+                        },
+                      ],
+                    );
+                  }}
+                  className="rounded-full border border-red-200 px-3 py-1.5"
+                  hitSlop={6}
+                >
+                  <Text className="text-xs font-bold text-red-600">Forget</Text>
                 </Pressable>
               </View>
             </SettingsGroup>

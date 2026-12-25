@@ -54,6 +54,7 @@ import { isProjectPackage } from "../services/projectService";
 import { applyComponentsScope } from "../services/productService";
 import { galleryImages } from "../types";
 import { logger } from "../services/logger";
+import { fetchDeviceLogs } from "../services/ecosystemSyncService";
 import { IMAGE_BUDGET_HINT } from "../lib/imageLimits";
 import {
   defaultProjectPricing,
@@ -6241,7 +6242,39 @@ function SystemLogsTab({
           />
         </>
       )}
+
+      <Text className="mb-1 mt-5 text-base font-black text-ink">Device logs</Text>
+      <Text className="mb-3 text-xs text-muted">
+        Boot, usage and health events from connected devices, newest first.
+      </Text>
+      <DeviceLogsList />
     </ScrollView>
+  );
+}
+function DeviceLogsList() {
+  const [rows, setRows] = useState<{ level: string; message: string; createdAt: number }[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    void (async () => {
+      const res = await fetchDeviceLogs();
+      setRows(res.rows.map((r) => ({ level: r.level, message: r.message, createdAt: r.createdAt })));
+      setLoaded(true);
+    })();
+  }, []);
+  if (!loaded) return <Text className="text-xs text-muted">Loading…</Text>;
+  if (rows.length === 0) {
+    return <Text className="py-4 text-center text-sm text-muted">No device logs yet.</Text>;
+  }
+  return (
+    <>
+      {rows.map((r, i) => (
+        <View key={i} className="mb-2 rounded-xl border border-line bg-card px-4 py-3">
+          <Text className="text-xs font-bold uppercase text-muted">{r.level}</Text>
+          <Text className="mt-0.5 text-sm text-ink">{r.message}</Text>
+          <Text className="mt-1 text-xs text-muted">{new Date(r.createdAt).toLocaleString()}</Text>
+        </View>
+      ))}
+    </>
   );
 }
 function ProfileEntriesTab({

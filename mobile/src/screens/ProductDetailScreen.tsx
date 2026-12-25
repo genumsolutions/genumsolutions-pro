@@ -165,6 +165,7 @@ export function ProductDetailScreen() {
 
   const isQuote =
     product.productType === "Project package" || product.stock === 0;
+  const isUpcoming = product.status === "upcoming";
   const projectSections: [string, string[] | undefined][] = [
     ["Objectives", product.objectives],
     ["Materials required", product.materialsRequired],
@@ -176,7 +177,7 @@ export function ProductDetailScreen() {
   ];
 
   const handleAdd = async () => {
-    if (isQuote || adding) return;
+    if (isQuote || isUpcoming || adding) return;
     setAdding(true);
     try {
       const count = await addToCart(
@@ -335,6 +336,13 @@ export function ProductDetailScreen() {
           <Text className="text-xs font-black uppercase tracking-[0.24em] text-navy">
             {product.category} · {product.badge || product.productType}
           </Text>
+          {isUpcoming && (
+            <View className="mt-2 self-start rounded-full bg-gold px-3 py-1">
+              <Text className="text-xs font-black uppercase text-ink">
+                Coming soon
+              </Text>
+            </View>
+          )}
           {product.note ? (
             <Text className="mt-1 text-xs font-bold leading-4 text-gold">
               {product.note}
@@ -802,7 +810,7 @@ export function ProductDetailScreen() {
         style={{ paddingBottom: Math.max(insets.bottom, 10) }}
       >
         <View className="flex-row items-center gap-3 px-5 py-3">
-          {!isQuote && (
+          {!isQuote && !isUpcoming && (
             <View className="flex-row items-center rounded-full border border-line bg-card">
               <Pressable
                 onPress={() => setQty((q) => Math.max(1, q - 1))}
@@ -846,7 +854,7 @@ export function ProductDetailScreen() {
           )}
           <Pressable
             onPress={isQuote ? handleQuote : () => void handleAdd()}
-            disabled={adding}
+            disabled={adding || isUpcoming}
             accessibilityRole="button"
             accessibilityState={{ busy: adding, disabled: adding }}
             accessibilityLabel={
@@ -861,7 +869,9 @@ export function ProductDetailScreen() {
             }`}
           >
             <Text className="font-bold text-white">
-              {isQuote
+              {isUpcoming
+              ? "Coming soon"
+              : isQuote
                 ? pricingPublished
                   ? "Request this package"
                   : "Request a scoped quote"

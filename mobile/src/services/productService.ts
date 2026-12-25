@@ -53,6 +53,7 @@ type ProductRow = {
   product_type: string | null;
   inventory_type: string | null;
   active: boolean | null;
+  status: string | null;
   project_overview: string | null;
   objectives: unknown;
   materials_required: unknown;
@@ -97,6 +98,7 @@ export function rowToProduct(row: ProductRow): Product {
     inventoryType:
       (row.inventory_type as Product["inventoryType"]) || "Catalog",
     active: row.active !== false,
+    status: (row.status as Product["status"]) || "active",
     projectOverview: row.project_overview || "",
     objectives: Array.isArray(row.objectives)
       ? (row.objectives as string[])
