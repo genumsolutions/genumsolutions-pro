@@ -1898,101 +1898,101 @@ export function RemoteControlScreen({ navigation }: Props) {
                       onNavInput={navInput}
                     />
                   ) : pidAutoActive ? (
-              <BalanceControls
-                canControl={canControl}
-                angle={telemetry.angle ?? null}
-                telemetry={telemetry}
-                kp={pidKp}
-                ki={pidKi}
-                kd={pidKd}
-                out={pidOut}
-                off={pidOff}
-                onPid={applyPid}
-                compact
-                /* OLED mirror removed from the Telemetry (auto) screen per
-                   owner: it stays only on the D-pad and Joystick tabs. */
-              />
-            ) : (
-              /* A-50 (round-11): hidden modes without a dedicated panel show
-                 the live readout — the "Pad hidden" placeholder is gone.
-                 R-15 (owner review 2026-09-18 — "telemetry screen is not
-                 standard, monotonous, does not use the space"): the readout
-                 sits BESIDE a live column (mode / speed or steer / direction /
-                 IP), so the landscape deck is used properly.
-                 Phase 3 (owner 2026-10-12): the OLED mirror is REMOVED — the
-                 left column is now the CAR's link/uptime/heap/signal telemetry. */
-              <View className="min-h-0 flex-1 flex-row items-stretch gap-4 px-4 py-2">
-                <View
-                  className="min-h-0 flex-1 justify-center py-1"
-                  style={{ maxWidth: "100%" }}
-                >
-                  <DriveTelemetry {...driveTelemetryArgs} />
-                </View>
-                <View className="min-w-[150px] max-w-[280px] flex-1 justify-center gap-2.5">
-                  <Text
-                    numberOfLines={2}
-                    className="text-lg font-black uppercase tracking-wide text-ink"
-                  >
-                    {shownMode.name.split("·")[0].trim()}
-                  </Text>
-                  {/* R-20: the readout column shows SPEED in every mode (the
-                      steering limit lives in Settings). */}
-                  <View className="flex-row items-baseline justify-between gap-2 border-b border-line pb-1">
-                    <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
-                      Speed
-                    </Text>
-                    <Text className="font-mono text-base font-bold text-ink">
-                      {speed}
-                    </Text>
-                  </View>
-                  {isShown2wd1m && (
-                    <>
-                      {/* R-19 (FIN-45): car-truth trip + max steer (STATE TRIP=/MSTEER=) */}
-                      <View className="flex-row items-baseline justify-between gap-2 border-b border-line pb-1">
-                        <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
-                          Trip
-                        </Text>
-                        <Text className="font-mono text-base font-bold text-ink">
-                          {tripAvg || "—"}
-                        </Text>
-                      </View>
-                      <View className="flex-row items-baseline justify-between gap-2 border-b border-line pb-1">
-                        <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
-                          Max steer
-                        </Text>
-                        <Text className="font-mono text-base font-bold text-ink">
-                          {maxSteer ? `${maxSteer}°` : "—"}
-                        </Text>
-                      </View>
-                    </>
-                  )}
-                  <View className="flex-row items-baseline justify-between gap-2 border-b border-line pb-1">
-                    <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
-                      Dir
-                    </Text>
-                    <Text
-                      numberOfLines={1}
-                      className="font-mono text-base font-bold text-ink"
-                    >
-                      {driveStatus || "Stop"}
-                    </Text>
-                  </View>
-                  {pageLinkReady && pageIp ? (
-                    <View className="flex-row items-baseline justify-between gap-2">
-                      <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
-                        IP
-                      </Text>
-                      <Text
-                        numberOfLines={1}
-                        className="font-mono text-base font-bold text-ink"
+                    <BalanceControls
+                      canControl={canControl}
+                      angle={telemetry.angle ?? null}
+                      telemetry={telemetry}
+                      kp={pidKp}
+                      ki={pidKi}
+                      kd={pidKd}
+                      out={pidOut}
+                      off={pidOff}
+                      onPid={applyPid}
+                      compact
+                      /* OLED mirror removed from the Telemetry (auto) screen per
+                         owner: it stays only on the D-pad and Joystick tabs. */
+                    />
+                  ) : (
+                    /* A-50 (round-11): hidden modes without a dedicated panel show
+                       the live readout — the "Pad hidden" placeholder is gone.
+                       R-15 (owner review 2026-09-18 — "telemetry screen is not
+                       standard, monotonous, does not use the space"): the readout
+                       sits BESIDE a live column (mode / speed or steer / direction /
+                       IP), so the landscape deck is used properly.
+                       Phase 3 (owner 2026-10-12): the OLED mirror is REMOVED — the
+                       left column is now the CAR's link/uptime/heap/signal telemetry. */
+                    <View className="min-h-0 flex-1 flex-row items-stretch gap-4 px-4 py-2">
+                      <View
+                        className="min-h-0 flex-1 justify-center py-1"
+                        style={{ maxWidth: "100%" }}
                       >
-                        {pageIp}
-                      </Text>
+                        <DriveTelemetry {...driveTelemetryArgs} />
+                      </View>
+                      <View className="min-w-[150px] max-w-[280px] flex-1 justify-center gap-2.5">
+                        <Text
+                          numberOfLines={2}
+                          className="text-lg font-black uppercase tracking-wide text-ink"
+                        >
+                          {shownMode.name.split("·")[0].trim()}
+                        </Text>
+                        {/* R-20: the readout column shows SPEED in every mode (the
+                            steering limit lives in Settings). */}
+                        <View className="flex-row items-baseline justify-between gap-2 border-b border-line pb-1">
+                          <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
+                            Speed
+                          </Text>
+                          <Text className="font-mono text-base font-bold text-ink">
+                            {speed}
+                          </Text>
+                        </View>
+                        {isShown2wd1m && (
+                          <>
+                            {/* R-19 (FIN-45): car-truth trip + max steer (STATE TRIP=/MSTEER=) */}
+                            <View className="flex-row items-baseline justify-between gap-2 border-b border-line pb-1">
+                              <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
+                                Trip
+                              </Text>
+                              <Text className="font-mono text-base font-bold text-ink">
+                                {tripAvg || "—"}
+                              </Text>
+                            </View>
+                            <View className="flex-row items-baseline justify-between gap-2 border-b border-line pb-1">
+                              <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
+                                Max steer
+                              </Text>
+                              <Text className="font-mono text-base font-bold text-ink">
+                                {maxSteer ? `${maxSteer}°` : "—"}
+                              </Text>
+                            </View>
+                          </>
+                        )}
+                        <View className="flex-row items-baseline justify-between gap-2 border-b border-line pb-1">
+                          <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
+                            Dir
+                          </Text>
+                          <Text
+                            numberOfLines={1}
+                            className="font-mono text-base font-bold text-ink"
+                          >
+                            {driveStatus || "Stop"}
+                          </Text>
+                        </View>
+                        {pageLinkReady && pageIp ? (
+                          <View className="flex-row items-baseline justify-between gap-2">
+                            <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
+                              IP
+                            </Text>
+                            <Text
+                              numberOfLines={1}
+                              className="font-mono text-base font-bold text-ink"
+                            >
+                              {pageIp}
+                            </Text>
+                          </View>
+                        ) : null}
+                      </View>
                     </View>
-                  ) : null}
-                </View>
-              </View>
-            )}
+                  )}
                 </View>
               </View>
             )}
