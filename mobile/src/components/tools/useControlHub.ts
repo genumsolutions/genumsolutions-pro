@@ -55,7 +55,7 @@ import { rememberDeviceKey } from "../../services/deviceProfileRegistryService";
 import { registerCurrentDevice } from "../../services/deviceRegistryService";
 import { syncCrashReport } from "../../services/crashReportService";
 import { appendLog, flushAppLogs } from "../../services/appLogService";
-import { logDeviceEvent, fetchAdminOverrides, queueFactoryReset, resetControlProfileToDefaults, clearPendingFactoryReset } from "../../services/ecosystemSyncService";
+import { logDeviceEvent, fetchAdminOverrides, resetControlProfileToDefaults, clearPendingFactoryReset } from "../../services/ecosystemSyncService";
 import {
   encodeEnvelopeWire,
   isEnvelopeIntakeEnabled,

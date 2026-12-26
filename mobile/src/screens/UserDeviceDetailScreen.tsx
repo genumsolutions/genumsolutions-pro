@@ -4,7 +4,7 @@
 // Details toggle. Shows that car's identity, saved drive settings,
 // routers, and its firmware crash logs.
 // =====================================================================
-import React, { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   ScrollView,

@@ -206,6 +206,21 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
   useEffect(() => {
     if (liveWifiMode !== null && wifiMode !== liveWifiMode) setWifiMode(liveWifiMode);
   }, [liveWifiMode, wifiMode]);
+  // Phase 6D: recent Wi-Fi networks from this car's saved history
+  // (car_profiles.wifi_history, synced through the hub's savedPrefs). Entries
+  // already listed above as a paired hotspot, a car router or the phone's own
+  // network are skipped, so the pane never shows the same network twice.
+  const recentNetworks = useMemo(() => {
+    const known = new Set(
+      [carApName ?? "", ...carNetworks, phoneSsid ?? "", hotspotSsid.trim()]
+        .map((s) => s.trim().toLowerCase())
+        .filter(Boolean),
+    );
+    return (hub.savedPrefs?.wifiHistory ?? [])
+      .filter((h) => h?.ssid && !known.has(h.ssid.trim().toLowerCase()))
+      .slice(0, 3);
+  }, [hub.savedPrefs?.wifiHistory, carApName, carNetworks, phoneSsid, hotspotSsid]);
+
   const target = btLinked
     ? liveBt?.name || liveBt?.address || "Bluetooth car"
     : wifiConnected
@@ -639,6 +654,30 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
               </Pressable>
             </View>
           ))}
+
+          {/* Recent Wi-Fi networks from this car's saved history (wifiHistory).
+              Read-only: the car only switches to networks it has credentials
+              for, which are already listed above as saved routers. */}
+          {recentNetworks.length > 0 ? (
+            <>
+              <Text className="mt-1 text-[10px] font-black uppercase tracking-widest text-ink">
+                Recent networks
+              </Text>
+              {recentNetworks.map((h) => (
+                <View
+                  key={h.ssid}
+                  className="flex-row items-center gap-1.5 rounded-lg border border-line bg-card px-2 py-1.5"
+                  testID={`conn-recent-${h.ssid}`}
+                >
+                  <Feather name="clock" size={12} color="#475569" />
+                  <Text numberOfLines={1} className="min-w-0 flex-1 text-[11px] text-ink">
+                    {h.ssid}
+                  </Text>
+                  <Text className="text-[9px] text-muted">recent</Text>
+                </View>
+              ))}
+            </>
+          ) : null}
 
           {/* Phone network, so the two sides are visible together */}
           {phoneSsid ? (

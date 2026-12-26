@@ -1,4 +1,3 @@
-import React from "react";
 import { Text, View } from "react-native";
 import type { CarMode } from "../../config/roboCarCatalog";
 import { modeAvailStatus, type CarTelemetry } from "../../services/carProtocol";

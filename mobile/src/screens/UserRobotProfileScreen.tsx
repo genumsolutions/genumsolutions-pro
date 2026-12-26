@@ -3,7 +3,7 @@
 // Opened from UserPreferences (tap a robot row) instead of inline
 // editing. Shows that robot's settings and allows edit/save/delete.
 // =====================================================================
-import React, { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -13,7 +13,6 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { Feather } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useApp } from "../context/AppContext";
 import {

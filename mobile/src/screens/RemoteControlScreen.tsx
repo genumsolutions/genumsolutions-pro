@@ -751,7 +751,6 @@ export function RemoteControlScreen({ navigation }: Props) {
   const baseProjectLabel =
     getProjectCategory(activeCategory)?.name ??
     (activeCategory ? activeCategory : "Car");
-  const is4wd4mActive = !is2wd1mActive && activeCategory === "robocar";
   const steeringSupported = is2wd1mActive && isSupported("steering", "2WD1M");
   // Car info truth: while linked, name the real car (Balance Bot / 2WD1M Car /
   // 4WD4M Car) from its link identity and reported mode instead of the
@@ -864,12 +863,62 @@ export function RemoteControlScreen({ navigation }: Props) {
     </View>
   );
 
-  // Combined OLED slot: ESP remote OLED + Car/bot own OLED side by side
-  const oledSlot = (
-    <View className="flex-row gap-1">
+  // Phase 6C (two-pane control panel): the LEFT status pane carries the
+  // physical OLED mirrors and, while a pid-auto (Balance Bot AUTO) mode is
+  // driven from the pad view, a compact balance PID HUD. The right pane
+  // carries the active control surface.
+  const hudAngle = telemetry.angle;
+  const statusPane = (
+    <ScrollView
+      className="min-h-0 flex-1"
+      contentContainerStyle={{ gap: 6 }}
+      showsVerticalScrollIndicator
+      nestedScrollEnabled
+    >
+      <View className="flex-row items-center justify-between">
+        <Text className="text-[10px] font-black uppercase tracking-widest text-ink">
+          Status
+        </Text>
+        <View className="flex-row items-center gap-1">
+          <View
+            className={`h-1.5 w-1.5 rounded-full ${linked ? "bg-green-400" : "bg-muted"}`}
+          />
+          <Text className="text-[9px] font-bold text-muted">
+            {linked ? "Live" : "Offline"}
+          </Text>
+        </View>
+      </View>
       {espOledSlot}
       {carOledSlot}
-    </View>
+      {pidAutoActive && showJoystick ? (
+        <View className="rounded-lg bg-slate-900 px-2 py-1.5" testID="deck-pid-hud">
+          <View className="flex-row items-center justify-between">
+            <Text className="text-[9px] font-bold uppercase tracking-wide text-slate-400">
+              Balance PID
+            </Text>
+            <Text className="font-mono text-[13px] font-black text-emerald-300">
+              {hudAngle == null
+                ? "—"
+                : `${hudAngle >= 0 ? "+" : ""}${hudAngle.toFixed(1)}°`}
+            </Text>
+          </View>
+          <View className="mt-1 flex-row items-center justify-between">
+            <Text className="text-[9px] font-bold uppercase tracking-wide text-slate-400">
+              OUT
+            </Text>
+            <Text className="font-mono text-[12px] font-bold text-slate-200">
+              {pidOut}
+            </Text>
+          </View>
+          <View className="mt-1 flex-row items-center justify-between border-t border-white/10 pt-1">
+            <Text className="text-[9px] font-bold text-slate-300">Kp {pidKp}</Text>
+            <Text className="text-[9px] font-bold text-slate-300">Ki {pidKi}</Text>
+            <Text className="text-[9px] font-bold text-slate-300">Kd {pidKd}</Text>
+            <Text className="text-[9px] font-bold text-slate-300">Off {pidOff}</Text>
+          </View>
+        </View>
+      ) : null}
+    </ScrollView>
   );
 
   // The reconnect prompt is a centered modal over the drive deck, not a banner
@@ -1775,33 +1824,6 @@ export function RemoteControlScreen({ navigation }: Props) {
                 </View>
                 </ScrollView>
               </View>
-            ) : showJoystick ? (
-              <>
-                <DriveControls
-                  canControl={canControl}
-                  isDrone={isDrone}
-                  activeMode={activeMode}
-                  speed={speed}
-                  servo={servo}
-                  pidKp={pidKp}
-                  pidKi={pidKi}
-                  pidKd={pidKd}
-                  pidOut={pidOut}
-                  pidOff={pidOff}
-                  useJoystick={useJoystick}
-                  onDirection={handleDirection}
-                  onSpeed={(v) => handleSpeed(Math.min(v, maxSpeedCap))}
-                  onServo={handleServo}
-                  onPid={applyPid}
-                  onSignedDrive={is2wd1mActive ? handleStickDrive : undefined}
-                  steerLimit={is2wd1mActive ? steerLimit : undefined}
-                  safetyLimits={hub.safetyLimits}
-                  compact
-                  navActiveRef={navActiveRef}
-                  onNavInput={navInput}
-                  telemetrySlot={oledSlot}
-                />
-              </>
             ) : showRouter ? (
               /* Phase 2 (owner 2026-10-12): the ONE "Connectivity" panel —
                    Bluetooth + Wi-Fi + router management in one place, renamed
@@ -1834,7 +1856,48 @@ export function RemoteControlScreen({ navigation }: Props) {
                   <ConnectivityTab hub={hub} fillHeight />
                 </View>
               </KeyboardAvoidingView>
-            ) : activeMode.controls.includes("pid-auto") ? (
+            ) : (
+              /* Phase 6C: landscape two-pane control panel — the status pane
+                 on the left (OLED mirrors + balance PID HUD), the active
+                 control surface on the right. Settings and Connectivity keep
+                 their own full-width surfaces above. */
+              <View
+                className="min-h-0 flex-1 flex-row items-stretch gap-3"
+                testID="deck-two-pane"
+              >
+                <View
+                  className="min-h-0 rounded-2xl border border-line bg-card p-2"
+                  style={{ width: 200 }}
+                  testID="deck-status-pane"
+                >
+                  {statusPane}
+                </View>
+                <View className="min-h-0 min-w-0 flex-1">
+                  {showJoystick ? (
+                    <DriveControls
+                      canControl={canControl}
+                      isDrone={isDrone}
+                      activeMode={activeMode}
+                      speed={speed}
+                      servo={servo}
+                      pidKp={pidKp}
+                      pidKi={pidKi}
+                      pidKd={pidKd}
+                      pidOut={pidOut}
+                      pidOff={pidOff}
+                      useJoystick={useJoystick}
+                      onDirection={handleDirection}
+                      onSpeed={(v) => handleSpeed(Math.min(v, maxSpeedCap))}
+                      onServo={handleServo}
+                      onPid={applyPid}
+                      onSignedDrive={is2wd1mActive ? handleStickDrive : undefined}
+                      steerLimit={is2wd1mActive ? steerLimit : undefined}
+                      safetyLimits={hub.safetyLimits}
+                      compact
+                      navActiveRef={navActiveRef}
+                      onNavInput={navInput}
+                    />
+                  ) : pidAutoActive ? (
               <BalanceControls
                 canControl={canControl}
                 angle={telemetry.angle ?? null}
@@ -1927,6 +1990,9 @@ export function RemoteControlScreen({ navigation }: Props) {
                       </Text>
                     </View>
                   ) : null}
+                </View>
+              </View>
+            )}
                 </View>
               </View>
             )}

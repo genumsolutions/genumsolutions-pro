@@ -10,7 +10,6 @@
 // =====================================================================
 import { expect, test, type Page } from "@playwright/test";
 import { rmSync, mkdirSync } from "node:fs";
-import { join } from "node:path";
 
 const SHOTS = "organize/audit/screenshots";
 

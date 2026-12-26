@@ -4,7 +4,7 @@
 // or dropdowns. Shows identity, role/tier, car profiles, robot settings,
 // and admin actions (role, tier, queue factory reset, delete).
 // =====================================================================
-import React, { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -13,7 +13,6 @@ import {
   Text,
   View,
 } from "react-native";
-import { Feather } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useApp } from "../context/AppContext";
 import {
