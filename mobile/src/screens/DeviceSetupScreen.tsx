@@ -79,7 +79,7 @@ export function DeviceSetupScreen() {
 
   return (
     <ScrollView
-      className="flex-1 bg-mist"
+      className="flex-1 bg-surface"
       contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
     >
       {/* Header */}
@@ -114,50 +114,65 @@ export function DeviceSetupScreen() {
         <Text className="text-xs font-black uppercase tracking-[0.2em] text-muted">
           Connection type
         </Text>
-        <View className="mt-2 flex-row flex-wrap gap-2">
-          {CONNECTION_KINDS.map((k) => (
-            <Pressable
-              key={k.id}
-              onPress={() => setConnTab(k.id)}
-              accessibilityRole="button"
-              accessibilityLabel={`Select ${k.label}`}
-              accessibilityState={{ selected: k.id === connTab }}
-              className={`flex-1 flex-row items-center justify-center gap-2 rounded-xl py-3 ${
-                k.id === connTab
-                  ? "bg-navy shadow-sm"
-                  : "border border-line bg-mist"
-              }`}
-            >
-              <Feather
-                name={k.icon}
-                size={14}
-                color={k.id === connTab ? "#fff" : "#94a3b8"}
-              />
-              <View className="min-w-0 flex-1">
-                <Text
-                  numberOfLines={1}
-                  className={`text-xs font-black ${
-                    k.id === connTab ? "text-white" : "text-navy"
-                  }`}
-                >
-                  {k.label}
-                </Text>
-                <Text
-                  numberOfLines={1}
-                  className={`text-[10px] font-semibold ${k.id === connTab ? "text-white/70" : "text-muted"}`}
-                >
-                  {k.desc}
-                </Text>
-              </View>
-              <Text
-                className={`text-[10px] font-bold uppercase tracking-wide ${
-                  k.status === "built" ? "text-green-600" : "text-amber-600"
+        <View className="mt-3 gap-2">
+          {CONNECTION_KINDS.map((k) => {
+            const selected = k.id === connTab;
+            return (
+              <Pressable
+                key={k.id}
+                onPress={() => setConnTab(k.id)}
+                accessibilityRole="button"
+                accessibilityLabel={`Select ${k.label}`}
+                accessibilityState={{ selected }}
+                className={`flex-row items-center gap-3 rounded-xl border px-3 py-3 ${
+                  selected
+                    ? "border-navy bg-navy/5"
+                    : "border-line bg-mist"
                 }`}
               >
-                {k.status}
-              </Text>
-            </Pressable>
-          ))}
+                <View
+                  className={`h-9 w-9 items-center justify-center rounded-lg ${
+                    selected ? "bg-navy" : "bg-card"
+                  }`}
+                >
+                  <Feather
+                    name={k.icon}
+                    size={16}
+                    color={selected ? "#fff" : "#94a3b8"}
+                  />
+                </View>
+                <View className="min-w-0 flex-1">
+                  <Text
+                    className={`text-sm font-bold ${
+                      selected ? "text-navy" : "text-ink"
+                    }`}
+                  >
+                    {k.label}
+                  </Text>
+                  <Text className="mt-0.5 text-[11px] leading-4 text-muted">
+                    {k.desc}
+                  </Text>
+                </View>
+                <View
+                  className={`rounded-full px-2 py-0.5 ${
+                    k.status === "built"
+                      ? "bg-green-100"
+                      : "bg-amber-100"
+                  }`}
+                >
+                  <Text
+                    className={`text-[9px] font-black uppercase tracking-wide ${
+                      k.status === "built"
+                        ? "text-green-700"
+                        : "text-amber-700"
+                    }`}
+                  >
+                    {k.status}
+                  </Text>
+                </View>
+              </Pressable>
+            );
+          })}
         </View>
       </View>
 

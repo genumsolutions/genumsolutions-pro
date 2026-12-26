@@ -27,6 +27,7 @@ import { supabaseConfigured, googleConfigured } from "../config/supabase";
 import { useApp } from "../context/AppContext";
 import { useViewport } from "../lib/viewport";
 import { GoogleLogo } from "./GoogleLogo";
+import { useAccentColor } from "../theme/accent";
 
 type Props = {
   visible: boolean;
@@ -40,6 +41,7 @@ const labelClass = "mb-1 text-xs font-bold uppercase tracking-wide text-border";
 const WEBSITE_URL = "https://genumsolutions-website.vercel.app";
 
 export function SignInSheet({ visible, onRequestClose }: Props) {
+  const accent = useAccentColor();
   const insets = useSafeAreaInsets();
   const { height } = useViewport();
   const {
@@ -269,7 +271,7 @@ export function SignInSheet({ visible, onRequestClose }: Props) {
               accessibilityLabel="Close sign in"
               className="h-9 w-9 items-center justify-center rounded-full bg-mist"
             >
-              <Feather name="x" size={18} color="#1e3a8a" />
+              <Feather name="x" size={18} color={accent} />
             </Pressable>
           </View>
 

@@ -285,7 +285,8 @@ export function RemoteControlScreen({ navigation }: Props) {
   const accent = useAccentColor();
   const route = useRoute<Route>();
   const routeCategory = route.params?.category;
-  const hub = useControlHub(routeCategory);
+  const { user } = useApp();
+  const hub = useControlHub(routeCategory, user?.id);
 
   // Settings-tab network manager: full add/edit/delete/scan (connectivity only
   // switches). Mirrors ConnectionSection's handlers.

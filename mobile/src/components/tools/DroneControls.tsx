@@ -5,6 +5,7 @@ import { Feather } from "@expo/vector-icons";
 import Slider from "@react-native-community/slider";
 import type { DroneControlsProps } from "./types";
 import { feedbackTap, feedbackImpact } from "../../services/hapticsService";
+import { useAccentColor } from "../../theme/accent";
 
 export function DroneControls({
   canControl,
@@ -17,6 +18,7 @@ export function DroneControls({
   onCommand,
   onSetAltitude,
 }: DroneControlsProps) {
+  const accent = useAccentColor();
   return (
     <View className="mt-2">
       {/* Altitude control */}
@@ -39,9 +41,9 @@ export function DroneControls({
           step={0.5}
           onValueChange={onAltitude}
           disabled={!canControl}
-          minimumTrackTintColor="#1e3a8a"
+          minimumTrackTintColor={accent}
           maximumTrackTintColor="#cbd5e1"
-          thumbTintColor="#1e3a8a"
+          thumbTintColor={accent}
         />
         <View className="mt-2 flex-row gap-2">
           <Pressable
@@ -100,9 +102,9 @@ export function DroneControls({
               step={1}
               onValueChange={onGimbalPan}
               disabled={!canControl}
-              minimumTrackTintColor="#1e3a8a"
+              minimumTrackTintColor={accent}
               maximumTrackTintColor="#cbd5e1"
-              thumbTintColor="#1e3a8a"
+              thumbTintColor={accent}
             />
             <Text className="text-center text-[9px] text-muted">
               90° center
@@ -119,9 +121,9 @@ export function DroneControls({
               step={1}
               onValueChange={onGimbalTilt}
               disabled={!canControl}
-              minimumTrackTintColor="#1e3a8a"
+              minimumTrackTintColor={accent}
               maximumTrackTintColor="#cbd5e1"
-              thumbTintColor="#1e3a8a"
+              thumbTintColor={accent}
             />
             <Text className="text-center text-[9px] text-muted">
               90° center

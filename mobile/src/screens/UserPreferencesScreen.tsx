@@ -41,6 +41,7 @@ import {
   fetchKnownDevices,
   renameDevice,
   forgetDevice,
+  editDevice,
   pushLocalDevicesToCloud,
   type KnownDevice,
 } from "../services/deviceProfileRegistryService";
@@ -53,6 +54,8 @@ import { sppService } from "../services/sppService";
 import { bleService } from "../services/bleService";
 import { wifiService } from "../services/wifiService";
 import { feedbackTap } from "../services/hapticsService";
+import { useAccentColor } from "../theme/accent";
+
 type DraftPair = { key: string; value: string };
 
 function parseValue(raw: string): string | number | boolean {
@@ -64,7 +67,8 @@ function parseValue(raw: string): string | number | boolean {
 }
 
 export function UserPreferencesScreen() {
-  const { user, isSignedIn, isPro } = useApp();
+  const accent = useAccentColor();
+  const { user, isSignedIn, isPro, setAuthSheetOpen } = useApp();
   const navigation = useNavigation<any>();
   const [rows, setRows] = useState<RobotSettingRow[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -136,7 +140,7 @@ export function UserPreferencesScreen() {
       void pushLocalDevicesToCloud().then((r) => {
         if (r.pushed > 0) void loadDevices();
       });
-    }, [isSignedIn, load, loadDevices]),
+    }, [isSignedIn, load, loadDevices, loadCrashReports]),
   );
 
   // ── R4-7 device actions (set · edit · delete) ──
@@ -263,6 +267,15 @@ export function UserPreferencesScreen() {
         <Text className="mt-1 text-center text-sm text-muted">
           Robot preference profiles are saved to your GENUM account.
         </Text>
+        {/* AUDIT-2026-12-09: this gate used to be a dead end - it said "sign in
+            required" but offered no way to do it. */}
+        <Pressable
+          onPress={() => setAuthSheetOpen(true)}
+          accessibilityRole="button"
+          className="mt-6 rounded-2xl bg-navy px-8 py-3.5 active:bg-navy-dark"
+        >
+          <Text className="text-sm font-bold text-white">Sign in</Text>
+        </Pressable>
       </View>
     );
   }
@@ -299,7 +312,7 @@ export function UserPreferencesScreen() {
       {!isPro ? (
         <View className="mt-5 rounded-2xl border border-line bg-card p-5">
           <View className="flex-row items-center">
-            <Feather name="lock" size={18} color="#1e3a8a" />
+            <Feather name="lock" size={18} color={accent} />
             <Text className="ml-2 text-sm font-bold text-ink">
               A Pro feature
             </Text>
@@ -314,17 +327,17 @@ export function UserPreferencesScreen() {
       ) : (
         <>
           {offline && (
-            <Text className="mt-3 rounded-xl bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-700">
+            <Text className="mt-3 rounded-xl bg-gold/10 px-4 py-2 text-xs font-semibold text-gold">
               Offline — showing your last saved profiles.
             </Text>
           )}
           {saved && (
-            <Text className="mt-3 rounded-xl bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-700">
+            <Text className="mt-3 rounded-xl bg-success-soft px-4 py-2 text-xs font-bold text-success">
               Profile saved.
             </Text>
           )}
           {error !== "" && (
-            <Text className="mt-3 rounded-xl bg-red-50 px-4 py-2 text-xs font-bold text-red-600">
+            <Text className="mt-3 rounded-xl bg-danger-soft px-4 py-2 text-xs font-bold text-danger">
               {error}
             </Text>
           )}
@@ -333,19 +346,19 @@ export function UserPreferencesScreen() {
           {isPro && (
             <View className="mt-5">
               <View className="flex-row items-center gap-1">
-                <Feather name="hard-drive" size={12} color="#1e3a8a" />
+                <Feather name="hard-drive" size={12} color={accent} />
                 <Text className="text-[11px] font-black uppercase tracking-wide text-muted">
                   My projects ({devices.length})
                 </Text>
                 {devicesOffline ? (
-                  <View className="ml-auto rounded-full bg-amber-100 px-2 py-0.5">
-                    <Text className="text-[10px] font-bold text-amber-700">
+                  <View className="ml-auto rounded-full bg-gold/20 px-2 py-0.5">
+                    <Text className="text-[10px] font-bold text-gold">
                       offline — phone memory
                     </Text>
                   </View>
                 ) : (
-                  <View className="ml-auto rounded-full bg-emerald-100 px-2 py-0.5">
-                    <Text className="text-[10px] font-bold text-emerald-700">
+                  <View className="ml-auto rounded-full bg-success-soft px-2 py-0.5">
+                    <Text className="text-[10px] font-bold text-success">
                       synced
                     </Text>
                   </View>
@@ -354,7 +367,7 @@ export function UserPreferencesScreen() {
 
               {!devicesLoaded ? (
                 <View className="mt-4 items-center">
-                  <ActivityIndicator color="#1e3a8a" />
+                  <ActivityIndicator color={accent} />
                 </View>
               ) : devices.length === 0 ? (
                 <View className="mt-3 rounded-2xl border border-line bg-card p-4">
@@ -405,8 +418,8 @@ export function UserPreferencesScreen() {
                           )}
                         </Pressable>
                         {device.mirrored ? (
-                          <View className="ml-2 shrink-0 rounded-full bg-emerald-100 px-2 py-0.5">
-                            <Text className="text-[10px] font-bold text-emerald-700">
+                          <View className="ml-2 shrink-0 rounded-full bg-success-soft px-2 py-0.5">
+                            <Text className="text-[10px] font-bold text-success">
                               synced
                             </Text>
                           </View>
@@ -511,14 +524,15 @@ export function UserPreferencesScreen() {
                             onPress={() => {
                               feedbackTap();
                               Alert.alert(
-                                "Factory reset the car?",
-                                "This erases saved Wi-Fi networks, the car name and settings, and removes the car from this phone. Restart the car to finish.",
+                                "Factory reset this device?",
+                                "This erases saved Wi-Fi networks, the device name and settings, and removes the saved data for this device. If a car is connected, FACTORY;RESET is also sent to wipe its flash.",
                                 [
                                   { text: "Cancel", style: "cancel" },
                                   {
-                                    text: "Reset car",
+                                    text: "Reset device",
                                     style: "destructive",
                                     onPress: async () => {
+                                      setDeviceBusy(true);
                                       const connected =
                                         sppService.isConnected ||
                                         bleService.isConnected ||
@@ -534,24 +548,28 @@ export function UserPreferencesScreen() {
                                         } catch {
                                           /* best effort */
                                         }
-                                        void resetControlProfileToDefaults(
-                                          device.profileKey,
-                                        );
-                                        Alert.alert(
-                                          "Factory reset sent",
-                                          "FACTORY;RESET was sent to the car and your saved settings were reset to defaults.",
-                                          [{ text: "OK", style: "default" }]
-                                        );
-                                      } else {
-                                        void resetControlProfileToDefaults(
-                                          device.profileKey,
-                                        );
-                                        Alert.alert(
-                                          "Cloud profile reset",
-                                          "No robot connected. Your saved settings were reset to defaults. Connect the robot to wipe its NVS flash.",
-                                          [{ text: "OK", style: "default" }]
-                                        );
                                       }
+                                      void resetControlProfileToDefaults(device.profileKey);
+                                      const result = await editDevice(
+                                        device.profileKey,
+                                        { savedRouters: [], name: device.name },
+                                      );
+                                      setDeviceBusy(false);
+                                      if (!result.ok) {
+                                        Alert.alert(
+                                          "Could not reset",
+                                          result.error ?? "Try again.",
+                                        );
+                                        return;
+                                      }
+                                      feedbackTap();
+                                      void loadDevices();
+                                      Alert.alert(
+                                        connected ? "Factory reset sent" : "Device data cleared",
+                                        connected
+                                          ? "FACTORY;RESET was sent to the car and your saved data was reset. Restart the car to finish."
+                                          : "Your saved data was cleared. No car was connected, so its flash was not wiped.",
+                                      );
                                     },
                                   },
                                 ],
@@ -587,14 +605,14 @@ export function UserPreferencesScreen() {
           {/* ── ③ LOGS (firmware health per device) ─────────────────── */}
           <View className="mt-5">
             <View className="flex-row items-center gap-1">
-              <Feather name="activity" size={12} color="#1e3a8a" />
+              <Feather name="activity" size={12} color={accent} />
               <Text className="text-[11px] font-black uppercase tracking-wide text-muted">
                 Logs ({crashReports.length})
               </Text>
             </View>
             {!crashLoaded ? (
               <View className="mt-4 items-center">
-                <ActivityIndicator color="#1e3a8a" />
+                <ActivityIndicator color={accent} />
               </View>
             ) : crashReports.length === 0 ? (
               <View className="mt-3 rounded-2xl border border-line bg-card p-4">
@@ -651,7 +669,7 @@ export function UserPreferencesScreen() {
             <>
               {!loaded ? (
                 <View className="mt-8 items-center">
-                  <ActivityIndicator color="#1e3a8a" />
+                  <ActivityIndicator color={accent} />
                 </View>
               ) : rows.length === 0 ? (
                 <View className="mt-5 rounded-2xl border border-line bg-card p-5">

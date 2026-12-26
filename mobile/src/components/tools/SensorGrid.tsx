@@ -2,6 +2,7 @@
 import { Switch, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import type { SensorGridProps } from "./types";
+import { useAccentColor } from "../../theme/accent";
 
 /**
  * A reading the app cannot actually source must never be printed as a number.
@@ -39,6 +40,7 @@ export function SensorGrid({
   telemetry,
   onToggleRelay,
 }: SensorGridProps) {
+  const accent = useAccentColor();
   if (isDrone || !isNonRobocar) return null;
 
   return (
@@ -55,7 +57,7 @@ export function SensorGrid({
                 value={!!relays[i]}
                 onValueChange={() => onToggleRelay(i)}
                 disabled={!canControl}
-                trackColor={{ true: "#1e3a8a", false: "#e2e8f0" }}
+                trackColor={{ true: accent, false: "#e2e8f0" }}
               />
               <Text className="text-xs font-semibold text-ink">Relay {i}</Text>
             </View>

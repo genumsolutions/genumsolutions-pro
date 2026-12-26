@@ -101,7 +101,6 @@ export default function DeviceGarageCard({ userId }: DeviceGarageCardProps) {
   // FAVOURITE — the is_favourite column has been read since the registry
   // shipped and never written; this is its only writer. The row updates
   // optimistically through the same setDevices map the rename uses, and
-
   // Nothing to show when signed out, and an empty list must read as
   // "nothing yet", not as a broken panel.
   if (!userId) return null;

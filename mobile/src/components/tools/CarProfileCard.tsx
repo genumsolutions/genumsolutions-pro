@@ -15,6 +15,7 @@ import { Feather } from "@expo/vector-icons";
 import type { DevicePrefs } from "./types";
 import type { ProfileSyncState } from "../../services/carProfileService";
 import type { CarLogRow } from "./carLogModel";
+import { useAccentColor } from "../../theme/accent";
 
 /** P7: the viewer's per-car log facts, already merged/scoped by the hub. */
 export type CarLogView = {
@@ -54,8 +55,8 @@ function SyncBadge({ sync }: { sync: ProfileSyncState | null | undefined }) {
   if (!sync) return null;
   if (sync.state === "synced") {
     return (
-      <View className="ml-auto rounded-full bg-emerald-100 px-2 py-0.5">
-        <Text className="text-[10px] font-bold text-emerald-700">
+      <View className="ml-auto rounded-full bg-success-soft px-2 py-0.5">
+        <Text className="text-[10px] font-bold text-success">
           synced to account
         </Text>
       </View>
@@ -63,16 +64,16 @@ function SyncBadge({ sync }: { sync: ProfileSyncState | null | undefined }) {
   }
   if (sync.state === "adopted") {
     return (
-      <View className="ml-auto rounded-full bg-sky-100 px-2 py-0.5">
-        <Text className="text-[10px] font-bold text-sky-700">
+      <View className="ml-auto rounded-full bg-select-bg px-2 py-0.5">
+        <Text className="text-[10px] font-bold text-select-ink">
           restored from account
         </Text>
       </View>
     );
   }
   return (
-    <View className="ml-auto rounded-full bg-amber-100 px-2 py-0.5">
-      <Text className="text-[10px] font-bold text-amber-700">
+    <View className="ml-auto rounded-full bg-gold/20 px-2 py-0.5">
+      <Text className="text-[10px] font-bold text-gold">
         saved on this phone
       </Text>
     </View>
@@ -103,6 +104,7 @@ function CarLogDisclosure({
   clearCarLog?: () => void;
   confirmClearCarLog?: boolean;
 }) {
+  const accent = useAccentColor();
   if (!onRefresh && !log) return null;
   return (
     <View
@@ -118,7 +120,7 @@ function CarLogDisclosure({
           <Feather
             name="refresh-cw"
             size={12}
-            color="#1e3a8a"
+            color={accent}
             onPress={onRefresh}
             accessibilityLabel="Refresh the car's event log"
             testID="car-log-refresh"
@@ -137,6 +139,9 @@ function CarLogDisclosure({
         </Text>
       )}
       {(log?.rows ?? []).slice(0, 12).map((r, i) => (
+        // AUDIT-2026-12-09 (R-17): these chips used light red/amber/slate
+        // fills while the label is text-ink (near-white in cockpit), so the
+        // chip text vanished. Theme tokens keep fill and label paired.
         <View
           key={`${r.source}-${r.at}-${i}`}
           className="mt-1 flex-row items-start gap-1"
@@ -144,12 +149,12 @@ function CarLogDisclosure({
           <View
             className={`rounded-full px-1.5 py-0.5 ${
               r.chip === "reset"
-                ? "bg-red-100"
+                ? "bg-danger-soft"
                 : r.chip === "freeze"
-                  ? "bg-amber-100"
+                  ? "bg-gold/20"
                   : r.chip === "bug"
-                    ? "bg-orange-100"
-                    : "bg-slate-100"
+                    ? "bg-gold/20"
+                    : "bg-mist"
             }`}
           >
             <Text className="text-[9px] font-black text-ink">
@@ -218,6 +223,7 @@ export function CarProfileCard({
   onClearCarLog,
   confirmClearCarLog,
 }: CarProfileCardProps) {
+  const accent = useAccentColor();
   const showAutoJoin =
     autoJoinRouter !== undefined && setAutoJoinRouter !== undefined;
   const routers = savedPrefs?.savedRouters ?? [];
@@ -229,19 +235,22 @@ export function CarProfileCard({
   return (
     <View className="mt-3 rounded-xl border border-line bg-surface p-4">
       <View className="flex-row items-center gap-1">
-        <Feather name="tag" size={12} color="#1e3a8a" />
+        <Feather name="tag" size={12} color={accent} />
         <Text className="text-xs font-bold uppercase tracking-wide text-muted">
           Car profile
         </Text>
         {onRouter ? (
-          <View className="ml-auto rounded-full bg-emerald-100 px-2 py-0.5">
-            <Text className="text-[10px] font-bold text-emerald-700">
+          <View className="ml-auto rounded-full bg-success-soft px-2 py-0.5">
+            <Text className="text-[10px] font-bold text-success">
               on router
             </Text>
           </View>
         ) : (
-          <View className="ml-auto rounded-full bg-slate-100 px-2 py-0.5">
-            <Text className="text-[10px] font-bold text-slate-500">
+          // AUDIT-2026-12-09 (R-11): fixed slate/emerald shades do not flip
+          // with the theme — on the cockpit card this read as a white chip
+          // sitting on the card's top edge. Tokens keep it inside the palette.
+          <View className="ml-auto rounded-full bg-mist px-2 py-0.5">
+            <Text className="text-[10px] font-bold text-muted">
               own access point
             </Text>
           </View>
@@ -282,7 +291,7 @@ export function CarProfileCard({
       {/* Last-saved drive settings — what sync restores on the next link.
           Mode-specific: steer/trim rows only render for cars that use them
           (2WD1M servo steer; 4WD4M trim; self-balance shows mode + speed). */}
-      <View className="mt-3 rounded-lg bg-slate-50 p-2.5">
+      <View className="mt-3 rounded-lg bg-mist p-2.5">
         <View className="flex-row items-center gap-1">
           <Text className="text-[11px] font-bold uppercase tracking-wide text-muted">
             Last saved on this car
@@ -336,7 +345,7 @@ export function CarProfileCard({
           />
         </View>
         {!signedIn && (
-          <Text className="mt-2 text-[11px] leading-4 text-amber-700">
+          <Text className="mt-2 text-[11px] leading-4 text-gold">
             Sign in to mirror this profile to your account — it then restores
             automatically on any phone that links this car.
           </Text>
@@ -370,8 +379,8 @@ export function CarProfileCard({
                 </View>
               ))}
               {routers.length > 6 && (
-                <View className="rounded-full bg-slate-100 px-2.5 py-1">
-                  <Text className="text-[10px] font-semibold text-slate-500">
+                <View className="rounded-full bg-mist px-2.5 py-1">
+                  <Text className="text-[10px] font-semibold text-muted">
                     +{routers.length - 6}
                   </Text>
                 </View>
@@ -391,9 +400,9 @@ export function CarProfileCard({
             {history.slice(0, 4).map((h) => (
               <View
                 key={h.ssid}
-                className="rounded-full bg-slate-100 px-2.5 py-1"
+                className="rounded-full bg-mist px-2.5 py-1"
               >
-                <Text className="text-[10px] font-semibold text-slate-600">
+                <Text className="text-[10px] font-semibold text-muted">
                   {h.ssid}
                 </Text>
               </View>
@@ -420,7 +429,7 @@ export function CarProfileCard({
               setAutoJoinRouter(v);
             }}
             disabled={!profileKey}
-            trackColor={{ true: "#1e3a8a", false: "#e2e8f0" }}
+            trackColor={{ true: accent, false: "#e2e8f0" }}
           />
         </View>
       )}

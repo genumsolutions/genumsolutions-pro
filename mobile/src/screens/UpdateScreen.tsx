@@ -22,6 +22,7 @@ import {
   installedAppVersion,
   type UpdateState,
 } from "../services/updateService";
+import { useAccentColor } from "../theme/accent";
 
 type Props = {
   visible: boolean;
@@ -36,6 +37,7 @@ const GUIDE_STEPS = [
 ];
 
 export function UpdateScreen({ visible, onClose }: Props) {
+  const accent = useAccentColor();
   const [state, setState] = useState<UpdateState>({ status: "unknown" });
 
   const runCheck = useCallback(async () => {
@@ -126,7 +128,7 @@ export function UpdateScreen({ visible, onClose }: Props) {
 
             {state.status === "checking" && (
               <View className="flex-row items-center">
-                <ActivityIndicator size="small" color="#1e3a8a" />
+                <ActivityIndicator size="small" color={accent} />
                 <Text className="ml-3 text-sm text-muted">
                   Checking for updates…
                 </Text>
@@ -177,7 +179,7 @@ export function UpdateScreen({ visible, onClose }: Props) {
 
             {state.status === "downloading" && (
               <View className="flex-row items-center">
-                <ActivityIndicator size="small" color="#1e3a8a" />
+                <ActivityIndicator size="small" color={accent} />
                 <Text className="ml-3 text-sm text-muted">
                   Downloading update…
                 </Text>

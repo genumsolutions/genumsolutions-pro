@@ -33,6 +33,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Feather } from "@expo/vector-icons";
 import type { ComponentProps } from "react";
 import type { RootStackParamList } from "../navigation/types";
+import { useApp } from "../context/AppContext";
 import { useControlHub } from "../components/tools/useControlHub";
 import { ProjectInfo } from "../components/tools/ProjectInfo";
 import { CarProfileCard } from "../components/tools/CarProfileCard";
@@ -172,7 +173,8 @@ export function ToolsScreen() {
   // Connection UI belongs to the Remote screen's Connectivity panel (Phase 2,
   // owner 2026-10-12); this page keeps only the car facts the Saved-settings
   // card and the Diagnostics disclosure read.
-  const hub = useControlHub(routeCategory);
+  const { user } = useApp();
+  const hub = useControlHub(routeCategory, user?.id);
   const {
     connected,
     sppStatus,

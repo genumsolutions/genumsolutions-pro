@@ -1690,7 +1690,7 @@ export function useControlHub(routeCategory?: string, userId?: string) {
     ) {
       setActiveCategory(resolvedCategory);
     }
-  }, [resolvedCategory]);
+  }, [resolvedCategory, setActiveCategory]);
 
   // Show connection message for a few seconds, then clear
   const showConnectionMessage = useCallback(
@@ -2207,6 +2207,9 @@ export function useControlHub(routeCategory?: string, userId?: string) {
               .catch(() => {});
             sppService.requestState().catch(() => {});
           }, 200);
+          // Second sync attempt: the car may not have answered the first
+          // REQ_STATE yet (slow boot / parked link). Re-ask so max steer and
+          // speed get reflected instead of staying at their defaults.
           setTimeout(() => {
             sppService.requestState().catch(() => {});
           }, 1500);
@@ -4407,7 +4410,8 @@ export function useControlHub(routeCategory?: string, userId?: string) {
 
   // ESP-remote parity: speed is NEVER sent live while driving. handleSpeed
   // only edits the PREVIEW (NAV highlight field); commitSpeed â€” called on
-  // Select â€” sends SPD<n> once, sets the local "Speed:<n>" status and
+  // Select — sends #<n> once (speed set only, never a drive), sets the local
+  // "Speed:<n>" status and
   // persists (the .ino TOP_SPEED branch).
   //
   // Owner round 2026-09-29 ("speed is malicious"): the slider is LINEAR
@@ -4434,6 +4438,7 @@ export function useControlHub(routeCategory?: string, userId?: string) {
       // commit must not move the car, so use the speed-SET token `#<n>` that
       // both firmwares treat as "store this speed, do not drive" (the same
       // branch 4WD4M uses for SPD). This keeps SPD free for the drive gesture.
+      // Same fix as GENUM Solutions Pro (2026-12-13).
       sendCommand(`#${Math.round(s)}`);
       lastDriveCmdAtRef.current["spd"] = Date.now();
       setDriveStatusOnce(`Speed:${Math.round(s)}`);
@@ -4871,6 +4876,12 @@ export function useControlHub(routeCategory?: string, userId?: string) {
     }
   }, [connected, wifiConnected, profileKey]);
 
+  /**
+   * Factory reset of the APP (owner P4): wipes every locally stored preference,
+   * saved car, saved router, cache and log ring on this phone. Accounts (Supabase
+   * auth session) are kept. Sends nothing to the car; for car-side wipe use
+   * resetCarData().
+   */
   const factoryResetApp = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
     try {
       const keys = await AsyncStorage.getAllKeys();

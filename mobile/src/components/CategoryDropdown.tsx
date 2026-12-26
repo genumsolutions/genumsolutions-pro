@@ -17,6 +17,7 @@ import {
   View,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
+import { useAccentColor } from "../theme/accent";
 
 type Props = {
   value: string;
@@ -39,6 +40,7 @@ export function CategoryDropdown({
   buttonClassName,
   label,
 }: Props) {
+  const accent = useAccentColor();
   const [open, setOpen] = useState(false);
   const [custom, setCustom] = useState("");
   const opts = Array.from(new Set(options.filter(Boolean)));
@@ -49,7 +51,7 @@ export function CategoryDropdown({
   // icon colors fix both themes.
   const isDark = useColorScheme() === "dark";
   const iconMuted = isDark ? "#9eaec5" : "#64748b";
-  const iconAccent = isDark ? "#60a5fa" : "#1e3a8a";
+  const iconAccent = accent;
 
   return (
     <>

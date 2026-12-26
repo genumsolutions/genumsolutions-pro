@@ -78,7 +78,7 @@ export function TelemetryLine(props: DriveTelemetryProps) {
           </Text>
           <Text
             numberOfLines={1}
-            className="font-mono text-[11px] font-bold text-ink dark:text-white"
+            className="font-mono text-[11px] font-bold text-ink"
           >
             {p.value}
           </Text>

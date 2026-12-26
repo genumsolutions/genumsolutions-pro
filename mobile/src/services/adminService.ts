@@ -1463,26 +1463,36 @@ export async function deleteAppLog(id: string) {
   if (error) throw error;
 }
 
+// --- Bulk reset (owner P5): clear preferences / car configs for ALL users,
+//     keep accounts (profiles + auth.users untouched). Admin RLS allows delete.
 export async function clearAllRobotSettings(): Promise<void> {
-  const { error } = await supabase.from("robot_user_settings").delete().neq("user_id", "");
+  const { error } = await supabase
+    .from("robot_user_settings")
+    .delete()
+    .not("user_id", "is", null);
   if (error) throw error;
 }
+
 export async function clearAllCarProfiles(): Promise<void> {
   const { error } = await supabase.from("car_profiles").delete().not("id", "is", null);
   if (error) throw error;
 }
+
 export async function clearAllCrashReports(): Promise<void> {
   const { error } = await supabase.from("device_crash_reports").delete().not("id", "is", null);
   if (error) throw error;
 }
+
 export async function clearAllAppLogs(): Promise<void> {
   const { error } = await supabase.from("app_logs").delete().not("id", "is", null);
   if (error) throw error;
 }
+
 export async function clearAllUserPreferences(): Promise<void> {
   await clearAllRobotSettings();
   await clearAllCarProfiles();
 }
+
 export async function clearAllLogs(): Promise<void> {
   await clearAllCrashReports();
   await clearAllAppLogs();
@@ -1492,7 +1502,10 @@ export async function clearAllLogs(): Promise<void> {
     .not("id", "is", null);
   if (error) throw error;
 }
+
 export async function freshStartAllCarData(): Promise<void> {
+  // Mirrors the fleet migration (20261201000000_fresh_start_all_car_data.sql)
+  // for the tables the mobile admin can reach under existing RLS.
   await clearAllRobotSettings();
   await clearAllCarProfiles();
   await clearAllCrashReports();

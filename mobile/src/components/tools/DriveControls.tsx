@@ -51,8 +51,7 @@ function clampSpeed(v: number, l: SafetyLimits) {
   // Owner round 2026-09-29: the speed strip is LINEAR over the window the
   // car actually accepts — SPEED_MIN (100) from the shared car protocol
   // (same constant the ESP remote's config.h uses), not a magic number.
-  // What the strip shows is exactly what commitSpeed sends as #<n> (a
-  // speed-SET line; SPD is reserved for the 2WD1M drive gesture);
+  // What the strip shows is exactly what commitSpeed sends as SPD<n>;
   // nothing re-scales it between here and the car.
   return quantizeSpeedToStep(
     Math.max(SPEED_MIN, Math.min(Math.min(l.maxSpeed, SPEED_MAX), v)),
@@ -95,6 +94,7 @@ function DpadCell({
   active: boolean;
   enabled: boolean;
 }) {
+  const accent = useAccentColor();
   return (
     <View
       pointerEvents="none"
@@ -102,15 +102,15 @@ function DpadCell({
         active
           ? "bg-blue-600 border-2 border-blue-300"
           : enabled
-            ? "border-2 border-slate-300 bg-slate-100 dark:border-white/25 dark:bg-white/8"
-            : "border border-slate-200 bg-slate-50 opacity-40 dark:border-white/10 dark:bg-white/3"
+            ? "border-2 border-border bg-mist"
+            : "border border-line bg-mist opacity-40"
       }`}
       style={{ aspectRatio: 1 }}
     >
       <Feather
         name={icon}
         size={22}
-        color={active ? "#fff" : enabled ? "#1e3a8a" : "rgba(100,116,139,0.6)"}
+        color={active ? "#fff" : enabled ? accent : "rgba(100,116,139,0.6)"}
       />
     </View>
   );
@@ -150,6 +150,7 @@ function DualDpad({
   onServo: (v: number) => void;
   limits: SafetyLimits;
   compact?: boolean;
+  /** Ramp speed toggle callback: true = smoothed, false = manual instant. */
   onRampToggle?: (on: boolean) => void;
   navActiveRef?: { current: boolean };
   onNavInput?: (a: "x" | "y", v: -1 | 0 | 1) => void;
@@ -802,7 +803,7 @@ function DualJoystick({
                     top: Math.max(4, c.cy - radius - 26),
                   }}
                 >
-                  <Text className="text-[9px] font-black uppercase tracking-[0.22em] text-slate-400 dark:text-slate-300">
+                  <Text className="text-[9px] font-black uppercase tracking-[0.22em] text-muted">
                     {tag}
                   </Text>
                 </View>
@@ -1152,7 +1153,7 @@ export function DriveControls({
                 disabled={!canControl}
                 className="flex-row items-center gap-2 rounded-full bg-slate-200 px-6 py-3 disabled:opacity-40"
               >
-                <Feather name="stop-circle" size={16} color="#1e3a8a" />
+                <Feather name="stop-circle" size={16} color={accent} />
                 <Text className="text-sm font-black text-navy">Stop</Text>
               </Pressable>
             </View>
@@ -1197,9 +1198,9 @@ export function DriveControls({
             step={SPEED_STEP}
             onValueChange={(v: number) => onSpeed(clampSpeed(v, limits))}
             disabled={!canControl}
-            minimumTrackTintColor="#1e3a8a"
+            minimumTrackTintColor={accent}
             maximumTrackTintColor="#cbd5e1"
-            thumbTintColor="#1e3a8a"
+            thumbTintColor={accent}
           />
           <View className="mt-1 flex-row items-center justify-center gap-3">
             <MiniStepperBtn
@@ -1252,9 +1253,9 @@ export function DriveControls({
                 step={p.step}
                 onValueChange={(v: number) => onPid(p.key, v)}
                 disabled={!canControl}
-                minimumTrackTintColor="#1e3a8a"
+                minimumTrackTintColor={accent}
                 maximumTrackTintColor="#cbd5e1"
-                thumbTintColor="#1e3a8a"
+                thumbTintColor={accent}
               />
               <Text className="mt-1 text-right font-mono text-sm text-navy">
                 {p.key === "off"
@@ -1307,6 +1308,7 @@ function MiniStepperBtn({
   disabled: boolean;
   icon: "minus" | "plus";
 }) {
+  const accent = useAccentColor();
   return (
     <Pressable
       onPress={onPress}
@@ -1314,7 +1316,7 @@ function MiniStepperBtn({
       accessibilityRole="button"
       className="h-9 w-9 items-center justify-center rounded-full border border-line bg-card shadow-sm disabled:opacity-40"
     >
-      <Feather name={icon} size={16} color="#1e3a8a" />
+      <Feather name={icon} size={16} color={accent} />
     </Pressable>
   );
 }

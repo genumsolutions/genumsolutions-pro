@@ -102,7 +102,7 @@ describe("staff roles get the Admin dashboard in the app", () => {
 
 describe("the admin console mirrors the website's role matrix", () => {
   it("is staff-gated like the website /admin route", () => {
-    expect(admin).toContain("const { isStaff } = useApp();");
+    expect(admin).toMatch(/const \{[^}]*\bisStaff\b[^}]*\} = useApp\(\);/);
     expect(admin).toContain("Staff only");
   });
 

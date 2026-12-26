@@ -21,6 +21,7 @@ import { useApp } from "../context/AppContext";
 import { getMyOrders } from "../services/orderService";
 import { feedbackTap } from "../services/hapticsService";
 import type { Order } from "../types";
+import { useAccentColor } from "../theme/accent";
 
 type Props = {
   visible: boolean;
@@ -58,6 +59,7 @@ function MenuRow({
   danger?: boolean;
   onPress: () => void;
 }) {
+  const accent = useAccentColor();
   return (
     <Pressable
       onPress={() => {
@@ -70,7 +72,7 @@ function MenuRow({
       <View
         className={`h-9 w-9 items-center justify-center rounded-full ${danger ? "bg-red-50" : "bg-mist"}`}
       >
-        <Feather name={icon} size={16} color={danger ? "#dc2626" : "#1e3a8a"} />
+        <Feather name={icon} size={16} color={danger ? "#dc2626" : accent} />
       </View>
       <View className="min-w-0 flex-1">
         {/* R5 overflow fix: label ellipsizes within the row. */}
@@ -90,6 +92,7 @@ function MenuRow({
 }
 
 export function AccountSheet({ visible, onRequestClose }: Props) {
+  const accent = useAccentColor();
   const insets = useSafeAreaInsets();
   const { width, height } = useViewport();
   const { user, isSignedIn, isStaff, isAdmin, isOwner, signOut } = useApp();
@@ -162,7 +165,7 @@ export function AccountSheet({ visible, onRequestClose }: Props) {
         >
           <View className="flex-row items-center gap-3">
             <View className="h-10 w-10 items-center justify-center rounded-full bg-mist">
-              <Feather name="user" size={18} color="#1e3a8a" />
+              <Feather name="user" size={18} color={accent} />
             </View>
             <Text className="text-sm font-bold text-ink">
               Sign in to access your account
@@ -251,7 +254,7 @@ export function AccountSheet({ visible, onRequestClose }: Props) {
             </Text>
             {loading ? (
               <View className="mt-3 items-center py-2">
-                <ActivityIndicator color="#1e3a8a" />
+                <ActivityIndicator color={accent} />
               </View>
             ) : ordersError ? (
               <Text className="mt-2 text-xs text-muted">
