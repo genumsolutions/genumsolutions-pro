@@ -522,9 +522,9 @@ function DualDpad({
             style={{
               left: "50%",
               top: "50%",
-              transform: [{ translateX: -184 }, { translateY: -45 }],
+              transform: [{ translateX: -184 }, { translateY: -100 }],
               width: 368,
-              height: 90,
+              height: 200,
             }}
           >
             {telemetrySlot}
@@ -901,9 +901,9 @@ function DualJoystick({
               style={{
                 position: "absolute",
                 left: geo.w * 0.5 - 184,
-                top: geo.h * 0.5 - 45,
+                top: geo.h * 0.5 - 100,
                 width: 368,
-                height: 90,
+                height: 200,
               }}
             >
               {telemetrySlot}

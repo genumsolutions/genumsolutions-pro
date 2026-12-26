@@ -869,6 +869,80 @@ export function RemoteControlScreen({ navigation }: Props) {
   // driven from the pad view, a compact balance PID HUD. The right pane
   // carries the active control surface.
   const hudAngle = telemetry.angle;
+  // Status box shown in the MIDDLE of the drive deck (between the two
+  // D-pads/joysticks) on the D-pad and Joystick tabs: status header + the
+  // two OLED mirrors (+ balance PID HUD in auto mode).
+  const statusBoxSlot = (
+    <View
+      pointerEvents="none"
+      style={{
+        width: 368,
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 8,
+      }}
+    >
+      <View
+        style={{
+          width: "100%",
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+        }}
+      >
+        <Text className="text-[10px] font-black uppercase tracking-widest text-ink">
+          Status
+        </Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+          <View
+            className={`h-1.5 w-1.5 rounded-full ${linked ? "bg-green-400" : "bg-muted"}`}
+          />
+          <Text className="text-[9px] font-bold text-muted">
+            {linked ? "Live" : "Offline"}
+          </Text>
+        </View>
+      </View>
+      <View
+        style={{
+          flexDirection: "row",
+          gap: 8,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        {espOledSlot}
+        {carOledSlot}
+      </View>
+      {pidAutoActive && showJoystick ? (
+        <View className="rounded-lg bg-slate-900 px-2 py-1.5" testID="deck-pid-hud">
+          <View className="flex-row items-center justify-between">
+            <Text className="text-[9px] font-bold uppercase tracking-wide text-slate-400">
+              Balance PID
+            </Text>
+            <Text className="font-mono text-[13px] font-black text-emerald-300">
+              {hudAngle == null
+                ? "—"
+                : `${hudAngle >= 0 ? "+" : ""}${hudAngle.toFixed(1)}°`}
+            </Text>
+          </View>
+          <View className="mt-1 flex-row items-center justify-between">
+            <Text className="text-[9px] font-bold uppercase tracking-wide text-slate-400">
+              OUT
+            </Text>
+            <Text className="font-mono text-[12px] font-bold text-slate-200">
+              {pidOut}
+            </Text>
+          </View>
+          <View className="mt-1 flex-row items-center justify-between border-t border-white/10 pt-1">
+            <Text className="text-[9px] font-bold text-slate-300">Kp {pidKp}</Text>
+            <Text className="text-[9px] font-bold text-slate-300">Ki {pidKi}</Text>
+            <Text className="text-[9px] font-bold text-slate-300">Kd {pidKd}</Text>
+            <Text className="text-[9px] font-bold text-slate-300">Off {pidOff}</Text>
+          </View>
+        </View>
+      ) : null}
+    </View>
+  );
   const statusPane = (
     <ScrollView
       className="min-h-0 flex-1"
@@ -1868,13 +1942,15 @@ export function RemoteControlScreen({ navigation }: Props) {
                 className="min-h-0 flex-1 flex-row items-stretch gap-3"
                 testID="deck-two-pane"
               >
-                <View
-                  className="min-h-0 rounded-2xl border border-line bg-card p-2"
-                  style={{ width: 200 }}
-                  testID="deck-status-pane"
-                >
-                  {statusPane}
-                </View>
+                {!showJoystick && (
+                  <View
+                    className="min-h-0 rounded-2xl border border-line bg-card p-2"
+                    style={{ width: 200 }}
+                    testID="deck-status-pane"
+                  >
+                    {statusPane}
+                  </View>
+                )}
                 <View className="min-h-0 min-w-0 flex-1">
                   {showJoystick ? (
                     <DriveControls
@@ -1899,12 +1975,7 @@ export function RemoteControlScreen({ navigation }: Props) {
                       compact
                       navActiveRef={navActiveRef}
                       onNavInput={navInput}
-                      telemetrySlot={
-                        <View style={{ flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" }}>
-                          {espOledSlot}
-                          {carOledSlot}
-                        </View>
-                      }
+                      telemetrySlot={statusBoxSlot}
                     />
                   ) : pidAutoActive ? (
                     <BalanceControls
