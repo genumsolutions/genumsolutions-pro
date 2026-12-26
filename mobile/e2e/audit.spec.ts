@@ -11,7 +11,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { rmSync, mkdirSync } from "node:fs";
 
-const SHOTS = "organize/audit/screenshots";
+// Relative to the mobile app dir (the cwd Playwright runs in), so the audit
+// images land in the workspace audit folder (E:/Project/organize/audit/screenshots).
+const SHOTS = "../../organize/audit/screenshots";
 
 function clearShots() {
   try {
