@@ -429,8 +429,11 @@ function DualDpad({
   const gap = 6;
   // Standard fill: cells grow to use the deck height (cap 88px thumb size),
   // and shrink on a narrow/short surface so pads stay at the ends, centre clear.
+  // Leave a center gap for the OLED mirrors (2 x 180 + 8 gap = 368 px) so
+  // they sit between the two D-pads instead of overlapping them.
+  const middleW = telemetrySlot ? 368 : 0;
   const cellSize = surf
-    ? Math.max(48, Math.min(88, (surf.h - 12) / 3, (surf.w / 2 - 28) / 3))
+    ? Math.max(48, Math.min(88, (surf.h - 12) / 3, ((surf.w - middleW) / 2 - 28) / 3))
     : 68;
 
   const padView = (pad: PadId) => (
@@ -519,8 +522,8 @@ function DualDpad({
             style={{
               left: "50%",
               top: "50%",
-              transform: [{ translateX: -180 }, { translateY: -45 }],
-              width: 360,
+              transform: [{ translateX: -184 }, { translateY: -45 }],
+              width: 368,
               height: 90,
             }}
           >
@@ -897,9 +900,9 @@ function DualJoystick({
               pointerEvents="none"
               style={{
                 position: "absolute",
-                left: geo.w * 0.5 - 180,
+                left: geo.w * 0.5 - 184,
                 top: geo.h * 0.5 - 45,
-                width: 360,
+                width: 368,
                 height: 90,
               }}
             >
