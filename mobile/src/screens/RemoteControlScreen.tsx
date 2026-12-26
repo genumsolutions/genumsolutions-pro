@@ -889,8 +889,10 @@ export function RemoteControlScreen({ navigation }: Props) {
           </Text>
         </View>
       </View>
-      {espOledSlot}
-      {carOledSlot}
+      {/* OLED mirrors live between the two D-pads/joysticks in the drive view;
+          in other views they stay in the status pane. */}
+      {!showJoystick && espOledSlot}
+      {!showJoystick && carOledSlot}
       {pidAutoActive && showJoystick ? (
         <View className="rounded-lg bg-slate-900 px-2 py-1.5" testID="deck-pid-hud">
           <View className="flex-row items-center justify-between">
@@ -1897,6 +1899,12 @@ export function RemoteControlScreen({ navigation }: Props) {
                       compact
                       navActiveRef={navActiveRef}
                       onNavInput={navInput}
+                      telemetrySlot={
+                        <View style={{ flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center" }}>
+                          {espOledSlot}
+                          {carOledSlot}
+                        </View>
+                      }
                     />
                   ) : pidAutoActive ? (
                     <BalanceControls

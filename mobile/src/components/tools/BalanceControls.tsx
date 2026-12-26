@@ -16,6 +16,7 @@
 // =====================================================================
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
+import { useRef } from "react";
 import { Feather } from "@expo/vector-icons";
 import type { BalanceControlsProps } from "./types";
 import { PidInputModal } from "./PidInputModal";
@@ -83,6 +84,14 @@ function PidRow({
     onPid(pidKey, clamped);
   };
 
+  const repeatRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const startRepeat = (fn: () => void) => {
+    fn();
+    repeatRef.current = setInterval(fn, 150);
+  };
+  const stopRepeat = () => {
+    if (repeatRef.current) { clearInterval(repeatRef.current); repeatRef.current = null; }
+  };
   return (
     <View className="min-w-0 flex-1 flex-row items-center gap-1.5 rounded-xl border border-line bg-mist p-1">
       <Text className="w-[26px] text-[11px] font-black uppercase tracking-wide text-muted">
@@ -103,7 +112,8 @@ function PidRow({
       {/* Four large touch targets, separated: coarse − · fine − · fine + · coarse + */}
       <View className="min-w-0 flex-1 flex-row items-center gap-1">
         <Pressable
-          onPress={() => adjust(-def.bigStep)}
+          onPressIn={() => startRepeat(() => adjust(-def.bigStep))}
+          onPressOut={stopRepeat}
           disabled={!canControl}
           accessibilityRole="button"
           accessibilityLabel={`Decrease ${def.label} by ${def.bigStep}`}
@@ -112,7 +122,8 @@ function PidRow({
           <Feather name="chevrons-left" size={16} color="#64748b" />
         </Pressable>
         <Pressable
-          onPress={() => adjust(-def.step)}
+          onPressIn={() => startRepeat(() => adjust(-def.step))}
+          onPressOut={stopRepeat}
           disabled={!canControl}
           accessibilityRole="button"
           accessibilityLabel={`Decrease ${def.label} by ${def.step}`}
@@ -121,7 +132,8 @@ function PidRow({
           <Feather name="minus" size={16} color="#64748b" />
         </Pressable>
         <Pressable
-          onPress={() => adjust(def.step)}
+          onPressIn={() => startRepeat(() => adjust(def.step))}
+          onPressOut={stopRepeat}
           disabled={!canControl}
           accessibilityRole="button"
           accessibilityLabel={`Increase ${def.label} by ${def.step}`}
@@ -130,7 +142,8 @@ function PidRow({
           <Feather name="plus" size={16} color="#64748b" />
         </Pressable>
         <Pressable
-          onPress={() => adjust(def.bigStep)}
+          onPressIn={() => startRepeat(() => adjust(def.bigStep))}
+          onPressOut={stopRepeat}
           disabled={!canControl}
           accessibilityRole="button"
           accessibilityLabel={`Increase ${def.label} by ${def.bigStep}`}
