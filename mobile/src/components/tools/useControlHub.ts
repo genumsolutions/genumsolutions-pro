@@ -882,6 +882,7 @@ export function useControlHub(routeCategory?: string, userId?: string) {
   // App "Restart car" state (button in the Remote settings panel).
   const [carRestarting, setCarRestarting] = useState(false);
   const carRestartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const restartInProgressRef = useRef(false);
   // T10 (2026-12-02): one pending FACTORY;RESET acknowledgement at a time.
   // The car answers on REPLY=FACTORY;CLEARED; the reset path waits for it
   // before deleting cloud/local data or reporting success.
@@ -4593,11 +4594,50 @@ export function useControlHub(routeCategory?: string, userId?: string) {
     setDriveDirOnce("S");
     setDriveStatusOnce("Restarting car");
     setCarRestarting(true);
+    restartInProgressRef.current = true;
     if (carRestartTimerRef.current) clearTimeout(carRestartTimerRef.current);
+    // The car reboots and its links die. If the socket close event never
+    // reaches the phone (a brownout restart keeps the TCP socket half-open),
+    // force the app into the disconnected state after a short grace so the
+    // status is honest and the reconnect prompt can be raised.
     carRestartTimerRef.current = setTimeout(() => {
       carRestartTimerRef.current = null;
-      setCarRestarting(false);
-    }, 20000);
+      if (!restartInProgressRef.current) return;
+      restartInProgressRef.current = false;
+      void (async () => {
+        try {
+          sppService.manualClose = false;
+          await sppService.disconnect();
+        } catch {
+          /* ignore */
+        }
+        try {
+          bleService.disconnect();
+        } catch {
+          /* ignore */
+        }
+        try {
+          await wifiService.disconnect();
+        } catch {
+          /* ignore */
+        }
+        if (!mountedRef.current) return;
+        const btStill = sppService.isConnected || bleService.isConnected;
+        const wifiStill = wifiService.isConnected;
+        if (!btStill && !wifiStill) {
+          setConnected(false);
+          setBtLinked(false);
+          setWifiConnected(false);
+          setLinkVerified(false);
+          setDeviceName("");
+          setReconnectDue(true);
+          setReconnectMethod("Wi-Fi");
+        }
+        setCarRestarting(false);
+        setDriveStatusOnce("Stop");
+        setDriveDirOnce("S");
+      })();
+    }, 6000);
     return { ok: true };
   }, [sendCommand]);
 

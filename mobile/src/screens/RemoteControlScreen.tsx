@@ -872,7 +872,7 @@ export function RemoteControlScreen({ navigation }: Props) {
   const statusPane = (
     <ScrollView
       className="min-h-0 flex-1"
-      contentContainerStyle={{ gap: 6 }}
+      contentContainerStyle={{ gap: 10, alignItems: "center" }}
       showsVerticalScrollIndicator
       nestedScrollEnabled
     >
