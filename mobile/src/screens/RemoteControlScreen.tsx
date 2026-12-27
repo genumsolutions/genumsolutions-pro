@@ -873,11 +873,14 @@ export function RemoteControlScreen({ navigation }: Props) {
     <View
       pointerEvents="none"
       style={{
-        width: 368,
+        width: "100%",
         alignItems: "center",
         justifyContent: "center",
         gap: 8,
+        paddingHorizontal: 8,
+        paddingVertical: 6,
       }}
+      className="rounded-2xl border border-line bg-card"
     >
       <View
         style={{
