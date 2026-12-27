@@ -872,6 +872,9 @@ export function RemoteControlScreen({ navigation }: Props) {
   const statusBoxSlot = (
     <View
       pointerEvents="none"
+      className="rounded-2xl border border-line"
+      // Phase 6B: same dark-navy OLED background as the Telemetry tab so
+      // the status boxes stay readable on the D-pad and Joystick decks.
       style={{
         width: "100%",
         alignItems: "center",
@@ -879,8 +882,8 @@ export function RemoteControlScreen({ navigation }: Props) {
         gap: 8,
         paddingHorizontal: 8,
         paddingVertical: 6,
+        backgroundColor: "#0B1220",
       }}
-      className="rounded-2xl border border-line bg-card"
     >
       <View
         style={{
@@ -890,14 +893,14 @@ export function RemoteControlScreen({ navigation }: Props) {
           justifyContent: "space-between",
         }}
       >
-        <Text className="text-[10px] font-black uppercase tracking-widest text-ink">
+        <Text className="text-[10px] font-black uppercase tracking-widest text-white">
           Status
         </Text>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
           <View
-            className={`h-1.5 w-1.5 rounded-full ${linked ? "bg-green-400" : "bg-muted"}`}
+            className={`h-1.5 w-1.5 rounded-full ${linked ? "bg-green-400" : "bg-slate-500"}`}
           />
-          <Text className="text-[9px] font-bold text-muted">
+          <Text className="text-[9px] font-bold text-cyan-200">
             {linked ? "Live" : "Offline"}
           </Text>
         </View>
@@ -1425,6 +1428,51 @@ export function RemoteControlScreen({ navigation }: Props) {
         {/* Car OLED mirror is shown inside the drive deck (telemetrySlot) alongside
             the ESP remote OLED — see DriveControls telemetrySlot prop. */}
         {/* ── Content area ── */}
+        {(isDrone || isNonRobocar) && (
+          <View
+            testID="deck-category-header"
+            className="mt-2 flex-row items-center justify-between gap-2 rounded-xl border border-line bg-card px-3 py-2"
+          >
+            <View className="min-w-0 flex-row items-center gap-2">
+              <Feather
+                name={isDrone ? "navigation" : "cpu"}
+                size={13}
+                color={accent}
+              />
+              <Text className="min-w-0 text-xs font-black uppercase tracking-wide text-ink">
+                {projectLabel}
+              </Text>
+              <View
+                className={`h-1.5 w-1.5 rounded-full ${linked ? "bg-green-400" : "bg-muted"}`}
+              />
+              <Text className="text-[10px] font-bold text-muted">
+                {linked ? "Live" : "Offline"}
+              </Text>
+            </View>
+            <View className="flex-row items-center gap-2">
+              <Pressable
+                onPress={() => {
+                  feedbackTap();
+                  setShowSettings(false);
+                  setShowRouter(true);
+                }}
+                className="rounded-full border border-line px-2.5 py-1"
+              >
+                <Text className="text-[10px] font-bold text-navy">Connectivity</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  feedbackTap();
+                  setShowRouter(false);
+                  setShowSettings(true);
+                }}
+                className="rounded-full border border-line px-2.5 py-1"
+              >
+                <Text className="text-[10px] font-bold text-navy">Settings</Text>
+              </Pressable>
+            </View>
+          </View>
+        )}
         {isDrone || isNonRobocar ? (
           /* U-58 (owner report 2026-09-30 — "everything merging and overlapping
              in the landscape view"): the old branch was unbounded — the row had
@@ -1645,65 +1693,10 @@ export function RemoteControlScreen({ navigation }: Props) {
               />
             </SettingsGroup>
 
-            {/* Group 2 — Driving: steering limit + trim (2WD1M only). It
-                renders BEFORE the danger zone — a destructive action never
-                sits above the settings it belongs with. Phase 6C: the whole
-                group is hidden on cars without steering (Balance Bot,
-                4WD4M) instead of showing disabled rows. */}
-            {steeringSupported && (
-            <SettingsGroup title="Driving" icon="navigation">
-              {/* Steering limit + Trim (2WD1M only) */}
-              <View
-                className={`${steeringSupported ? "" : "opacity-40"}`}
-                pointerEvents={steeringSupported ? "auto" : "none"}
-              >
-                <View className="mt-1 min-h-11 flex-row items-center justify-between">
-                  <Text className="text-[10px] font-bold uppercase tracking-wide text-muted">
-                    Steering
-                  </Text>
-                  <View className="flex-row items-center gap-2">
-                    <Text className="font-mono text-[10px] font-bold text-ink">
-                      {steerLimit}°
-                    </Text>
-                    <View className="flex-row gap-1">
-                      <StepperPill
-                        onPress={() => adjustSteerLimit(-5)}
-                        disabled={!canControl}
-                        icon="minus"
-                      />
-                      <StepperPill
-                        onPress={() => adjustSteerLimit(5)}
-                        disabled={!canControl}
-                        icon="plus"
-                      />
-                    </View>
-                  </View>
-                </View>
-                <View className="mt-1 min-h-11 flex-row items-center justify-between border-t border-line pt-1">
-                  <Text className="text-[10px] font-bold uppercase tracking-wide text-muted">
-                    Trim
-                  </Text>
-                  <View className="flex-row items-center gap-2">
-                    <Text className="font-mono text-[10px] font-bold text-ink">
-                      {trim > 0 ? `+${trim}` : trim}°
-                    </Text>
-                    <View className="flex-row gap-1">
-                      <StepperPill
-                        onPress={() => adjustTrim(-1)}
-                        disabled={!canControl}
-                        icon="minus"
-                      />
-                      <StepperPill
-                        onPress={() => adjustTrim(1)}
-                        disabled={!canControl}
-                        icon="plus"
-                      />
-                    </View>
-                  </View>
-                </View>
-              </View>
-            </SettingsGroup>
-            )}
+            {/* Phase 6B: steering limit + trim moved out of Settings into
+                the Telemetry tab when 2WD1M is active (mode-specific tuning
+                belongs with the mode telemetry, not global settings). */}
+            {steeringSupported ? null : null}
             {/* Max speed — its own tile, per the design. */}
             <SettingsGroup title="Max speed" icon="activity">
               <View className="mt-1 min-h-11 flex-row items-center justify-between">
@@ -2027,6 +2020,52 @@ export function RemoteControlScreen({ navigation }: Props) {
                             {speed}
                           </Text>
                         </View>
+                        {isShown2wd1m && steeringSupported && (
+                          <>
+                            {/* Phase 6B: 2WD1M steering limit + trim live with
+                                the mode telemetry (moved out of Settings). */}
+                            <View className="flex-row items-center justify-between gap-2 border-b border-line pb-1">
+                              <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
+                                Steering
+                              </Text>
+                              <View className="flex-row items-center gap-1">
+                                <Text className="font-mono text-sm font-bold text-ink">
+                                  {steerLimit}°
+                                </Text>
+                                <StepperPill
+                                  onPress={() => adjustSteerLimit(-5)}
+                                  disabled={!canControl}
+                                  icon="minus"
+                                />
+                                <StepperPill
+                                  onPress={() => adjustSteerLimit(5)}
+                                  disabled={!canControl}
+                                  icon="plus"
+                                />
+                              </View>
+                            </View>
+                            <View className="flex-row items-center justify-between gap-2 border-b border-line pb-1">
+                              <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
+                                Trim
+                              </Text>
+                              <View className="flex-row items-center gap-1">
+                                <Text className="font-mono text-sm font-bold text-ink">
+                                  {trim > 0 ? `+${trim}` : trim}°
+                                </Text>
+                                <StepperPill
+                                  onPress={() => adjustTrim(-1)}
+                                  disabled={!canControl}
+                                  icon="minus"
+                                />
+                                <StepperPill
+                                  onPress={() => adjustTrim(1)}
+                                  disabled={!canControl}
+                                  icon="plus"
+                                />
+                              </View>
+                            </View>
+                          </>
+                        )}
                         {isShown2wd1m && (
                           <>
                             {/* R-19 (FIN-45): car-truth trip + max steer (STATE TRIP=/MSTEER=) */}

@@ -173,8 +173,7 @@ export const PROJECT_REGISTRY: RegistryProject[] = [
     status: "coming-soon",
     sourceFolder: "",
     modes: ["obstacle-ir"],
-    summary:
-      "Autonomous obstacle avoidance with IR sensors. Planned mode OBS_IR.",
+    summary: "Autonomous obstacle avoidance with IR sensors. Planned mode OBS_IR.",
     materials: [
       "ESP32 Dev Module",
       "L298N motor driver",
@@ -192,8 +191,7 @@ export const PROJECT_REGISTRY: RegistryProject[] = [
     status: "coming-soon",
     sourceFolder: "",
     modes: ["path-follow"],
-    summary:
-      "Follows a taped line with an IR sensor array. Planned mode PATH.",
+    summary: "Follows a taped line with an IR sensor array. Planned mode PATH.",
     materials: [
       "ESP32 Dev Module",
       "L298N motor driver",
@@ -269,8 +267,7 @@ export const PROJECT_REGISTRY: RegistryProject[] = [
     status: "coming-soon",
     sourceFolder: "",
     modes: [],
-    summary:
-      "Automated watering: reads soil moisture and switches a water pump or solenoid valve.",
+    summary: "Automated watering: reads soil moisture and switches a water pump or solenoid valve.",
     materials: [
       "ESP32 Dev Module",
       "Soil moisture sensor",
@@ -313,6 +310,40 @@ export const PROJECT_REGISTRY: RegistryProject[] = [
       "LiPo battery",
     ],
   },
+  {
+    id: "oled-light-controller",
+    name: "OLED Light Controller",
+    category: "home-automation",
+    status: "coming-soon",
+    sourceFolder: "",
+    modes: [],
+    summary:
+      "ESP32 lighting controller: channels, brightness steps and light patterns from the Control Panel.",
+    materials: [
+      "ESP32 Dev Module",
+      "OLED display module (I2C)",
+      "LED strip / NeoPixel array",
+      "Relay module",
+      "Jumper cables",
+    ],
+  },
+  {
+    id: "ninja-cart-bots",
+    name: "Ninja / Cart Bots",
+    category: "robocar",
+    status: "coming-soon",
+    sourceFolder: "",
+    modes: [],
+    summary:
+      "Small wheeled ninja/cart robots with a simple drive deck and mode presets planned for later.",
+    materials: [
+      "ESP32 Dev Module",
+      "L298N motor driver",
+      "2WD / 4WD chassis",
+      "2-4 × BO/brushed motors",
+      "Li-ion battery pack",
+    ],
+  },
 ];
 
 /** Built projects only. */
@@ -339,9 +370,7 @@ export function getRegistryProject(id: string): RegistryProject | undefined {
  * Map a stored category value (slug, display name or legacy duplicate) to
  * the canonical category slug. Returns null for unknown values.
  */
-export function normalizeProjectCategory(
-  value: string | null | undefined,
-): string | null {
+export function normalizeProjectCategory(value: string | null | undefined): string | null {
   const key = String(value ?? "")
     .trim()
     .toLowerCase();

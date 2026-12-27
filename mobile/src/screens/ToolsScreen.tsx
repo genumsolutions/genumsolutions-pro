@@ -228,6 +228,7 @@ export function ToolsScreen() {
 
   const selectedCategory =
     categories.find((c) => c.slug === selectedSlug) ?? categories[0];
+  const isRoboCategory = selectedSlug === "robocar";
 
   return (
     <View className="flex-1 bg-mist">
@@ -390,7 +391,25 @@ export function ToolsScreen() {
           </View>
         )}
 
-        {resetField ? (
+        {!isRoboCategory ? (
+          <View className="mt-4 rounded-xl border border-line bg-card p-3">
+            <Text className="text-xs font-bold text-ink">
+              {selectedCategory?.name ?? "Project"} control panel
+            </Text>
+            <Text className="mt-1 text-[11px] leading-5 text-muted">
+              This project has its own deck and settings. Car profile, car log
+              and drive diagnostics are shown only for Robo Cars.
+            </Text>
+          </View>
+        ) : null}
+
+        {isRoboCategory ? (
+          <View className="mt-6">
+            <ProjectInfo mode={activeMode} categorySlug={selectedSlug} />
+          </View>
+        ) : null}
+
+        {isRoboCategory && resetField ? (
           <SectionDisclosure title="Diagnostics">
             <View className="rounded-2xl border border-line bg-card p-4">
               <TelemetryStrip fields={[resetField]} />
@@ -398,6 +417,7 @@ export function ToolsScreen() {
           </SectionDisclosure>
         ) : null}
 
+        {isRoboCategory ? (
         <SectionDisclosure title="Saved settings">
           <CarProfileCard
             profileKey={hub.profileKey}
@@ -435,6 +455,7 @@ export function ToolsScreen() {
             confirmClearCarLog={true}
           />
         </SectionDisclosure>
+        ) : null}
 
         {(() => {
           const categoryProjects = getProjectsByCategory(selectedSlug);
@@ -483,9 +504,11 @@ export function ToolsScreen() {
           );
         })()}
 
-        <View className="mt-6">
-          <ProjectInfo mode={activeMode} categorySlug={selectedSlug} />
-        </View>
+        {!isRoboCategory ? (
+          <View className="mt-6">
+            <ProjectInfo mode={activeMode} categorySlug={selectedSlug} />
+          </View>
+        ) : null}
       </ScrollView>
     </View>
   );

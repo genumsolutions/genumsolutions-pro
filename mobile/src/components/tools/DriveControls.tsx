@@ -434,9 +434,19 @@ function DualDpad({
     ? Math.max(48, Math.min(88, (surf.h - 12) / 3, (surf.w / 2 - 28) / 3))
     : 68;
 
+  // Phase 6B: a pad whose zones are empty (e.g. 4WD4M right side) is hidden
+  // completely instead of showing a ghosted "UNUSED" pad. The left pad then
+  // centres in the surface.
+  const hasRightPad = en.R.length > 0;
   const padView = (pad: PadId) => (
     <View
-      className={`flex-1 ${pad === "L" ? "items-start pl-2" : "items-end pr-2"} justify-center`}
+      className={`flex-1 ${
+        pad === "L"
+          ? hasRightPad
+            ? "items-start pl-2"
+            : "items-center"
+          : "items-end pr-2"
+      } justify-center`}
     >
       <View style={{ width: cellSize * 3 + gap * 2 }}>
         {compact ? (
@@ -513,7 +523,7 @@ function DualDpad({
         className="relative min-h-0 flex-1 flex-row items-center"
       >
         {padView("L")}
-        {telemetrySlot && (
+        {hasRightPad && telemetrySlot && (
           <View
             pointerEvents="none"
             className="absolute items-center justify-center"
@@ -528,7 +538,7 @@ function DualDpad({
             {telemetrySlot}
           </View>
         )}
-        {padView("R")}
+        {hasRightPad && padView("R")}
       </View>
     </View>
   );
@@ -783,7 +793,9 @@ function DualJoystick({
     >
       {geo && radius > 0 && (
         <>
-          {(["L", "R"] as const).map((stick) => {
+          {(["L", "R"] as const)
+            .filter((stick) => stick === "L" || rightEnabled)
+            .map((stick) => {
             const c = centerOf(stick);
             const enabled = stick === "L" || rightEnabled;
             const dim = !enabled;

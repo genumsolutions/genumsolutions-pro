@@ -42,6 +42,7 @@ import { CAR_MDNS_HOST } from "./discoveryPlan";
 import { isOwnApName, normalizeRouters } from "./routerList";
 import { planSwitch } from "./commands";
 import type { useControlHub } from "../useControlHub";
+import { fetchKnownDevices, type KnownDevice } from "../../../services/deviceProfileRegistryService";
 import { useAccentColor } from "../../../theme/accent";
 import { feedbackTap } from "../../../services/hapticsService";
 
@@ -84,6 +85,20 @@ const CONNECT_BTN_TXT =
 
 export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProps) {
   const accent = useAccentColor();
+  // Phase 6B: saved devices come from user_devices / control_profiles too,
+  // not only from the phone's bonded Bluetooth list.
+  const [knownDevices, setKnownDevices] = useState<KnownDevice[]>([]);
+  useEffect(() => {
+    let active = true;
+    void fetchKnownDevices()
+      .then((r) => {
+        if (active) setKnownDevices(r.devices);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
   const [tab, setTab] = useState<TabId>("wifi");
   // Remember the last method the user raised so the Connectivity tab reopens
   // on it instead of always defaulting to Wi-Fi (owner: keep last used).
@@ -533,11 +548,11 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
           </Text>
 
           {/* Paired / remembered cars (Bluetooth) */}
-          {sppDevices.length === 0 ? (
+          {bondedDevices.length === 0 && knownDevices.length === 0 ? (
             <View className="rounded-lg border border-dashed border-line bg-card px-2 py-2">
               <Text className="text-[10px] text-muted">No saved car yet.</Text>
             </View>
-          ) : (
+          ): bondedDevices.length > 0 ? (
             bondedDevices.slice(0, 4).map((d) => (
               <View
                 key={d.address}
@@ -574,7 +589,24 @@ export function ConnectivityTab({ hub, fillHeight = false }: ConnectivityTabProp
                 </Pressable>
               </View>
             ))
-          )}
+          ) : null}
+
+          {bondedDevices.length === 0 &&
+            knownDevices.slice(0, 4).map((d) => (
+              <View
+                key={d.profileKey}
+                className="flex-row items-center gap-1.5 rounded-lg border border-line bg-card px-2 py-1.5"
+                testID={`conn-saved-known-${d.profileKey}`}
+              >
+                <Feather name="cpu" size={12} color={accent} />
+                <Text numberOfLines={1} className="min-w-0 flex-1 text-[11px] font-semibold text-ink">
+                  {d.name || d.uniqueId || d.profileKey}
+                </Text>
+                <Text className="text-[9px] text-muted">
+                  {d.uniqueId ? d.uniqueId.slice(0, 8) : "saved"}
+                </Text>
+              </View>
+            ))}
 
           {/* The car's own hotspot (the stable Wi-Fi target) — merged left */}
           <View className="flex-row items-center gap-1.5 rounded-lg border border-line bg-card px-2 py-1.5" testID="conn-saved-hotspot">

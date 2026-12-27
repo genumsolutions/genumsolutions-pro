@@ -1,3 +1,6 @@
+
+/** Phase 6B (owner + blueprint): default max speed cap for every device. */
+const DEFAULT_MAX_SPEED_CAP = 250;
 // =====================================================================
 // useControlHub â€” shared connection/control/telemetry state + command
 // logic for the IoT Control Panel.
@@ -669,7 +672,7 @@ export function useControlHub(routeCategory?: string, userId?: string) {
   // ---- ESP32-remote safety limits ----
   // Owner: a beginner-friendly cap on top speed and on steering travel, saved
   // per car. Defaults keep the old full range (no hidden restriction).
-  const [maxSpeedCap, setMaxSpeedCapState] = useState(SPEED_MAX);
+  const [maxSpeedCap, setMaxSpeedCapState] = useState(DEFAULT_MAX_SPEED_CAP);
   const [maxSteerCap, setMaxSteerCapState] = useState(STEER_LIMIT_MAX);
   const [rampEnabled, setRampEnabledState] = useState(false);
   const safetyLimits = React.useMemo(
@@ -1221,7 +1224,7 @@ export function useControlHub(routeCategory?: string, userId?: string) {
         servo: 90,
         steerLimit: STEER_LIMIT_DEFAULT,
         trim: 0,
-        maxSpeedCap: SPEED_MAX,
+        maxSpeedCap: DEFAULT_MAX_SPEED_CAP,
         rampEnabled: false,
         useJoystick: false,
         fullscreen: false,

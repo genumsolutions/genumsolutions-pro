@@ -52,6 +52,10 @@ const RING_KEY = "genum.app.logs.ring";
 const QUEUE_KEY = "genum.app.logs.pending";
 const RING_CAP = 250;
 const QUEUE_CAP = 50;
+/** Identical lines inside this window are dropped (stops log floods). */
+const DEDUPE_WINDOW_MS = 5000;
+let lastLoggedKey = "";
+let lastLoggedAt = 0;
 
 function createId(): string {
   return (
@@ -150,15 +154,36 @@ export async function appendLog(input: {
   detail?: unknown;
 }): Promise<void> {
   try {
+    const scope = String(input.scope ?? "").slice(0, 64);
+    const message = String(input.message ?? "").slice(0, 1000);
+    // Client-side debounce: ignore the same scope/level/message repeated
+    // within DEDUPE_WINDOW_MS (was flooding app_logs with identical rows).
+    const key = `${scope}|${input.level}|${message}`;
+    const nowMs = Date.now();
+    if (key === lastLoggedKey && nowMs - lastLoggedAt < DEDUPE_WINDOW_MS) {
+      return;
+    }
+    lastLoggedKey = key;
+    lastLoggedAt = nowMs;
     const entry: AppLogEntry = {
       id: createId(),
-      ts: new Date().toISOString(),
-      scope: String(input.scope ?? "").slice(0, 64),
+      ts: new Date(nowMs).toISOString(),
+      scope,
       level: input.level,
-      message: String(input.message ?? "").slice(0, 1000),
+      message,
       detail: safeDetail(input.detail),
     };
     const ring = await readRing();
+    const tail = ring[ring.length - 1];
+    if (
+      tail &&
+      tail.scope === entry.scope &&
+      tail.level === entry.level &&
+      tail.message === entry.message &&
+      nowMs - Date.parse(tail.ts) < DEDUPE_WINDOW_MS
+    ) {
+      return;
+    }
     ring.push(entry);
     await writeRing(ring);
 
