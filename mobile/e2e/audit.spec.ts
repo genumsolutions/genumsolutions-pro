@@ -84,4 +84,67 @@ test.describe("Visual audit", () => {
       }
     }
   });
+
+  test("capture the Smart Home deck (portrait + landscape)", async ({ page }) => {
+    await page.goto("/");
+    await expect(vis(page, "Menu")).toBeVisible({ timeout: 30_000 });
+    await vis(page, "Menu").click();
+    await vis(page, "Control Panel").click();
+    await page.waitForTimeout(1000);
+
+    const smartHome = page
+      .getByText("Smart Home", { exact: true })
+      .filter({ visible: true })
+      .first();
+    await expect(smartHome).toBeVisible();
+    await smartHome.click();
+    await page.waitForTimeout(500);
+    await capture(page, "control-panel-smarthome");
+
+    const open = page
+      .getByText(/Open Relay & sensor deck/)
+      .filter({ visible: true })
+      .first();
+    await expect(open).toBeVisible();
+    await open.click();
+    await page.waitForTimeout(1500);
+    await capture(page, "deck-smarthome-portrait");
+
+    // The deck runs in landscape on a phone: capture that shape too.
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForTimeout(800);
+    await capture(page, "deck-smarthome-landscape");
+
+    // The card is shorter than the deck in landscape, so the deck body must
+    // scroll: find the scrollable ancestor of a slider tile and scroll it to
+    // the last row, then capture the bottom.
+    const slider = page.locator('[data-testid="deck-slider-light-level"]').first();
+    const scrollInfo = await slider.evaluate((el) => {
+      let n: HTMLElement | null = el.parentElement;
+      while (n) {
+        const style = getComputedStyle(n);
+        if (
+          /(auto|scroll)/.test(style.overflowY) &&
+          n.scrollHeight > n.clientHeight + 1
+        ) {
+          n.scrollTop = n.scrollHeight;
+          return {
+            scrollable: true,
+            scrollHeight: n.scrollHeight,
+            clientHeight: n.clientHeight,
+            scrollTop: n.scrollTop,
+          };
+        }
+        n = n.parentElement;
+      }
+      return { scrollable: false };
+    });
+    test.info().annotations.push({
+      type: "deck scroll",
+      description: JSON.stringify(scrollInfo),
+    });
+    expect(scrollInfo.scrollable).toBe(true);
+    await page.waitForTimeout(400);
+    await capture(page, "deck-smarthome-landscape-bottom");
+  });
 });

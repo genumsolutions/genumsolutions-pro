@@ -52,6 +52,23 @@ export type DeckGaugeTile = {
   accent: string;
 };
 
+/** A level / threshold slider backed by a relay index. The firmware has no
+    level command yet, so it renders disabled with the "Ready for firmware"
+    chip — honest, never claims to work (rule ④). */
+export type DeckSliderTile = {
+  kind: "slider";
+  id: string;
+  label: string;
+  icon: string;
+  /** Relay the slider will drive once the firmware accepts levels. */
+  relayIndex: number;
+  /** Unit suffix shown beside the planned value ("%"). */
+  unit: string;
+  accent: string;
+  /** Short note shown under the chip (what it will do once wired). */
+  note: string;
+};
+
 /** A control whose hardware path is NOT wired yet — rendered disabled
     with a "Ready for firmware" chip. Honesty rule ④. */
 export type DeckPlannedTile = {
@@ -64,7 +81,11 @@ export type DeckPlannedTile = {
 };
 
 export type DeckTileSpec =
-  DeckSwitchTile | DeckValueTile | DeckGaugeTile | DeckPlannedTile;
+  | DeckSwitchTile
+  | DeckValueTile
+  | DeckGaugeTile
+  | DeckSliderTile
+  | DeckPlannedTile;
 
 /** Categories that GET a dedicated deck (everything but robocar/drones). */
 export const DECK_CATEGORIES = [
@@ -103,6 +124,26 @@ export const DECK_TILES: Partial<Record<DeckCategory, DeckTileSpec[]>> = {
       label: "Socket",
       icon: "power",
       relayIndex: 3,
+    },
+    {
+      kind: "slider",
+      id: "light-level",
+      label: "Light Level",
+      icon: "sliders",
+      relayIndex: 1,
+      unit: "%",
+      accent: "#f59e0b",
+      note: "Dimmer level once the firmware accepts OUT levels",
+    },
+    {
+      kind: "slider",
+      id: "fan-speed",
+      label: "Fan Speed",
+      icon: "wind",
+      relayIndex: 2,
+      unit: "%",
+      accent: "#0ea5e9",
+      note: "Fan speed step once the firmware accepts OUT levels",
     },
     {
       kind: "value",

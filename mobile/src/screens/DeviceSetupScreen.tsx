@@ -1,16 +1,11 @@
 // =====================================================================
 // DeviceSetupScreen — the first screen of the connection flow.
 //
-// Designed so EVERY possible connection method has a row, a placeholder
-// setup + a "Continue" that hands off to the device connection screen.
-//   • Bluetooth Classic SPP   — completed, the hand-held remote's path.
-//   • Bluetooth LE (BLE)      — placeholder; the ESP remote approach with
-//                               an incomplete BLE layer: slot for it.
-//   • Wi-Fi AP (own AP)       — the car's always-on 192.168.245.1 WS.
-//   • Wi-Fi STA (router)      — after provisioning, the car's DHCP IP + WS.
-//   • ESP remote (placeholder) — the ESP remote's own server/control path:
-//                               built-on-the-fly via the phone's JS bridge,
-//                               not wired yet. Listed so the user sees it.
+// Unified with the Connectivity methods (connection/methods.ts): the rows
+// are derived from CONNECTION_METHODS via SETUP_ROWS, so the wizard offers
+// exactly what ConnectivityTab offers and can never drift:
+//   • Bluetooth — Classic SPP scan/connect (kind bluetooth-spp).
+//   • Wi-Fi     — one panel: the car's AP or a saved router (kind wifi-sta).
 // "Continue" goes to DeviceConnectionScreen for the chosen kind.
 // =====================================================================
 import { useCallback, useState } from "react";
@@ -20,54 +15,13 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Feather } from "@expo/vector-icons";
 import type { RootStackParamList } from "../navigation/types";
 import { feedbackTap } from "../services/hapticsService";
-
-// U-49 (2026-09-28): the connection wizard's first screen. Every link method
-// gets a row so the shape of the fleet is visible, and only the methods the
-// app can actually drive today are marked built.
-const CONNECTION_KINDS = [
-  {
-    id: "bluetooth-spp",
-    label: "Bluetooth (Classic SPP)",
-    icon: "bluetooth",
-    desc: "Pairs like the hand-held remote. PIN: 1234.",
-    status: "built",
-  },
-  {
-    id: "wifi-ap-own",
-    label: "Wi-Fi AP (own AP)",
-    icon: "wifi",
-    desc: "Phone joins the car's own AP — WebSocket drive.",
-    status: "built",
-  },
-  {
-    id: "wifi-sta",
-    label: "Wi-Fi STA (router)",
-    icon: "wifi",
-    desc: "After provisioning — the car's DHCP IP + drive.",
-    status: "built",
-  },
-  {
-    id: "bluetooth-ble",
-    label: "Bluetooth LE (BLE)",
-    icon: "bluetooth",
-    desc: "ESP remote BLE control — layer not wired yet.",
-    status: "placeholder",
-  },
-  {
-    id: "wifi-ap",
-    label: "Wi-Fi / ESP Remote",
-    icon: "wifi",
-    desc: "ESP Remote control via the phone — not wired yet.",
-    status: "placeholder",
-  },
-] as const;
+import { SETUP_ROWS, type SetupKind } from "../components/tools/connection/setupKinds";
 
 export function DeviceSetupScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [deviceName, setDeviceName] = useState("GENUM Car");
-  const [connTab, setConnTab] =
-    useState<(typeof CONNECTION_KINDS)[number]["id"]>("bluetooth-spp");
+  const [connTab, setConnTab] = useState<SetupKind>(SETUP_ROWS[0]!.id);
 
   const goNext = useCallback(() => {
     feedbackTap();
@@ -115,7 +69,7 @@ export function DeviceSetupScreen() {
           Connection type
         </Text>
         <View className="mt-3 gap-2">
-          {CONNECTION_KINDS.map((k) => {
+          {SETUP_ROWS.map((k) => {
             const selected = k.id === connTab;
             return (
               <Pressable
@@ -136,7 +90,7 @@ export function DeviceSetupScreen() {
                   }`}
                 >
                   <Feather
-                    name={k.icon}
+                    name={k.icon as any}
                     size={16}
                     color={selected ? "#fff" : "#94a3b8"}
                   />
@@ -150,23 +104,11 @@ export function DeviceSetupScreen() {
                     {k.label}
                   </Text>
                   <Text className="mt-0.5 text-[11px] leading-4 text-muted">
-                    {k.desc}
+                    {k.blurb}
                   </Text>
                 </View>
-                <View
-                  className={`rounded-full px-2 py-0.5 ${
-                    k.status === "built"
-                      ? "bg-green-100"
-                      : "bg-amber-100"
-                  }`}
-                >
-                  <Text
-                    className={`text-[9px] font-black uppercase tracking-wide ${
-                      k.status === "built"
-                        ? "text-green-700"
-                        : "text-amber-700"
-                    }`}
-                  >
+                <View className="rounded-full bg-green-100 px-2 py-0.5">
+                  <Text className="text-[9px] font-black uppercase tracking-wide text-green-700">
                     {k.status}
                   </Text>
                 </View>

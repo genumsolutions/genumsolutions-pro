@@ -5,6 +5,7 @@ export * from "./methods";
 export * from "./routerList";
 export * from "./commands";
 export * from "./dial";
+export * from "./setupKinds";
 
 // The UI. Exported from here so a screen imports ONE thing; it is kept out of
 // the pure modules so nothing in the model can reach for React.

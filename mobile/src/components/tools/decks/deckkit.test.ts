@@ -88,19 +88,40 @@ describe("deckkit parity contract", () => {
     }
   });
 
-  it("every shipped tile is honestly one of the four kinds with the required fields", () => {
+  it("every shipped tile is honestly one of the five kinds with the required fields", () => {
     for (const slug of DECK_CATEGORIES) {
       for (const tile of DECK_TILES[slug] ?? []) {
-        expect(["switch", "value", "gauge", "planned"]).toContain(tile.kind);
+        expect(["switch", "value", "gauge", "slider", "planned"]).toContain(
+          tile.kind,
+        );
         expect(tile.label.length).toBeGreaterThan(0);
         expect(tile.icon.length).toBeGreaterThan(0);
         if (tile.kind === "switch") {
           expect(tile.relayIndex).toBeGreaterThanOrEqual(1);
         }
+        if (tile.kind === "slider") {
+          expect(tile.relayIndex).toBeGreaterThanOrEqual(1);
+          expect(tile.unit.length).toBeGreaterThan(0);
+          expect(tile.note.length).toBeGreaterThan(0);
+        }
         if (tile.kind === "planned") {
           expect(tile.note.length).toBeGreaterThan(0);
         }
       }
+    }
+  });
+
+  it("Smart Home decks relay switches and level sliders on distinct relays", () => {
+    const home = DECK_TILES["home-automation"] ?? [];
+    const sliders = home.filter((t) => t.kind === "slider");
+    expect(sliders.length).toBeGreaterThan(0);
+    const switchRelays = new Set(
+      home
+        .filter((t) => t.kind === "switch")
+        .map((t) => (t.kind === "switch" ? t.relayIndex : -1)),
+    );
+    for (const s of sliders) {
+      if (s.kind === "slider") expect(switchRelays.has(s.relayIndex)).toBe(true);
     }
   });
 
