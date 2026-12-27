@@ -29,6 +29,7 @@ import type { RootStackParamList } from "../navigation/types";
 import { useApp } from "../context/AppContext";
 import { useControlHub } from "../components/tools/useControlHub";
 import { ProjectInfo } from "../components/tools/ProjectInfo";
+import { getProjectsByCategory } from "../config/project-registry";
 import { CarProfileCard } from "../components/tools/CarProfileCard";
 import { TelemetryStrip } from "../components/tools/TelemetryStrip";
 import { buildResetField } from "../components/tools/telemetryFormat";
@@ -434,6 +435,53 @@ export function ToolsScreen() {
             confirmClearCarLog={true}
           />
         </SectionDisclosure>
+
+        {(() => {
+          const categoryProjects = getProjectsByCategory(selectedSlug);
+          if (categoryProjects.length === 0) return null;
+          return (
+            <View className="mt-6">
+              <Text className="text-[10px] font-black uppercase tracking-[0.2em] text-muted">
+                Projects in this category
+              </Text>
+              <View className="mt-2 gap-2">
+                {categoryProjects.map((p) => (
+                  <View
+                    key={p.id}
+                    className="rounded-xl border border-line bg-card p-3"
+                  >
+                    <View className="flex-row items-center justify-between gap-2">
+                      <Text className="min-w-0 flex-1 text-sm font-bold text-ink">
+                        {p.name}
+                      </Text>
+                      <View
+                        className={`rounded-full px-2 py-0.5 ${
+                          p.status === "built" ? "bg-emerald-50" : "bg-amber-50"
+                        }`}
+                      >
+                        <Text
+                          className={`text-[9px] font-black uppercase tracking-wide ${
+                            p.status === "built"
+                              ? "text-emerald-700"
+                              : "text-amber-800"
+                          }`}
+                        >
+                          {p.status === "built" ? "Built" : "Coming soon"}
+                        </Text>
+                      </View>
+                    </View>
+                    <Text className="mt-1 text-xs leading-5 text-muted">
+                      {p.summary}
+                    </Text>
+                    <Text className="mt-1.5 text-[10px] leading-4 text-slate-500">
+                      Materials: {p.materials.join(" · ")}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          );
+        })()}
 
         <View className="mt-6">
           <ProjectInfo mode={activeMode} categorySlug={selectedSlug} />

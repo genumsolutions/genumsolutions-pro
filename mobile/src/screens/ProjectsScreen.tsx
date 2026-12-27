@@ -23,6 +23,10 @@ import { CategoryDropdown } from "../components/CategoryDropdown";
 import { PagePager } from "../components/PagePager";
 import { ProductCard } from "../components/ProductCard";
 import { type Product } from "../types";
+import {
+  comingSoonProjects,
+  normalizeProjectCategory,
+} from "../config/project-registry";
 
 
 type CategoryEntry = { id: string; name: string };
@@ -83,9 +87,8 @@ export function ProjectsScreen() {
     const needle = query.trim().toLowerCase();
     return allProjects.filter((p) => {
       if (category !== "All") {
-        const selected = category.trim().toLowerCase();
-        const pc = String(p.projectCategory ?? "").trim().toLowerCase();
-        if (pc !== selected) return false;
+        if (normalizeProjectCategory(p.projectCategory) !== normalizeProjectCategory(category))
+          return false;
       }
       if (!needle) return true;
       return `${p.name ?? ""} ${p.note ?? ""} ${p.description ?? ""}`
@@ -99,13 +102,24 @@ export function ProjectsScreen() {
   // products yet are flagged coming-soon.
   const categoryOptions = useMemo(() => {
     const present = new Set(
-      allProjects.map((p) => p.projectCategory).filter(Boolean),
+      allProjects.map((p) => normalizeProjectCategory(p.projectCategory)).filter(Boolean),
     );
     return categories.map((c) => ({
       ...c,
-      comingSoon: !present.has(c.name),
+      comingSoon: !present.has(normalizeProjectCategory(c.name) ?? ""),
     }));
   }, [categories, allProjects]);
+
+  // Coming-soon stub projects (canonical registry) for the current filter.
+  const stubProjects = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    const cat = category === "All" ? null : normalizeProjectCategory(category);
+    return comingSoonProjects().filter((p) => {
+      if (cat && p.category !== cat) return false;
+      if (!needle) return true;
+      return `${p.name} ${p.summary}`.toLowerCase().includes(needle);
+    });
+  }, [category, query]);
 
   const totalPages = Math.max(1, Math.ceil(visible.length / pageSize));
   const pageItems = visible.slice((page - 1) * pageSize, page * pageSize);
@@ -191,13 +205,47 @@ export function ProjectsScreen() {
           </View>
         }
         ListFooterComponent={
-          <PagePager
-            page={page}
-            totalPages={totalPages}
-            onPage={setPage}
-            label="listing"
-            totalItems={visible.length}
-          />
+          <View>
+            <PagePager
+              page={page}
+              totalPages={totalPages}
+              onPage={setPage}
+              label="listing"
+              totalItems={visible.length}
+            />
+            {stubProjects.length > 0 && (
+              <View className="mt-2 px-4">
+                <Text className="text-[10px] font-black uppercase tracking-[0.2em] text-muted">
+                  Coming soon ({stubProjects.length})
+                </Text>
+                <View className="mt-2 gap-2">
+                  {stubProjects.map((stub) => (
+                    <View
+                      key={stub.id}
+                      className="rounded-xl border border-dashed border-line bg-card p-3"
+                    >
+                      <View className="flex-row items-center justify-between gap-2">
+                        <Text className="min-w-0 flex-1 text-sm font-bold text-ink">
+                          {stub.name}
+                        </Text>
+                        <View className="rounded-full bg-amber-50 px-2 py-0.5">
+                          <Text className="text-[9px] font-black uppercase tracking-wide text-amber-800">
+                            Coming soon
+                          </Text>
+                        </View>
+                      </View>
+                      <Text className="mt-1 text-xs leading-5 text-muted">
+                        {stub.summary}
+                      </Text>
+                      <Text className="mt-1.5 text-[10px] leading-4 text-slate-500">
+                        Materials: {stub.materials.join(" · ")}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            )}
+          </View>
         }
         renderItem={({ item }) => (
           <View className="mb-3 flex-1">
