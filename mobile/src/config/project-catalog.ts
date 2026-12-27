@@ -28,6 +28,10 @@ export type ProjectCategory = {
   hardware: string[];
   capabilities: ControlCapability[];
   carType?: string;
+  /** Which deck screen this project opens. Defaults to "drive" (RemoteControl).
+   *  Expandable: add new deck screens and map them here without touching the
+   *  Control Panel layout. */
+  deckType?: "drive" | "relay" | "flight" | "monitor" | "remote";
 };
 
 export const PROJECT_CATEGORIES: ProjectCategory[] = [
@@ -53,6 +57,7 @@ export const PROJECT_CATEGORIES: ProjectCategory[] = [
       "slider",
     ],
     carType: "4wd4m",
+    deckType: "drive",
   },
   {
     slug: "home-automation",
@@ -68,6 +73,7 @@ export const PROJECT_CATEGORIES: ProjectCategory[] = [
       "IR & motion detect",
     ],
     capabilities: ["relay", "sensor", "slider"],
+    deckType: "relay",
   },
   {
     slug: "smart-farm",
@@ -81,6 +87,7 @@ export const PROJECT_CATEGORIES: ProjectCategory[] = [
       "Relays & PSUs",
     ],
     capabilities: ["relay", "sensor", "slider"],
+    deckType: "relay",
   },
   {
     slug: "smart-city",
@@ -111,6 +118,7 @@ export const PROJECT_CATEGORIES: ProjectCategory[] = [
     ],
     capabilities: ["sensor", "slider", "gimbal", "altitude"],
     carType: "drone",
+    deckType: "flight",
   },
   // U-47 (owner, 2026-09-27): the two single-project categories join the
   // Control Panel so EVERY project category has its own remote window.
@@ -122,6 +130,7 @@ export const PROJECT_CATEGORIES: ProjectCategory[] = [
       "Ultrasonic lid control, fill-level telemetry, and compactor switching.",
     hardware: ["ESP32", "Ultrasonic sensor", "Servo lid", "Relay compactor"],
     capabilities: ["relay", "sensor", "slider"],
+    deckType: "relay",
   },
   {
     slug: "remote-controller",
@@ -131,6 +140,7 @@ export const PROJECT_CATEGORIES: ProjectCategory[] = [
       "Battery and signal readouts, output channels, and throttle/steer curves.",
     hardware: ["ESP32", "NRF24L01", "Joystick module"],
     capabilities: ["relay", "sensor", "slider"],
+    deckType: "remote",
   },
 ];
 
