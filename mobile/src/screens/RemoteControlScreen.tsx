@@ -1953,9 +1953,7 @@ export function RemoteControlScreen({ navigation }: Props) {
                 )}
                 <View className="min-h-0 min-w-0 flex-1">
                   {showJoystick ? (
-                    <View className="min-h-0 flex-1 flex-col gap-2">
-                      <View className="items-center py-1">{statusBoxSlot}</View>
-                      <View className="min-h-0 flex-1">
+                                          <View className="min-h-0 flex-1">
                         <DriveControls
                           canControl={canControl}
                           isDrone={isDrone}
@@ -1978,9 +1976,9 @@ export function RemoteControlScreen({ navigation }: Props) {
                           compact
                           navActiveRef={navActiveRef}
                           onNavInput={navInput}
+                          telemetrySlot={statusBoxSlot}
                         />
                       </View>
-                    </View>
                   ) : pidAutoActive ? (
                     <BalanceControls
                       canControl={canControl}
