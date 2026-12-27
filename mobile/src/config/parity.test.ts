@@ -29,7 +29,8 @@ describe("release version parity (app.json <-> src/config/site.ts)", () => {
   });
 
   it("uses a semver version and a positive versionCode", () => {
-    expect(APP_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
+    // 1.0.0.0 uses four digits; older builds used three (6.0.27).
+    expect(APP_VERSION).toMatch(/^\d+\.\d+\.\d+(\.\d+)?$/);
     expect(appJson.expo.android.versionCode).toBeGreaterThan(0);
   });
 });
