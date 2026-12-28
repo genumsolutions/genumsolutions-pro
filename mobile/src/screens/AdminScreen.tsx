@@ -255,7 +255,12 @@ function AdminConsole() {
   // Profiles, Logs) to align with the User Preferences page (Projects ->
   // Users, Logs, Robot Profiles). Projects and Messages merged into Users.
   const [usersSection, setUsersSection] = useState<
-    "Users" | "Robot Profiles" | "Logs"
+    | "Users"
+    | "Robot Profiles"
+    | "Activity"
+    | "Profile Entries"
+    | "Crash Reports"
+    | "Danger Zone"
   >("Users");
   const [settingsSection, setSettingsSection] = useState<
     "Details" | "Contact" | "Social"
@@ -1618,7 +1623,10 @@ function AdminConsole() {
               items={[
                 "Users",
                 "Robot Profiles",
-                "Logs",
+                "Activity",
+                "Profile Entries",
+                "Crash Reports",
+                "Danger Zone",
               ] as const}
               value={usersSection}
               onChange={setUsersSection}
@@ -1642,7 +1650,7 @@ function AdminConsole() {
               currentUserId={currentUser?.id ?? ""}
             />
             ) : null}
-            {canDelete ? (
+            {canDelete && usersSection === "Danger Zone" ? (
               <View className="mx-4 mb-4 rounded-xl border border-red-200 bg-red-50 p-3">
                 <Text className="text-[12px] font-black text-red-700">Danger zone - reset</Text>
                 <Text className="mt-0.5 text-[10px] text-red-600">
@@ -1746,35 +1754,45 @@ function AdminConsole() {
                 canDelete={canDelete}
               />
             ) : null}
-            {usersSection === "Logs" ? (
-            <LogsTab
-              crashes={crashReports}
-              crashPage={crashReportPage}
-              crashTotal={crashReportTotal}
-              crashTotalPages={crashReportTotalPages}
-              onLoadCrashes={(p) => void loadCrashReports(p)}
-              onDeleteCrash={handleDeleteCrashReport}
-              appLogs={appLogs}
-              logPage={appLogPage}
-              logTotal={appLogTotal}
-              logTotalPages={appLogTotalPages}
-              onLoadLogs={(p) => void loadAppLogs(p)}
-              onDeleteLog={handleDeleteAppLog}
-              userLogs={userLogs}
-              userLogPage={userLogPage}
-              userLogTotal={userLogTotal}
-              userLogTotalPages={userLogTotalPages}
-              onLoadUserLogs={(p) => void loadUserLogs(p)}
-              onDeleteUserLog={handleDeleteUserLog}
-              profileEntries={profileEntries}
-              profileEntryTypes={profileEntryTypes}
-              profileEntryPage={profileEntryPage}
-              profileEntryTotal={profileEntryTotal}
-              profileEntryTotalPages={profileEntryTotalPages}
-              onLoadProfileEntries={(p) => void loadProfileEntries(p)}
-              onDeleteProfileEntry={handleDeleteProfileEntry}
-              canDelete={canDelete}
-            />
+            {usersSection === "Activity" ? (
+              <UserActivityLogsTab
+                rows={userLogs}
+                page={userLogPage}
+                total={userLogTotal}
+                totalPages={userLogTotalPages}
+                onPage={(p) => void loadUserLogs(p)}
+                onDelete={handleDeleteUserLog}
+                canDelete={canDelete}
+              />
+            ) : null}
+            {usersSection === "Profile Entries" ? (
+              <ProfileEntriesTab
+                entries={profileEntries}
+                types={profileEntryTypes}
+                page={profileEntryPage}
+                total={profileEntryTotal}
+                totalPages={profileEntryTotalPages}
+                onPage={(p) => void loadProfileEntries(p)}
+                onDelete={handleDeleteProfileEntry}
+                canDelete={canDelete}
+              />
+            ) : null}
+            {usersSection === "Crash Reports" ? (
+              <SystemLogsTab
+                crashes={crashReports}
+                crashPage={crashReportPage}
+                crashTotal={crashReportTotal}
+                crashTotalPages={crashReportTotalPages}
+                onLoadCrashes={(p) => void loadCrashReports(p)}
+                onDeleteCrash={handleDeleteCrashReport}
+                logs={appLogs}
+                logPage={appLogPage}
+                logTotal={appLogTotal}
+                logTotalPages={appLogTotalPages}
+                onLoadLogs={(p) => void loadAppLogs(p)}
+                onDeleteLog={handleDeleteAppLog}
+                canDelete={canDelete}
+              />
             ) : null}
           </Sub>
         );
