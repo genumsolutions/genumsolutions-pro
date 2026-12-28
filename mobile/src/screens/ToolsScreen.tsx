@@ -264,7 +264,12 @@ export function ToolsScreen() {
               <Text className="text-[10px] font-black uppercase tracking-[0.2em] text-muted">
                 {group.label}
               </Text>
-              <View className="mt-2 flex-row flex-wrap gap-2">
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                className="mt-2"
+                contentContainerStyle={{ gap: 8, paddingRight: 8 }}
+              >
                 {pills.map((c) => {
                   const active = c.slug === selectedSlug;
                   return (
@@ -298,7 +303,7 @@ export function ToolsScreen() {
                     </Pressable>
                   );
                 })}
-              </View>
+              </ScrollView>
             </View>
           );
         })}
@@ -458,7 +463,10 @@ export function ToolsScreen() {
         ) : null}
 
         {(() => {
-          const categoryProjects = getProjectsByCategory(selectedSlug);
+          // Show only built projects; hide coming-soon stubs from the Control Panel.
+          const categoryProjects = getProjectsByCategory(selectedSlug).filter(
+            (p) => p.status === "built",
+          );
           if (categoryProjects.length === 0) return null;
           return (
             <View className="mt-6">

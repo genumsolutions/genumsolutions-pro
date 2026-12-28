@@ -876,39 +876,18 @@ export function RemoteControlScreen({ navigation }: Props) {
   const statusBoxSlot = (
     <View
       pointerEvents="none"
-      className="rounded-2xl border border-line"
+      className="rounded-2xl"
       // Phase 6B: same dark-navy OLED background as the Telemetry tab so
       // the status boxes stay readable on the D-pad and Joystick decks.
       style={{
-        width: "100%",
+        width: 368,
         alignItems: "center",
         justifyContent: "center",
         gap: 8,
-        paddingHorizontal: 8,
         paddingVertical: 6,
         backgroundColor: "#0B1220",
       }}
     >
-      <View
-        style={{
-          width: "100%",
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-        }}
-      >
-        <Text className="text-[10px] font-black uppercase tracking-widest text-white">
-          Status
-        </Text>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-          <View
-            className={`h-1.5 w-1.5 rounded-full ${linked ? "bg-green-400" : "bg-slate-500"}`}
-          />
-          <Text className="text-[9px] font-bold text-cyan-200">
-            {linked ? "Live" : "Offline"}
-          </Text>
-        </View>
-      </View>
       <View
         style={{
           flexDirection: "row",
@@ -1989,7 +1968,7 @@ export function RemoteControlScreen({ navigation }: Props) {
                 className="min-h-0 flex-1 flex-row items-stretch gap-3"
                 testID="deck-two-pane"
               >
-                {!showJoystick && (
+                {!showJoystick && (showRouter || showSettings) && (
                   <View
                     className="min-h-0 rounded-2xl border border-line bg-card p-2"
                     style={{ width: 200 }}
