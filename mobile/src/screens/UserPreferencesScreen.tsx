@@ -56,6 +56,10 @@ import { wifiService } from "../services/wifiService";
 import { feedbackTap } from "../services/hapticsService";
 import { useAccentColor } from "../theme/accent";
 import { AdminSubTabs } from "../components/admin/AdminSubTabs";
+import {
+  listUserActivityLogs,
+  type AdminUserLog,
+} from "../services/adminService";
 
 type DraftPair = { key: string; value: string };
 
@@ -92,8 +96,11 @@ export function UserPreferencesScreen() {
   // ── Logs: per-user crash reports (firmware health) ──
   const [crashReports, setCrashReports] = useState<UserCrashReport[]>([]);
   const [crashLoaded, setCrashLoaded] = useState(false);
-  type PrefSubTab = "Projects" | "Logs" | "Robot Profiles";
-  const [subTab, setSubTab] = useState<PrefSubTab>("Projects");
+  // ── Activity: this user's activity log ──
+  const [userActivity, setUserActivity] = useState<AdminUserLog[]>([]);
+  const [userActivityLoaded, setUserActivityLoaded] = useState(false);
+  type PrefSubTab = "Devices" | "Robot Profiles" | "Activity" | "Logs";
+  const [subTab, setSubTab] = useState<PrefSubTab>("Devices");
 
   // Editor state: null = list view; a robotId = editing (or '' = creating).
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -136,23 +143,36 @@ export function UserPreferencesScreen() {
     setCrashLoaded(true);
   }, [user?.id]);
 
+  const loadUserActivity = useCallback(async () => {
+    if (!user?.id) return;
+    try {
+      const result = await listUserActivityLogs(1, 50, user.id);
+      setUserActivity(result.entries);
+    } catch {
+      /* best effort */
+    }
+    setUserActivityLoaded(true);
+  }, [user?.id]);
+
   useEffect(() => {
     if (isSignedIn) {
       void load();
       void loadDevices();
       void loadCrashReports();
+      void loadUserActivity();
     }
-  }, [isSignedIn, load, loadDevices, loadCrashReports]);
+  }, [isSignedIn, load, loadDevices, loadCrashReports, loadUserActivity]);
   useFocusEffect(
     useCallback(() => {
       if (!isSignedIn) return;
       void load();
       void loadDevices();
       void loadCrashReports();
+      void loadUserActivity();
       void pushLocalDevicesToCloud().then((r) => {
         if (r.pushed > 0) void loadDevices();
       });
-    }, [isSignedIn, load, loadDevices, loadCrashReports]),
+    }, [isSignedIn, load, loadDevices, loadCrashReports, loadUserActivity]),
   );
 
   // ── R4-7 device actions (set · edit · delete) ──
@@ -381,7 +401,7 @@ export function UserPreferencesScreen() {
         <>
           <View className="mt-4">
             <AdminSubTabs
-              items={["Projects", "Logs", "Robot Profiles"]}
+              items={["Devices", "Robot Profiles", "Activity", "Logs"]}
               value={subTab}
               onChange={setSubTab}
               label="User preferences sections"
@@ -404,7 +424,7 @@ export function UserPreferencesScreen() {
           )}
 
           {/* ── ① MY DEVICES (R4-7) ─────────────────────────────────── */}
-          {isPro && subTab === "Projects" && (
+          {isPro && subTab === "Devices" && (
             <View className="mt-5">
               <View className="flex-row items-center gap-1">
                 <Feather name="hard-drive" size={12} color={accent} />
@@ -737,6 +757,49 @@ export function UserPreferencesScreen() {
             )}
           </View>
 
+          )}
+
+          {/* ── ACTIVITY (this user's activity log) ───────────────────── */}
+          {subTab === "Activity" && (
+            <View className="mt-5">
+              <View className="flex-row items-center gap-1">
+                <Feather name="activity" size={12} color={accent} />
+                <Text className="text-[11px] font-black uppercase tracking-wide text-muted">
+                  Activity ({userActivity.length})
+                </Text>
+              </View>
+              {!userActivityLoaded ? (
+                <View className="mt-4 items-center">
+                  <ActivityIndicator color={accent} />
+                </View>
+              ) : userActivity.length === 0 ? (
+                <View className="mt-3 rounded-2xl border border-line bg-card p-4">
+                  <Text className="text-sm text-muted">
+                    No activity recorded yet.
+                  </Text>
+                </View>
+              ) : (
+                <View className="mt-3 space-y-3">
+                  {userActivity.map((entry) => (
+                    <View
+                      key={entry.id}
+                      className="rounded-2xl border border-line bg-card p-4"
+                    >
+                      <Text className="text-sm font-bold text-ink">
+                        {entry.action}
+                      </Text>
+                      <Text className="mt-1 text-[11px] text-muted">
+                        {entry.entityType}
+                        {entry.entityId ? ` · ${entry.entityId}` : ""}
+                      </Text>
+                      <Text className="mt-0.5 text-[10px] text-muted">
+                        {new Date(entry.createdAt).toLocaleString()}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              )}
+            </View>
           )}
 
           {/* ── ② ROBOT PROFILES (existing scope, untouched) ─────────── */}
