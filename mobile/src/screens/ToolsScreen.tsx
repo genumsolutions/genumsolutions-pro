@@ -282,9 +282,9 @@ export function ToolsScreen() {
                       }}
                       accessibilityRole="button"
                       accessibilityState={{ selected: active }}
-                      className={`flex-row items-center gap-1.5 rounded-full border px-3 py-1.5 ${
+                      className={`flex-row items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 min-w-[112px] ${
                         active
-                          ? "border-navy bg-navy"
+                          ? "border-navy bg-navy border-b-2 border-b-white"
                           : "border-line bg-card"
                       }`}
                     >
