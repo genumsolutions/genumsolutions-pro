@@ -4997,16 +4997,19 @@ function UsersSection({
             <Text className="font-display text-2xl font-bold tracking-tight text-ink">
               Users ({total})
             </Text>
-            <Text className="mb-2 mt-1 text-[11px] font-semibold text-muted">
-              Select a user to shortlist and view their preferences, devices,
-              robot profiles and logs.
+            <Text className="mb-2 mt-1 text-[11px] font-black uppercase tracking-wide text-navy">
+              Shortlist a user
+            </Text>
+            <Text className="mb-2 text-[11px] font-semibold text-muted">
+              Tap a user below to open their preferences, devices, robot
+              profiles and logs.
             </Text>
             {/* Shortlist picker: tap a user chip to open their detail page. */}
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
               className="mb-3"
-              contentContainerStyle={{ gap: 6, paddingRight: 8 }}
+              contentContainerStyle={{ gap: 8, paddingRight: 8 }}
             >
               {filteredUsers.slice(0, 20).map((u) => (
                 <Pressable
@@ -5014,9 +5017,14 @@ function UsersSection({
                   onPress={() =>
                     navigation.push("AdminUserDetail", { userId: u.id })
                   }
-                  className="rounded-full border border-line bg-card px-3 py-1.5"
+                  className="flex-row items-center gap-2 rounded-2xl border border-navy bg-navy px-3 py-2"
                 >
-                  <Text className="text-[11px] font-bold text-navy" numberOfLines={1}>
+                  <View className="h-6 w-6 items-center justify-center rounded-full bg-white/20">
+                    <Text className="text-[10px] font-black text-white">
+                      {(u.name || u.email || "?").charAt(0).toUpperCase()}
+                    </Text>
+                  </View>
+                  <Text className="text-[11px] font-bold text-white" numberOfLines={1}>
                     {u.name || u.email || u.id.slice(0, 8)}
                   </Text>
                 </Pressable>
