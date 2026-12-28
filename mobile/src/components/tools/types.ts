@@ -60,6 +60,9 @@ export type DevicePrefs = {
   address: string | null;
   /** Last used car name for display. */
   name: string | null;
+  /** True when the car name was set by the user (vs. auto-generated).
+      Used to prompt rename on first connect. */
+  friendlyNameSetByUser?: boolean;
   /** Last selected mode id. */
   modeId: string | null;
   /** Last speed value used by the app. */

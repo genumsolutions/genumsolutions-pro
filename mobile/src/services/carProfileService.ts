@@ -173,10 +173,14 @@ export function toCloudRecord(
     // U-97: the last firmware restart record for this car, so the diagnostics
     // panel survives a power cycle and a second device sees the same history.
     diagnostics: prefs.diagnostics ?? null,
+    // Car naming: whether the user set the name (vs. auto-generated).
+    friendly_name_set_by_user: prefs.friendlyNameSetByUser === true,
   };
   return {
     profile_key: profileKey,
     car_name: (prefs.name ?? "").slice(0, 120),
+    // friendly_name_set_by_user is stored inside settings JSONB to avoid a
+    // schema migration; mirrored to car_profiles.settings.
     unique_id: prefs.uniqueId ?? null,
     settings,
     wifi_history: (prefs.wifiHistory ?? []).slice(0, WIFI_HISTORY_CAP),
@@ -375,6 +379,10 @@ export function prefsFromCloudSettings(
       SYNCABLE_SETTINGS.boot_autojoin(s.boot_autojoin) ?? base.bootAutojoin,
     diagnostics:
       SYNCABLE_SETTINGS.diagnostics(s.diagnostics) ?? base.diagnostics ?? null,
+    friendlyNameSetByUser:
+      typeof s.friendly_name_set_by_user === "boolean"
+        ? (s.friendly_name_set_by_user as boolean)
+        : base.friendlyNameSetByUser,
   } as DevicePrefs;
 }
 

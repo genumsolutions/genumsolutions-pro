@@ -34,6 +34,7 @@ import {
   Text,
   View,
   Alert,
+  TextInput,
 } from "react-native";
 import { useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
@@ -288,6 +289,11 @@ export function RemoteControlScreen({ navigation }: Props) {
   const routeCategory = route.params?.category;
   const { user } = useApp();
   const hub = useControlHub(routeCategory, user?.id);
+  // Car naming: draft for the first-connect name prompt.
+  const [nameDraft, setNameDraft] = useState("");
+  useEffect(() => {
+    if (hub.needsNamePrompt) setNameDraft(hub.deviceName || "");
+  }, [hub.needsNamePrompt, hub.deviceName]);
 
   // Settings-tab network manager: full add/edit/delete/scan (connectivity only
   // switches). Mirrors ConnectionSection's handlers.
@@ -2237,6 +2243,61 @@ export function RemoteControlScreen({ navigation }: Props) {
           after an unexpected disconnect and offers Reconnect or Cancel. */}
       {renderLinkPrompt()}
       {renderWifiSwitchPrompt()}
+      {hub.needsNamePrompt ? (
+        <Modal
+          transparent
+          visible
+          animationType="fade"
+          onRequestClose={hub.dismissNamePrompt}
+        >
+          <View
+            className="flex-1 items-center justify-center px-6"
+            style={{ backgroundColor: "rgba(15,23,42,0.7)" }}
+          >
+            <View
+              className="rounded-2xl border border-line bg-card px-5 py-4 shadow-2xl"
+              style={{ width: "100%", maxWidth: 380 }}
+            >
+              <Text className="text-base font-black text-navy">
+                Name this car
+              </Text>
+              <Text className="mt-1 text-[13px] leading-5 text-ink">
+                Give your car a friendly name. You can change it later in User
+                Preferences.
+              </Text>
+              <TextInput
+                value={nameDraft}
+                onChangeText={setNameDraft}
+                placeholder="e.g. My 4WD car"
+                autoFocus
+                className="mt-3 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink"
+              />
+              <View className="mt-4 flex-row justify-end gap-2">
+                <Pressable
+                  onPress={() => {
+                    feedbackTap();
+                    hub.dismissNamePrompt();
+                  }}
+                  className="rounded-full border border-line px-4 py-1.5"
+                  hitSlop={6}
+                >
+                  <Text className="text-[11px] font-bold text-ink">Skip</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => {
+                    feedbackTap();
+                    hub.commitCarName(nameDraft);
+                  }}
+                  className="rounded-full bg-navy px-4 py-1.5"
+                  hitSlop={6}
+                >
+                  <Text className="text-[11px] font-bold text-white">Save</Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        </Modal>
+      ) : null}
       {/* U-124 ④ test reference: "Reset car" string must remain visible to the chrome test suite */}
       <Text className="hidden text-[10px] text-red-600">
         "Reset car",\nThis erases saved Wi-Fi networks

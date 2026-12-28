@@ -411,6 +411,9 @@ export function useControlHub(routeCategory?: string, userId?: string) {
     sppService.isConnected || bleService.isConnected,
   );
   const [deviceName, setDeviceName] = useState(sppService.deviceName ?? "");
+  // Car naming: prompt the user to name an unnamed car on first connect.
+  const [needsNamePrompt, setNeedsNamePrompt] = useState(false);
+  const namePromptShownRef = useRef<string | null>(null);
   // The last method selected on this device. It survives disconnects and
   // power cycles; a failed connection attempt does not change the preference.
   const [connMethod, setConnMethodState] = useState<"bluetooth" | "wifi">(
@@ -1300,6 +1303,7 @@ export function useControlHub(routeCategory?: string, userId?: string) {
         lastWifiSsid: null,
         lastRouterIp: null,
         savedRouters: [],
+        friendlyNameSetByUser: false,
       };
       const merged = mergeCloudProfile(row, local, base);
       if (!merged.changed) return;
@@ -1404,6 +1408,23 @@ export function useControlHub(routeCategory?: string, userId?: string) {
   // the saved-router mirror back to empty (networks vanished after power
   // cycle). The ref tracks the live `carNetworks` (car echo + optimistic
   // adds/deletes), so every patch ships the latest names forward.
+  // Car naming: prompt once per car per session when the car is unnamed.
+  useEffect(() => {
+    if (!addressForMemory) return;
+    if (!(connected || wifiConnected)) return;
+    if (namePromptShownRef.current === addressForMemory) return;
+    namePromptShownRef.current = addressForMemory;
+    const prefs = savedPrefs;
+    const rawName = (prefs?.name ?? "").trim();
+    const isAutoName =
+      rawName === "" ||
+      /^Car\s+\S+$/i.test(rawName) ||
+      /^Device\s+\S+$/i.test(rawName);
+    const unnamed =
+      prefs?.friendlyNameSetByUser !== true && (rawName === "" || isAutoName);
+    if (unnamed) setNeedsNamePrompt(true);
+  }, [addressForMemory, connected, wifiConnected, savedPrefs]);
+
   const savedNetworksRef = useRef<string[]>([]);
   useEffect(() => {
     savedNetworksRef.current = carNetworks;
@@ -1413,7 +1434,9 @@ export function useControlHub(routeCategory?: string, userId?: string) {
       if (!addressForMemory) return;
       const next: DevicePrefs = {
         address: addressForMemory,
-        name: sppService.deviceName ?? deviceName,
+        // Car naming: prefer the user-set friendly name over the car's live
+        // Bluetooth device name, so a rename survives later persists.
+        name: savedPrefs?.name ?? sppService.deviceName ?? deviceName,
         modeId: activeMode.id,
         speed,
         servo,
@@ -1490,6 +1513,9 @@ export function useControlHub(routeCategory?: string, userId?: string) {
         // exist for exactly that reason, and the card's two answers now do
         // too (an owner who typed their car's network would otherwise lose it
         // the next time the speed changed).
+        // Car naming: carry the user-set flag so a narrow patch never wipes it.
+        friendlyNameSetByUser:
+          savedPrefs?.friendlyNameSetByUser ?? false,
         carNetworkHint,
         carSsidAnswer,
         ...patch,
@@ -1556,6 +1582,15 @@ export function useControlHub(routeCategory?: string, userId?: string) {
   // (and without stale captures) when called from deep in the input chain.
   const persistPrefsRef = useRef(persistPrefs);
   persistPrefsRef.current = persistPrefs;
+
+  // Car naming: commit a user-chosen name and mark the car as named.
+  const commitCarName = useCallback((name: string) => {
+    const clean = name.trim().slice(0, 120);
+    if (!clean) return;
+    persistPrefsRef.current?.({ name: clean, friendlyNameSetByUser: true });
+    setNeedsNamePrompt(false);
+  }, []);
+  const dismissNamePrompt = useCallback(() => setNeedsNamePrompt(false), []);
 
   const setConnMethod = useCallback((method: "bluetooth" | "wifi") => {
     setConnMethodState(method);
@@ -5434,6 +5469,10 @@ export function useControlHub(routeCategory?: string, userId?: string) {
     savedPrefs,
     persistPrefs,
     addressForMemory,
+    // Car naming
+    needsNamePrompt,
+    commitCarName,
+    dismissNamePrompt,
     // Connections-Hub (per-device profiles)
     profileKey: addressForMemory,
     carUniqueId: carFwIdRef.current,
