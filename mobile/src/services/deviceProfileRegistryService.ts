@@ -67,6 +67,15 @@ export type KnownDevice = {
   savedRouters: string[];
   /** Last synced/stamped time — cloud updated_at or local savedAt (ms). */
   lastSeenAt: number | null;
+  /** Last-known telemetry snapshot (trip, max steer, uptime, heap, signal). */
+  telemetry: {
+    tripAvg: number | null;
+    maxSteer: number | null;
+    uptimeMs: number | null;
+    heapFree: number | null;
+    signal: number | null;
+    reportedAt: number | null;
+  } | null;
   /** Drive snapshot for the hub's readout (already sanitized by origin). */
   settings: {
     modeId: string | null;
@@ -151,6 +160,16 @@ function prefsToKnownDevice(
     btIds: prefs?.btIds ?? [],
     savedRouters: prefs?.savedRouters ?? [],
     lastSeenAt: prefs?.savedAt ?? null,
+    telemetry: prefs?.lastTelemetry
+      ? {
+          tripAvg: prefs.lastTelemetry.tripAvg ?? null,
+          maxSteer: prefs.lastTelemetry.maxSteer ?? null,
+          uptimeMs: prefs.lastTelemetry.uptimeMs ?? null,
+          heapFree: prefs.lastTelemetry.heapFree ?? null,
+          signal: prefs.lastTelemetry.signal ?? null,
+          reportedAt: prefs.lastTelemetry.reportedAt ?? null,
+        }
+      : null,
     settings: prefs
       ? {
           modeId: prefs.modeId ?? null,
@@ -175,6 +194,18 @@ function cloudToKnownDevice(row: CarProfileCloudRecord): KnownDevice {
     ? (s.saved_routers as string[])
     : [];
   device.lastSeenAt = Date.parse(row.updated_at || "") || null;
+  const tel = (s.telemetry as Record<string, unknown> | undefined) ?? null;
+  device.telemetry = tel
+    ? {
+        tripAvg: typeof tel.tripAvg === "number" ? tel.tripAvg : null,
+        maxSteer: typeof tel.maxSteer === "number" ? tel.maxSteer : null,
+        uptimeMs: typeof tel.uptimeMs === "number" ? tel.uptimeMs : null,
+        heapFree: typeof tel.heapFree === "number" ? tel.heapFree : null,
+        signal: typeof tel.signal === "number" ? tel.signal : null,
+        reportedAt:
+          typeof tel.reportedAt === "number" ? tel.reportedAt : null,
+      }
+    : null;
   device.settings = {
     modeId: typeof s.mode_id === "string" ? s.mode_id : null,
     speed: num(s.speed),
@@ -230,6 +261,12 @@ export async function fetchKnownDevices(): Promise<{
       uniqueId: existing.uniqueId ?? localEntry.uniqueId,
       lastSeenAt:
         Math.max(existing.lastSeenAt ?? 0, localEntry.lastSeenAt ?? 0) || null,
+      telemetry:
+        existing.telemetry?.reportedAt != null &&
+        (localEntry.telemetry?.reportedAt ?? 0) <=
+          (existing.telemetry?.reportedAt ?? 0)
+          ? existing.telemetry
+          : (localEntry.telemetry ?? existing.telemetry),
     });
   }
   // The last-device spill makes a first-ever link visible even before its

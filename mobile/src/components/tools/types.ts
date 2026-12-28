@@ -142,6 +142,20 @@ export type DevicePrefs = {
   /** Connections-Hub round: last verified WS url used for THIS car. */
   lastWifiUrl?: string | null;
   /**
+   * Last-known telemetry snapshot from the car's STATE line (trip, max steer,
+   * uptime, heap, signal). Persisted per device so User Preferences can show
+   * telemetry even when the car is offline. Runtime-only values; null until
+   * the car has reported them at least once.
+   */
+  lastTelemetry?: {
+    tripAvg?: number | null;
+    maxSteer?: number | null;
+    uptimeMs?: number | null;
+    heapFree?: number | null;
+    signal?: number | null;
+    reportedAt?: number | null;
+  } | null;
+  /**
    * P8 (owner item E, 2026-10-17 / F-91): the user's own "Car network"
    * answer for THIS car — an IP or hostname ("192.168.1.42",
    * "genum-car.local") where the car is known to be reachable. Per car,

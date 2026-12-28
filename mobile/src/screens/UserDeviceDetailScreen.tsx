@@ -171,6 +171,7 @@ export function UserDeviceDetailScreen() {
 
   if (section === "telemetry") {
     const savedMode = s?.modeId ?? "—";
+    const tel = device.telemetry;
     return (
       <ScrollView className="flex-1 bg-surface" contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
         {header("Mode telemetries & saved settings", true)}
@@ -205,6 +206,46 @@ export function UserDeviceDetailScreen() {
             Mode-specific tuning (2WD1M steering/trim, AUTO PID) lives in the Telemetry tab of the
             control deck. Global network settings live in Settings.
           </Text>
+          {tel ? (
+            <View className="mt-3 border-t border-line pt-2">
+              <Text className="text-[11px] font-black uppercase tracking-wide text-muted">
+                Last-known telemetry
+              </Text>
+              <Row
+                label="Trip avg"
+                value={tel.tripAvg != null ? String(tel.tripAvg) : "—"}
+              />
+              <Row
+                label="Max steer"
+                value={tel.maxSteer != null ? String(tel.maxSteer) : "—"}
+              />
+              <Row
+                label="Uptime"
+                value={
+                  tel.uptimeMs != null
+                    ? `${Math.round(tel.uptimeMs / 1000)}s`
+                    : "—"
+                }
+              />
+              <Row
+                label="Heap free"
+                value={tel.heapFree != null ? `${tel.heapFree} B` : "—"}
+              />
+              <Row
+                label="Signal"
+                value={tel.signal != null ? String(tel.signal) : "—"}
+              />
+              {tel.reportedAt ? (
+                <Text className="mt-1 text-[10px] text-muted">
+                  Reported {new Date(tel.reportedAt).toLocaleString()}
+                </Text>
+              ) : null}
+            </View>
+          ) : (
+            <Text className="mt-3 text-[10px] leading-4 text-muted">
+              No telemetry snapshot yet — connect the car once to populate.
+            </Text>
+          )}
         </View>
       </ScrollView>
     );
