@@ -971,9 +971,10 @@ export function RemoteControlScreen({ navigation }: Props) {
         </View>
       </View>
       {/* OLED mirrors live between the two D-pads/joysticks in the drive view;
-          in other views they stay in the status pane. */}
-      {!showJoystick && espOledSlot}
-      {!showJoystick && carOledSlot}
+          in other views they stay in the status pane — except the Telemetry tab,
+          where they moved to the middle column (owner: remove the left duplicate). */}
+      {!showJoystick && (showRouter || showSettings) && espOledSlot}
+      {!showJoystick && (showRouter || showSettings) && carOledSlot}
       {pidAutoActive && showJoystick ? (
         <View className="rounded-lg bg-slate-900 px-2 py-1.5" testID="deck-pid-hud">
           <View className="flex-row items-center justify-between">

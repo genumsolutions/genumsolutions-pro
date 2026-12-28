@@ -55,6 +55,7 @@ import { bleService } from "../services/bleService";
 import { wifiService } from "../services/wifiService";
 import { feedbackTap } from "../services/hapticsService";
 import { useAccentColor } from "../theme/accent";
+import { AdminSubTabs } from "../components/admin/AdminSubTabs";
 
 type DraftPair = { key: string; value: string };
 
@@ -91,6 +92,8 @@ export function UserPreferencesScreen() {
   // ── Logs: per-user crash reports (firmware health) ──
   const [crashReports, setCrashReports] = useState<UserCrashReport[]>([]);
   const [crashLoaded, setCrashLoaded] = useState(false);
+  type PrefSubTab = "Projects" | "Logs" | "Robot Profiles";
+  const [subTab, setSubTab] = useState<PrefSubTab>("Projects");
 
   // Editor state: null = list view; a robotId = editing (or '' = creating).
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -120,7 +123,16 @@ export function UserPreferencesScreen() {
   const loadCrashReports = useCallback(async () => {
     if (!user?.id) return;
     const result = await fetchUserCrashReports(user.id);
-    setCrashReports(result);
+    // Drop exact duplicate reports (same board + same content within 5 s).
+    const seen = new Set<string>();
+    const deduped = result.filter((r) => {
+      const bucket = Math.floor(new Date(r.reportedAt).getTime() / 5000);
+      const key = `${r.boardId}|${r.fwVersion}|${r.connectionMethod}|${r.resetReason}|${r.bootCount}|${r.crashCount}|${r.hasCrash}|${bucket}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    setCrashReports(deduped);
     setCrashLoaded(true);
   }, [user?.id]);
 
@@ -326,6 +338,14 @@ export function UserPreferencesScreen() {
         </View>
       ) : (
         <>
+          <View className="mt-4">
+            <AdminSubTabs
+              items={["Projects", "Logs", "Robot Profiles"]}
+              value={subTab}
+              onChange={setSubTab}
+              label="User preferences sections"
+            />
+          </View>
           {offline && (
             <Text className="mt-3 rounded-xl bg-gold/10 px-4 py-2 text-xs font-semibold text-gold">
               Offline — showing your last saved profiles.
@@ -343,7 +363,7 @@ export function UserPreferencesScreen() {
           )}
 
           {/* ── ① MY DEVICES (R4-7) ─────────────────────────────────── */}
-          {isPro && (
+          {isPro && subTab === "Projects" && (
             <View className="mt-5">
               <View className="flex-row items-center gap-1">
                 <Feather name="hard-drive" size={12} color={accent} />
@@ -603,7 +623,8 @@ export function UserPreferencesScreen() {
           )}
 
           {/* ── ③ LOGS (firmware health per device) ─────────────────── */}
-          <View className="mt-5">
+          {subTab === "Logs" && (
+            <View className="mt-5">
             <View className="flex-row items-center gap-1">
               <Feather name="activity" size={12} color={accent} />
               <Text className="text-[11px] font-black uppercase tracking-wide text-muted">
@@ -664,8 +685,10 @@ export function UserPreferencesScreen() {
             )}
           </View>
 
+          )}
+
           {/* ── ② ROBOT PROFILES (existing scope, untouched) ─────────── */}
-          {editingId === null ? (
+          {subTab === "Robot Profiles" && (editingId === null ? (
             <>
               {!loaded ? (
                 <View className="mt-8 items-center">
@@ -846,7 +869,7 @@ export function UserPreferencesScreen() {
                 )}
               </View>
             </View>
-          )}
+          ))}
         </>
       )}
     </ScrollView>
