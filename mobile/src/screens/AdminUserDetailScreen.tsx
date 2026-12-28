@@ -27,6 +27,10 @@ import {
   listUserRobotSettings,
 } from "../services/adminService";
 import { queueFactoryReset } from "../services/ecosystemSyncService";
+import {
+  fetchUserCrashReports,
+  type UserCrashReport,
+} from "../services/crashReportService";
 
 
 export function AdminUserDetailScreen() {
@@ -38,6 +42,7 @@ export function AdminUserDetailScreen() {
   const [user, setUser] = useState<AdminUser | null>(null);
   const [carProfiles, setCarProfiles] = useState<AdminCarProfile[]>([]);
   const [robotSettings, setRobotSettings] = useState<AdminRobotSetting[]>([]);
+  const [crashReports, setCrashReports] = useState<UserCrashReport[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -49,12 +54,14 @@ export function AdminUserDetailScreen() {
       const found = result.users.find((u) => u.id === userId) ?? null;
       setUser(found);
       if (found) {
-        const [cars, robots] = await Promise.all([
+        const [cars, robots, crashes] = await Promise.all([
           listUserCarProfiles(userId).catch(() => []),
           listUserRobotSettings(userId).catch(() => []),
+          fetchUserCrashReports(userId).catch(() => []),
         ]);
         setCarProfiles(cars);
         setRobotSettings(robots);
+        setCrashReports(crashes);
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load user.");
@@ -322,6 +329,44 @@ export function AdminUserDetailScreen() {
               </Text>
               <Text className="text-xs text-muted">
                 {Object.keys(rs.settings).length} setting(s)
+              </Text>
+            </View>
+          ))
+        )}
+      </View>
+
+      {/* Crash / health reports (user preferences → logs) */}
+      <View className="mt-4 rounded-xl border border-line bg-card p-4">
+        <Text className="text-xs font-bold uppercase tracking-wide text-muted">
+          Crash & health reports ({crashReports.length})
+        </Text>
+        {crashReports.length === 0 ? (
+          <Text className="mt-2 text-xs text-muted">None.</Text>
+        ) : (
+          crashReports.slice(0, 10).map((r) => (
+            <View
+              key={r.id}
+              className="mt-2 rounded-lg border border-line bg-surface p-3"
+            >
+              <View className="flex-row items-center justify-between">
+                <Text className="text-sm font-bold text-ink">
+                  {r.boardId || "Unknown board"}
+                </Text>
+                <Text
+                  className={`text-[10px] font-bold ${
+                    r.hasCrash ? "text-red-600" : "text-emerald-700"
+                  }`}
+                >
+                  {r.hasCrash ? "crash" : "ok"}
+                </Text>
+              </View>
+              <Text className="mt-0.5 text-xs text-muted">
+                {r.fwVersion ? `fw ${r.fwVersion}` : "no fw"}
+                {r.connectionMethod ? ` · ${r.connectionMethod}` : ""}
+                {r.resetReason ? ` · reset: ${r.resetReason}` : ""}
+              </Text>
+              <Text className="mt-0.5 text-[10px] text-muted">
+                {new Date(r.reportedAt).toLocaleString()}
               </Text>
             </View>
           ))

@@ -321,6 +321,47 @@ export function UserPreferencesScreen() {
         </View>
       </View>
 
+      {/* User profile summary (Task 2.6) */}
+      {isSignedIn && user ? (
+        <View className="mt-4 rounded-2xl border border-line bg-card p-4">
+          <View className="flex-row items-center gap-3">
+            <View className="h-10 w-10 items-center justify-center rounded-full bg-navy">
+              <Feather name="user" size={16} color="#fff" />
+            </View>
+            <View className="min-w-0 flex-1">
+              <Text
+                numberOfLines={1}
+                className="text-sm font-bold text-ink"
+              >
+                {user.name || "—"}
+              </Text>
+              {user.email ? (
+                <Text numberOfLines={1} className="text-[11px] text-muted">
+                  {user.email}
+                </Text>
+              ) : null}
+            </View>
+            <View
+              className={`rounded-full px-2.5 py-1 ${
+                user.tier === "pro" ? "bg-navy" : "bg-mist"
+              }`}
+            >
+              <Text
+                className={`text-[10px] font-black uppercase tracking-wide ${
+                  user.tier === "pro" ? "text-white" : "text-muted"
+                }`}
+              >
+                {user.tier}
+              </Text>
+            </View>
+          </View>
+          <Text className="mt-2 text-[11px] text-muted">
+            All projects, saved settings and logs below are tied to this
+            account and stay in sync with the Control Panel remote deck.
+          </Text>
+        </View>
+      ) : null}
+
       {!isPro ? (
         <View className="mt-5 rounded-2xl border border-line bg-card p-5">
           <View className="flex-row items-center">
