@@ -4034,6 +4034,26 @@ export function useControlHub(routeCategory?: string, userId?: string) {
     setPreviewMode(null);
   }, [activeMode]);
 
+  // Periodically persist the last-known telemetry snapshot while connected so
+  // User Preferences stays fresh even if the app is killed without a clean
+  // disconnect.
+  useEffect(() => {
+    if (!connected || !addressForMemory) return;
+    const id = setInterval(() => {
+      const snap = telemetrySnapshotRef.current;
+      if (!snap) return;
+      void deviceMemory.read(addressForMemory).then((prefs) => {
+        if (!prefs) return;
+        void deviceMemory.write(addressForMemory, {
+          ...prefs,
+          lastTelemetry: snap,
+          savedAt: Date.now(),
+        });
+      });
+    }, 60000);
+    return () => clearInterval(id);
+  }, [connected, addressForMemory]);
+
   // Send a command over the right transport(s) for the ACTIVE mode; no-ops
   // when nothing is linked. Normal operation has one active transport; the
   // chosen radio breaks ties if service state overlaps during a handoff.
