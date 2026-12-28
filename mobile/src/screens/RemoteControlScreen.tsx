@@ -2056,6 +2056,12 @@ export function RemoteControlScreen({ navigation }: Props) {
                       >
                         <DriveTelemetry {...driveTelemetryArgs} />
                       </View>
+                      {/* OLED mirrors in the middle column, like the D-pad and
+                          Joystick tabs (owner: move the OLEDs to the middle). */}
+                      <View className="min-w-0 flex-1 justify-center items-center gap-2">
+                        {espOledSlot}
+                        {carOledSlot}
+                      </View>
                       <View className="min-w-[150px] max-w-[280px] flex-1 justify-center gap-2.5">
                         <Text
                           numberOfLines={2}
