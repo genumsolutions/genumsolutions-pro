@@ -52,6 +52,6 @@ export const ADMIN_TAB_HINTS: Record<AdminTab, string> = {
   Content: "Services, journal posts and the home page copy.",
   Learning: "Training programs, curriculum highlights and the project catalog.",
   Users:
-    "Accounts, roles, messages, project profiles, activity and diagnostics.",
+    "Accounts, roles, devices, profiles, activity and diagnostics.",
   Settings: "Company details, socials and contact channels.",
 };
