@@ -102,6 +102,7 @@ export const PROJECT_CATEGORIES: ProjectCategory[] = [
       "NeoPixel / LED arrays",
     ],
     capabilities: ["relay", "sensor", "slider"],
+    deckType: "relay",
   },
   {
     slug: "drones",

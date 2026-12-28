@@ -83,6 +83,12 @@ import { isCarSilent } from "./carSilence";
 // routes its Reconnect action through it -- the hub stores that method
 // alongside the dialog flag.
 import type { LinkPromptMethod } from "./linkPrompt";
+import {
+  NET_SWITCHED_TEXT,
+  activeNetworkLabel,
+  isNetworkSwitch,
+  shouldRaiseWifiSwitchPrompt,
+} from "./wifiSwitch";
 
 // Imported from the PURE modules directly, not from the `./connection` barrel.
 // The barrel re-exports the UI (ConnectionSection → useControlHub, a
@@ -771,6 +777,59 @@ export function useControlHub(routeCategory?: string, userId?: string) {
       ROUTER_SWITCH_NOTICE_MS,
     );
   }, []);
+  // ── R-27-01 (owner 2026-12-28): Wi-Fi network switch popup dialog ──────
+  // Shown when the active network changes — on an app-issued switch AND on
+  // a switch the car makes on its own. Status text: "Net switched" (stays
+  // until the next status change). One popup per switch (deduped because an
+  // app-issued switch is also echoed by telemetry).
+  const [wifiSwitchPrompt, setWifiSwitchPrompt] = useState<{
+    network: string | null;
+  } | null>(null);
+  const wifiSwitchPromptRef = useRef<{ network: string | null } | null>(null);
+  const wifiSwitchLastRef = useRef<{ net: string; at: number }>({
+    net: "",
+    at: 0,
+  });
+  const lastActiveNetRef = useRef<string | null>(null);
+  const raiseWifiSwitchPrompt = useCallback(
+    (network: string | null) => {
+      const nowMs = Date.now();
+      if (
+        !shouldRaiseWifiSwitchPrompt({
+          network,
+          lastPromptNet: wifiSwitchLastRef.current.net || null,
+          nowMs,
+          lastPromptAt: wifiSwitchLastRef.current.at,
+        })
+      ) {
+        return;
+      }
+      wifiSwitchLastRef.current = { net: (network ?? "").trim(), at: nowMs };
+      const next = { network };
+      wifiSwitchPromptRef.current = next;
+      setWifiSwitchPrompt(next);
+      setDriveStatusOnce(NET_SWITCHED_TEXT);
+    },
+    [setDriveStatusOnce],
+  );
+  const dismissWifiSwitchPrompt = useCallback(() => {
+    wifiSwitchPromptRef.current = null;
+    setWifiSwitchPrompt(null);
+  }, []);
+  // Car-own switch detection: the car-reported active network changed while a
+  // link is up. (Reconnects reset the baseline, so they never raise it.)
+  useEffect(() => {
+    const linked = connected || wifiConnected;
+    const net = activeNetworkLabel({ linked, carSsid, carApName });
+    const prev = lastActiveNetRef.current;
+    if (!linked) {
+      lastActiveNetRef.current = null;
+      return;
+    }
+    if (!net) return;
+    if (isNetworkSwitch(prev, net)) raiseWifiSwitchPrompt(net);
+    lastActiveNetRef.current = net;
+  }, [connected, wifiConnected, carSsid, carApName, raiseWifiSwitchPrompt]);
   /**
    * D2 (U-68): how long a router request waits for the car's answer before it
    * is reported as unanswered. The car answers inside one STATE broadcast
@@ -4233,7 +4292,10 @@ export function useControlHub(routeCategory?: string, userId?: string) {
         // U-80 (owner 2026-10-03): the car just moved networks - TELL the user
         // to move the phone too, simply and immediately, no matter which
         // surface fired the switch (panel, webpage, remote, smart-link).
-        if (answer.kind === "used") setRouterSwitchNotice(answer.ssid);
+        if (answer.kind === "used") {
+          setRouterSwitchNotice(answer.ssid);
+          raiseWifiSwitchPrompt(answer.ssid);
+        }
       }
 
       const pending = routerPendingRef.current;
@@ -5226,6 +5288,9 @@ export function useControlHub(routeCategory?: string, userId?: string) {
     // (simple, immediate, on any surface; auto-expires).
     routerSwitchNotice,
     dismissRouterSwitchNotice,
+    // R-27-01: Wi-Fi network switch popup (shown for app- and car-side switches)
+    wifiSwitchPrompt,
+    dismissWifiSwitchPrompt,
     // D3 (U-68): the car's own antenna scan result, so the Control Panel can
     // offer a real nearby-network list. `null` until the car answers.
     carScan,

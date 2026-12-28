@@ -343,6 +343,8 @@ export type OledDisplayProps = {
   steerLimit?: number;
   /** 2WD1M: the user-set trim offset (-90..90) for top bar display. */
   trim?: number;
+  /** Dashboard body direction (ESP currentDir mirror): F/B/L/R/S. */
+  driveDir?: "F" | "B" | "L" | "R" | "S";
 };
 
 export type BalanceControlsProps = {

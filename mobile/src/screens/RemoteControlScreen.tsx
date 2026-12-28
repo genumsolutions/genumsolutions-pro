@@ -48,6 +48,7 @@ import { WifiPanel } from "../components/tools/connection/WifiPanel";
 import { normalizeRouters } from "../components/tools/connection/routerList";
 import { planSwitch } from "../components/tools/connection/commands";
 import { resolveLinkPrompt } from "../components/tools/linkPrompt";
+import { NET_SWITCHED_TEXT } from "../components/tools/wifiSwitch";
 import { DriveControls } from "../components/tools/DriveControls";
 import { BalanceControls } from "../components/tools/BalanceControls";
 import { ModeChooser } from "../components/tools/ModeChooser";
@@ -446,6 +447,9 @@ export function RemoteControlScreen({ navigation }: Props) {
     reconnectMethod,
     handleReconnectConfirm,
     handleReconnectPromptCancel,
+    // R-27-01: Wi-Fi network switch popup dialog.
+    wifiSwitchPrompt,
+    dismissWifiSwitchPrompt,
     // U-108 Phase 4: the detected car-restart prompt. (the SSID is gone
     // from the Remote — U-113 P2 removed the "on <ssid>" chip, issue 4.)
     btLinked,
@@ -1113,6 +1117,55 @@ export function RemoteControlScreen({ navigation }: Props) {
           <Text className="text-[11px] font-bold text-muted">Cancel</Text>
         </Pressable>
       </>,
+    );
+  };
+
+  // R-27-01 (owner 2026-12-28): popup dialog for a Wi-Fi network switch —
+  // shown on an app-issued switch and on a switch the car makes on its own.
+  const renderWifiSwitchPrompt = () => {
+    if (!wifiSwitchPrompt) return null;
+    const net = wifiSwitchPrompt.network;
+    return (
+      <Modal
+        transparent
+        visible
+        animationType="fade"
+        onRequestClose={dismissWifiSwitchPrompt}
+      >
+        <View
+          className="flex-1 items-center justify-center px-6"
+          style={{ backgroundColor: "rgba(15,23,42,0.7)" }}
+        >
+          <View
+            className="rounded-2xl border-2 border-sky-400 bg-card px-5 py-4 shadow-2xl"
+            style={{ width: "100%", maxWidth: 380 }}
+          >
+            <Text className="text-base font-black text-navy">
+              {NET_SWITCHED_TEXT}
+            </Text>
+            <View className="mt-1">
+              <Text className="text-[13px] leading-5 text-ink">
+                {net
+                  ? `The car switched its Wi-Fi network to "${net}".`
+                  : "The car switched its Wi-Fi network."}
+              </Text>
+            </View>
+            <View className="mt-4 flex-row justify-end gap-2">
+              <Pressable
+                onPress={() => {
+                  feedbackTap();
+                  dismissWifiSwitchPrompt();
+                }}
+                className="rounded-full bg-sky-600 px-4 py-1.5"
+                hitSlop={6}
+                testID="wifi-switch-ok"
+              >
+                <Text className="text-[11px] font-bold text-white">OK</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     );
   };
 
@@ -2167,6 +2220,7 @@ export function RemoteControlScreen({ navigation }: Props) {
       {/* A single decision picks at most one centered modal. It appears only
           after an unexpected disconnect and offers Reconnect or Cancel. */}
       {renderLinkPrompt()}
+      {renderWifiSwitchPrompt()}
       {/* U-124 ④ test reference: "Reset car" string must remain visible to the chrome test suite */}
       <Text className="hidden text-[10px] text-red-600">
         "Reset car",\nThis erases saved Wi-Fi networks
