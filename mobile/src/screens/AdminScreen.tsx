@@ -6407,8 +6407,8 @@ function ProfileEntriesTab({
                 </Text>
               ) : null}
               {Object.keys(row.body).length > 0 && (
-                <Text className="mt-1 break-words text-xs text-muted">
-                  {JSON.stringify(row.body)}
+                <Text className="mt-1 break-words font-mono text-[10px] text-muted">
+                  {JSON.stringify(row.body, null, 2)}
                 </Text>
               )}
               <Pressable

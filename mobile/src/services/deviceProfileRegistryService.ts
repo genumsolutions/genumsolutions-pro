@@ -153,9 +153,15 @@ function prefsToKnownDevice(
       prefs?.name ||
       (fw
         ? `Car ${fw}`
-        : profileKey.startsWith("wifi:")
-          ? profileKey.slice(5)
-          : profileKey),
+        : prefs?.uniqueId
+          ? `Car ${prefs.uniqueId}`
+          : profileKey.startsWith("wifi:")
+            ? `Car ${profileKey.slice(5, 13)}`
+            : profileKey.startsWith("fw:")
+              ? `Car ${profileKey.slice(3, 11)}`
+              : profileKey.length > 12
+                ? `Device ${profileKey.slice(0, 8)}`
+                : profileKey),
     uniqueId: prefs?.uniqueId ?? fw,
     btIds: prefs?.btIds ?? [],
     savedRouters: prefs?.savedRouters ?? [],
