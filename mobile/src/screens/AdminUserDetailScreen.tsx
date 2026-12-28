@@ -19,12 +19,14 @@ import {
   type AdminUser,
   type AdminCarProfile,
   type AdminRobotSetting,
+  type AdminUserLog,
   listAdminUsers,
   toggleAdminRole,
   setUserTier,
   deleteAdminUser,
   listUserCarProfiles,
   listUserRobotSettings,
+  listUserActivityLogs,
 } from "../services/adminService";
 import { queueFactoryReset } from "../services/ecosystemSyncService";
 import {
@@ -43,6 +45,7 @@ export function AdminUserDetailScreen() {
   const [carProfiles, setCarProfiles] = useState<AdminCarProfile[]>([]);
   const [robotSettings, setRobotSettings] = useState<AdminRobotSetting[]>([]);
   const [crashReports, setCrashReports] = useState<UserCrashReport[]>([]);
+  const [userLogs, setUserLogs] = useState<AdminUserLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -54,14 +57,16 @@ export function AdminUserDetailScreen() {
       const found = result.users.find((u) => u.id === userId) ?? null;
       setUser(found);
       if (found) {
-        const [cars, robots, crashes] = await Promise.all([
+        const [cars, robots, crashes, logs] = await Promise.all([
           listUserCarProfiles(userId).catch(() => []),
           listUserRobotSettings(userId).catch(() => []),
           fetchUserCrashReports(userId).catch(() => []),
+          listUserActivityLogs(1, 10, userId).catch(() => ({ entries: [] })).then((r) => r.entries),
         ]);
         setCarProfiles(cars);
         setRobotSettings(robots);
         setCrashReports(crashes);
+        setUserLogs(logs);
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load user.");
@@ -329,6 +334,32 @@ export function AdminUserDetailScreen() {
               </Text>
               <Text className="text-xs text-muted">
                 {Object.keys(rs.settings).length} setting(s)
+              </Text>
+            </View>
+          ))
+        )}
+      </View>
+
+      {/* User activity logs */}
+      <View className="mt-4 rounded-xl border border-line bg-card p-4">
+        <Text className="text-xs font-bold uppercase tracking-wide text-muted">
+          User activity ({userLogs.length})
+        </Text>
+        {userLogs.length === 0 ? (
+          <Text className="mt-2 text-xs text-muted">None.</Text>
+        ) : (
+          userLogs.map((l) => (
+            <View
+              key={l.id}
+              className="mt-2 rounded-lg border border-line bg-surface p-3"
+            >
+              <Text className="text-sm font-bold text-ink">{l.action}</Text>
+              <Text className="mt-0.5 text-xs text-muted">
+                {l.entityType}
+                {l.entityId ? ` · ${l.entityId}` : ""}
+              </Text>
+              <Text className="mt-0.5 text-[10px] text-muted">
+                {new Date(l.createdAt).toLocaleString()}
               </Text>
             </View>
           ))
