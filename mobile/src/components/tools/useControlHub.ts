@@ -581,6 +581,15 @@ export function useControlHub(routeCategory?: string, userId?: string) {
   // never persisted -- the car owns them).
   const [tripAvg, setTripAvg] = useState(0);
   const [maxSteer, setMaxSteer] = useState(0);
+  // Telemetry snapshot ref (updated in applyTelemetry) for persisting on disconnect.
+  const telemetrySnapshotRef = useRef<{
+    tripAvg: number | null;
+    maxSteer: number | null;
+    uptimeMs: number | null;
+    heapFree: number | null;
+    signal: number | null;
+    reportedAt: number | null;
+  } | null>(null);
   // driveStatus = the remote's bottom-bar status line (ESP statusMessage):
   // local action messages ("Speed:170", "Steer limit:90", "Mode:2WD1M")
   // merged with whitelisted car statuses ("Forward", "EMERGENCY STOP").
@@ -1851,6 +1860,15 @@ export function useControlHub(routeCategory?: string, userId?: string) {
       telemetryBufferRef.current = {
         ...(telemetryBufferRef.current ?? {}),
         ...t,
+      };
+      // Update the telemetry snapshot ref for persistence on disconnect.
+      telemetrySnapshotRef.current = {
+        tripAvg: t.trip ?? telemetrySnapshotRef.current?.tripAvg ?? null,
+        maxSteer: t.maxSteer ?? telemetrySnapshotRef.current?.maxSteer ?? null,
+        uptimeMs: t.uptimeMs ?? telemetrySnapshotRef.current?.uptimeMs ?? null,
+        heapFree: t.freeHeap ?? telemetrySnapshotRef.current?.heapFree ?? null,
+        signal: t.signal ?? telemetrySnapshotRef.current?.signal ?? null,
+        reportedAt: Date.now(),
       };
       if (telemetryFlushTimerRef.current == null) {
         telemetryFlushTimerRef.current = setTimeout(() => {
@@ -3929,6 +3947,19 @@ export function useControlHub(routeCategory?: string, userId?: string) {
     // Persist everything before tearing down so the car remembers for next
     // power cycle (owner: "remember state after restart").
     persistPrefsRef.current?.({ modeId: activeMode.id });
+    // Persist the last-known telemetry snapshot for offline viewing in
+    // User Preferences.
+    const snap = telemetrySnapshotRef.current;
+    if (snap && addressForMemory) {
+      void deviceMemory.read(addressForMemory).then((prefs) => {
+        if (!prefs) return;
+        void deviceMemory.write(addressForMemory, {
+          ...prefs,
+          lastTelemetry: snap,
+          savedAt: Date.now(),
+        });
+      });
+    }
     connectAttemptRef.current += 1;
     manualCloseRef.current = true;
     sppService.manualClose = true;
