@@ -505,6 +505,12 @@ export function UserPreferencesScreen() {
                           {device.settings.speed != null
                             ? ` · speed ${device.settings.speed}/255`
                             : ""}
+                          {device.settings.steerLimit != null
+                            ? ` · steer ${device.settings.steerLimit}`
+                            : ""}
+                          {device.settings.trim != null
+                            ? ` · trim ${device.settings.trim}`
+                            : ""}
                         </Text>
                       ) : (
                         <Text className="mt-1.5 text-[11px] text-muted">
@@ -517,6 +523,11 @@ export function UserPreferencesScreen() {
                           className="mt-0.5 text-[11px] text-muted"
                         >
                           Routers: {device.savedRouters.join(", ")}
+                        </Text>
+                      ) : null}
+                      {device.lastSeenAt ? (
+                        <Text className="mt-0.5 text-[10px] text-muted">
+                          Last synced: {new Date(device.lastSeenAt).toLocaleString()}
                         </Text>
                       ) : null}
 

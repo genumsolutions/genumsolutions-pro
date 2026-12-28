@@ -4997,6 +4997,10 @@ function UsersSection({
             <Text className="font-display text-2xl font-bold tracking-tight text-ink">
               Users ({total})
             </Text>
+            <Text className="mb-2 mt-1 text-[11px] font-semibold text-muted">
+              Select a user to shortlist and view their preferences, devices,
+              robot profiles and logs.
+            </Text>
             <View className="mb-3 flex-row gap-2">{renderUserDirHeader()}</View>
           </View>
         }
