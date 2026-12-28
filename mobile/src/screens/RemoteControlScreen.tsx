@@ -2065,13 +2065,43 @@ export function RemoteControlScreen({ navigation }: Props) {
                         </Text>
                         {/* R-20: the readout column shows SPEED in every mode (the
                             steering limit lives in Settings). */}
-                        <View className="flex-row items-baseline justify-between gap-2 border-b border-line pb-1">
+                        <View className="flex-row items-center justify-between gap-2 border-b border-line pb-1">
                           <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
                             Speed
                           </Text>
-                          <Text className="font-mono text-base font-bold text-ink">
-                            {speed}
-                          </Text>
+                          <View className="flex-row items-center gap-1">
+                            <Text className="font-mono text-base font-bold text-ink">
+                              {speed}
+                            </Text>
+                            <StepperPill
+                              onPress={() => {
+                                const next = clampStep(
+                                  speed - SPEED_STEP,
+                                  SPEED_MIN,
+                                  Math.min(maxSpeedCap, SPEED_MAX),
+                                  SPEED_STEP,
+                                );
+                                handleSpeed(next);
+                                commitSpeed();
+                              }}
+                              disabled={!canControl}
+                              icon="minus"
+                            />
+                            <StepperPill
+                              onPress={() => {
+                                const next = clampStep(
+                                  speed + SPEED_STEP,
+                                  SPEED_MIN,
+                                  Math.min(maxSpeedCap, SPEED_MAX),
+                                  SPEED_STEP,
+                                );
+                                handleSpeed(next);
+                                commitSpeed();
+                              }}
+                              disabled={!canControl}
+                              icon="plus"
+                            />
+                          </View>
                         </View>
                         {isShown2wd1m && steeringSupported && (
                           <>

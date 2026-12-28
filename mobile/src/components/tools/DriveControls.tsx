@@ -434,10 +434,11 @@ function DualDpad({
     ? Math.max(48, Math.min(88, (surf.h - 12) / 3, (surf.w / 2 - 28) / 3))
     : 68;
 
-  // Phase 6B: a pad whose zones are empty (e.g. 4WD4M right side) is hidden
-  // completely instead of showing a ghosted "UNUSED" pad. The left pad then
-  // centres in the surface.
-  const hasRightPad = en.R.length > 0;
+  // Keep BOTH d-pads on the surface even when only one is used (owner
+  // 2026-12-28): the unused pad stays visible but greyed/disabled, so the
+  // layout (and thumb reach) is identical in every mode and the pads never
+  // jump around. The right pad's cells are disabled when it has no zones.
+  const hasRightPad = true;
   const padView = (pad: PadId) => (
     <View
       className={`flex-1 ${
@@ -793,9 +794,7 @@ function DualJoystick({
     >
       {geo && radius > 0 && (
         <>
-          {(["L", "R"] as const)
-            .filter((stick) => stick === "L" || rightEnabled)
-            .map((stick) => {
+          {(["L", "R"] as const).map((stick) => {
             const c = centerOf(stick);
             const enabled = stick === "L" || rightEnabled;
             const dim = !enabled;
