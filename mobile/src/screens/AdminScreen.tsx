@@ -5001,6 +5001,27 @@ function UsersSection({
               Select a user to shortlist and view their preferences, devices,
               robot profiles and logs.
             </Text>
+            {/* Shortlist picker: tap a user chip to open their detail page. */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              className="mb-3"
+              contentContainerStyle={{ gap: 6, paddingRight: 8 }}
+            >
+              {filteredUsers.slice(0, 20).map((u) => (
+                <Pressable
+                  key={`chip-${u.id}`}
+                  onPress={() =>
+                    navigation.push("AdminUserDetail", { userId: u.id })
+                  }
+                  className="rounded-full border border-line bg-card px-3 py-1.5"
+                >
+                  <Text className="text-[11px] font-bold text-navy" numberOfLines={1}>
+                    {u.name || u.email || u.id.slice(0, 8)}
+                  </Text>
+                </Pressable>
+              ))}
+            </ScrollView>
             <View className="mb-3 flex-row gap-2">{renderUserDirHeader()}</View>
           </View>
         }
