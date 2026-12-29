@@ -92,8 +92,6 @@ import {
   listUserCarProfiles,
   upsertAdminCarProfile,
   deleteAdminCarProfile,
-  listAdminMessages,
-  markMessageReplied,
   fetchDashboardStats,
   fetchAdminAnalytics,
   listAdminActivity,
@@ -400,12 +398,7 @@ function AdminConsole() {
   const [usersTotalPages, setUsersTotalPages] = useState(1);
   const [userQuery, setUserQuery] = useState("");
 
-  // Messages
-  const [messages, setMessages] = useState<AdminMessage[]>([]);
-  const [messagesPage, setMessagesPage] = useState(1);
-  const [messagesTotalPages, setMessagesTotalPages] = useState(1);
-  const [messagesTotal, setMessagesTotal] = useState(0);
-  const [messageStatus, setMessageStatus] = useState("");
+  // Messages merged into the Users tab (no separate state needed).
 
   // Site content
   const [siteContent, setSiteContent] = useState<{
@@ -621,7 +614,6 @@ function AdminConsole() {
         setTrainingPrograms(await listAdminTrainingPrograms());
         setPilotCostLines(await listAdminPilotCostLines());
         setCurriculumHighlights(await listAdminCurriculumHighlights());
-        void loadMessages(1);
       }
       setRefreshedAt(new Date());
     } catch (e) {
@@ -645,17 +637,6 @@ function AdminConsole() {
     setOrdersTotalPages(result.totalPages);
   }
 
-  async function loadMessages(page: number) {
-    const result = await listAdminMessages(
-      page,
-      20,
-      messageStatus || undefined,
-    );
-    setMessages(result.messages);
-    setMessagesPage(result.page);
-    setMessagesTotal(result.total);
-    setMessagesTotalPages(result.totalPages);
-  }
 
   async function loadUsers(page: number) {
     const result = await listAdminUsers(
@@ -1322,11 +1303,6 @@ function AdminConsole() {
         },
       ],
     );
-  }
-
-  async function handleMarkReplied(id: string) {
-    await markMessageReplied(id);
-    void loadMessages(messagesPage);
   }
 
   const goToTab = useCallback((key: Tab) => {
