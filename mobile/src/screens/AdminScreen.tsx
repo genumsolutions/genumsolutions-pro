@@ -141,6 +141,8 @@ import {
   type AdminProfileEntry,
   type AdminProfileEntryType,
   type ProjectComponentLink,
+  listAdminMessages,
+  markMessageReplied,
   listProjectComponents,
   saveProjectComponents,
   clearAllUserPreferences,
@@ -254,6 +256,7 @@ function AdminConsole() {
   // Users, Logs, Robot Profiles). Projects and Messages merged into Users.
   const [usersSection, setUsersSection] = useState<
     | "Users"
+    | "Messages"
     | "Robot Profiles"
     | "Activity"
     | "Profile Entries"
@@ -319,6 +322,7 @@ function AdminConsole() {
   }, [bioLocked]);
   useEffect(() => {
     if (tab !== "Users") return;
+    void loadMessages(1);
     void loadUserLogs(1);
     void loadProfileEntries(1);
     void loadCrashReports(1, logFilterUserId ?? undefined);
@@ -398,7 +402,12 @@ function AdminConsole() {
   const [usersTotalPages, setUsersTotalPages] = useState(1);
   const [userQuery, setUserQuery] = useState("");
 
-  // Messages merged into the Users tab (no separate state needed).
+  // Customer messages (Users sub-tab)
+  const [messages, setMessages] = useState<AdminMessage[]>([]);
+  const [messagesPage, setMessagesPage] = useState(1);
+  const [messagesTotalPages, setMessagesTotalPages] = useState(1);
+  const [messagesTotal, setMessagesTotal] = useState(0);
+  const [messageStatus, setMessageStatus] = useState("");
 
   // Site content
   const [siteContent, setSiteContent] = useState<{
@@ -637,6 +646,19 @@ function AdminConsole() {
     setOrdersTotalPages(result.totalPages);
   }
 
+
+  async function loadMessages(page: number) {
+    const result = await listAdminMessages(page, 20, messageStatus || undefined);
+    setMessages(result.messages);
+    setMessagesPage(result.page);
+    setMessagesTotal(result.total);
+    setMessagesTotalPages(result.totalPages);
+  }
+
+  async function handleMarkReplied(id: string) {
+    await markMessageReplied(id);
+    void loadMessages(messagesPage);
+  }
 
   async function loadUsers(page: number) {
     const result = await listAdminUsers(
@@ -1605,6 +1627,7 @@ function AdminConsole() {
             <AdminSubTabs
               items={[
                 "Users",
+                "Messages",
                 "Robot Profiles",
                 "Activity",
                 "Profile Entries",
@@ -1631,6 +1654,21 @@ function AdminConsole() {
               onToggleTier={handleToggleUserTier}
               onDeleteUser={handleDeleteUser}
               currentUserId={currentUser?.id ?? ""}
+            />
+            ) : null}
+            {usersSection === "Messages" ? (
+            <MessagesTab
+              messages={messages}
+              total={messagesTotal}
+              page={messagesPage}
+              totalPages={messagesTotalPages}
+              onPage={(p) => void loadMessages(p)}
+              status={messageStatus}
+              onStatusFilter={(s) => {
+                setMessageStatus(s);
+                void loadMessages(1);
+              }}
+              onMarkReplied={handleMarkReplied}
             />
             ) : null}
             {canDelete && usersSection === "Danger Zone" ? (
@@ -5083,9 +5121,6 @@ function UsersSection({
 }) {
   // Section state
   const navigation = useNavigation<any>();
-  const [expandedUsers, setExpandedUsers] = useState<Record<string, boolean>>(
-    {},
-  );
   const [userDirSearch, setUserDirSearch] = useState("");
 
   // Filter users into categories
@@ -5301,33 +5336,6 @@ function UsersSection({
                 </Pressable>
               ) : null}
             </View>
-            <Pressable
-              onPress={() =>
-                setExpandedUsers((prev) => ({
-                  ...prev,
-                  [item.id]: !prev[item.id],
-                }))
-              }
-              className="mt-2 self-start rounded-full border border-line px-3 py-1"
-            >
-              <Text className="text-[11px] font-bold text-navy">
-                {expandedUsers[item.id] ? "Hide projects" : "Show projects"}
-              </Text>
-            </Pressable>
-            {expandedUsers[item.id] && (
-              <View className="mt-3">
-                <UserProjectProfileManager
-                  userId={item.id}
-                  email={item.email}
-                  canDelete={canDelete}
-                />
-                <UserRobotSettingsManager
-                  userId={item.id}
-                  email={item.email}
-                  canDelete={canDelete}
-                />
-              </View>
-            )}
           </View>
         )}
       />
