@@ -527,16 +527,9 @@ function DualDpad({
         {hasRightPad && telemetrySlot && (
           <View
             pointerEvents="none"
-            className="absolute items-center justify-center"
-            style={{
-              left: "50%",
-              top: "50%",
-              transform: [{ translateX: -184 }, { translateY: -100 }],
-              width: 368,
-              height: 200,
-            }}
+            className="absolute inset-0 items-center justify-center"
           >
-            {telemetrySlot}
+            <View style={{ width: 368 }}>{telemetrySlot}</View>
           </View>
         )}
         {hasRightPad && padView("R")}
@@ -909,13 +902,15 @@ function DualJoystick({
               pointerEvents="none"
               style={{
                 position: "absolute",
-                left: geo.w * 0.5 - 184,
-                top: geo.h * 0.5 - 100,
-                width: 368,
-                height: 200,
+                left: 0,
+                top: 0,
+                right: 0,
+                bottom: 0,
+                alignItems: "center",
+                justifyContent: "center",
               }}
             >
-              {telemetrySlot}
+              <View style={{ width: 368 }}>{telemetrySlot}</View>
             </View>
           )}
         </>
