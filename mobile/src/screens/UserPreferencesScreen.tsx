@@ -42,6 +42,7 @@ import {
   renameDevice,
   forgetDevice,
   editDevice,
+  resetDeviceDefaults,
   pushLocalDevicesToCloud,
   type KnownDevice,
 } from "../services/deviceProfileRegistryService";
@@ -478,6 +479,36 @@ export function UserPreferencesScreen() {
                       {selectedKeys.size === devices.length
                         ? "Clear all"
                         : "Select all"}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => {
+                      if (selectedKeys.size === 0) return;
+                      Alert.alert(
+                        "Reset selected devices to defaults?",
+                        `Reset drive settings (speed, servo, steer, trim, mode) to factory defaults for ${selectedKeys.size} device(s). Device records and routers are kept.`,
+                        [
+                          { text: "Cancel", style: "cancel" },
+                          {
+                            text: "Reset",
+                            style: "destructive",
+                            onPress: async () => {
+                              for (const key of selectedKeys) {
+                                await resetDeviceDefaults(key);
+                              }
+                              setSelectedKeys(new Set());
+                              setSelectMode(false);
+                              void loadDevices();
+                            },
+                          },
+                        ],
+                      );
+                    }}
+                    disabled={selectedKeys.size === 0}
+                    className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1 disabled:opacity-40"
+                  >
+                    <Text className="text-[10px] font-black text-amber-700">
+                      Reset defaults
                     </Text>
                   </Pressable>
                   <Pressable

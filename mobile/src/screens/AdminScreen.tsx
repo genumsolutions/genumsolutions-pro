@@ -323,6 +323,7 @@ function AdminConsole() {
     if (tab !== "Users") return;
     void loadUserLogs(1);
     void loadProfileEntries(1);
+    void loadCrashReports(1, logFilterUserId ?? undefined);
   }, [logFilterUserId, tab]);
   useEffect(() => {
     if (Platform.OS === "web") return;
@@ -1155,8 +1156,8 @@ function AdminConsole() {
   }
 
   // System Logs pagination (U-R3): newest-first crash reports + app log lines.
-  async function loadCrashReports(page: number) {
-    const result = await listDeviceCrashReports(page, 20);
+  async function loadCrashReports(page: number, userId?: string) {
+    const result = await listDeviceCrashReports(page, 20, userId);
     setCrashReports(result.entries);
     setCrashReportPage(result.page);
     setCrashReportTotal(result.total);
@@ -1201,7 +1202,7 @@ function AdminConsole() {
           onPress: async () => {
             try {
               await deleteDeviceCrashReport(row.id);
-              void loadCrashReports(crashReportPage);
+              void loadCrashReports(crashReportPage, logFilterUserId ?? undefined);
             } catch (e) {
               logger.error("admin", "Crash report delete error:", e);
               Alert.alert(
@@ -1872,21 +1873,67 @@ function AdminConsole() {
               </View>
             ) : null}
             {usersSection === "Crash Reports" ? (
-              <SystemLogsTab
-                crashes={crashReports}
-                crashPage={crashReportPage}
-                crashTotal={crashReportTotal}
-                crashTotalPages={crashReportTotalPages}
-                onLoadCrashes={(p) => void loadCrashReports(p)}
-                onDeleteCrash={handleDeleteCrashReport}
-                logs={appLogs}
-                logPage={appLogPage}
-                logTotal={appLogTotal}
-                logTotalPages={appLogTotalPages}
-                onLoadLogs={(p) => void loadAppLogs(p)}
-                onDeleteLog={handleDeleteAppLog}
-                canDelete={canDelete}
-              />
+              <View className="flex-1">
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: 6, paddingHorizontal: 12, paddingVertical: 8 }}
+                >
+                  <Pressable
+                    onPress={() => setLogFilterUserId(null)}
+                    className={`rounded-full px-3 py-1 ${
+                      logFilterUserId === null
+                        ? "bg-navy"
+                        : "border border-line bg-card"
+                    }`}
+                  >
+                    <Text
+                      className={`text-[11px] font-bold ${
+                        logFilterUserId === null ? "text-white" : "text-ink"
+                      }`}
+                    >
+                      All users
+                    </Text>
+                  </Pressable>
+                  {users.slice(0, 20).map((u) => (
+                    <Pressable
+                      key={`cr-${u.id}`}
+                      onPress={() => setLogFilterUserId(u.id)}
+                      className={`rounded-full px-3 py-1 ${
+                        logFilterUserId === u.id
+                          ? "bg-navy"
+                          : "border border-line bg-card"
+                      }`}
+                    >
+                      <Text
+                        className={`text-[11px] font-bold ${
+                          logFilterUserId === u.id ? "text-white" : "text-ink"
+                        }`}
+                        numberOfLines={1}
+                      >
+                        {u.name || u.email || u.id.slice(0, 8)}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+                <SystemLogsTab
+                  crashes={crashReports}
+                  crashPage={crashReportPage}
+                  crashTotal={crashReportTotal}
+                  crashTotalPages={crashReportTotalPages}
+                  onLoadCrashes={(p) =>
+                    void loadCrashReports(p, logFilterUserId ?? undefined)
+                  }
+                  onDeleteCrash={handleDeleteCrashReport}
+                  logs={appLogs}
+                  logPage={appLogPage}
+                  logTotal={appLogTotal}
+                  logTotalPages={appLogTotalPages}
+                  onLoadLogs={(p) => void loadAppLogs(p)}
+                  onDeleteLog={handleDeleteAppLog}
+                  canDelete={canDelete}
+                />
+              </View>
             ) : null}
           </Sub>
         );
@@ -6248,11 +6295,122 @@ function SystemLogsTab({
   onDeleteLog: (row: AdminAppLog) => void;
   canDelete: boolean;
 }) {
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedCrashes, setSelectedCrashes] = useState<Set<string>>(
+    new Set(),
+  );
+  const [selectedLogs, setSelectedLogs] = useState<Set<string>>(new Set());
+
+  const toggleCrash = (id: string) => {
+    setSelectedCrashes((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+  const toggleLog = (id: string) => {
+    setSelectedLogs((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+  const totalSelected = selectedCrashes.size + selectedLogs.size;
+
+  async function deleteSelected() {
+    if (totalSelected === 0) return;
+    try {
+      for (const id of selectedCrashes) await deleteDeviceCrashReport(id);
+      for (const id of selectedLogs) await deleteAppLog(id);
+      setSelectedCrashes(new Set());
+      setSelectedLogs(new Set());
+      setSelectMode(false);
+      onLoadCrashes(crashPage);
+      onLoadLogs(logPage);
+    } catch (e) {
+      Alert.alert(
+        "Could not delete",
+        e instanceof Error ? e.message : "Please try again.",
+      );
+    }
+  }
+
   return (
     <ScrollView
       className="flex-1"
       contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
     >
+      {canDelete && (crashes.length > 0 || logs.length > 0) && (
+        <View className="mb-3 flex-row items-center gap-2">
+          <Pressable
+            onPress={() => {
+              setSelectMode((v) => !v);
+              if (selectMode) {
+                setSelectedCrashes(new Set());
+                setSelectedLogs(new Set());
+              }
+            }}
+            className="rounded-lg border border-line px-3 py-1.5"
+          >
+            <Text className="text-[11px] font-bold text-ink">
+              {selectMode ? "Done" : "Select"}
+            </Text>
+          </Pressable>
+          {selectMode && (
+            <>
+              <Pressable
+                onPress={() => {
+                  if (selectedCrashes.size === crashes.length &&
+                    selectedLogs.size === logs.length) {
+                    setSelectedCrashes(new Set());
+                    setSelectedLogs(new Set());
+                  } else {
+                    setSelectedCrashes(new Set(crashes.map((r) => r.id)));
+                    setSelectedLogs(new Set(logs.map((r) => r.id)));
+                  }
+                }}
+                className="rounded-lg border border-line px-3 py-1.5"
+              >
+                <Text className="text-[11px] font-bold text-ink">
+                  {selectedCrashes.size === crashes.length &&
+                  selectedLogs.size === logs.length
+                    ? "Clear all"
+                    : "Select all"}
+                </Text>
+              </Pressable>
+              <Text className="text-[11px] text-muted">
+                {totalSelected} selected
+              </Text>
+              <Pressable
+                onPress={() => {
+                  if (totalSelected === 0) return;
+                  Alert.alert(
+                    "Delete selected logs?",
+                    `Remove ${totalSelected} selected log(s). This cannot be undone.`,
+                    [
+                      { text: "Cancel", style: "cancel" },
+                      {
+                        text: "Delete",
+                        style: "destructive",
+                        onPress: () => void deleteSelected(),
+                      },
+                    ],
+                  );
+                }}
+                disabled={totalSelected === 0}
+                className="ml-auto rounded-lg bg-red-600 px-3 py-1.5 disabled:opacity-40"
+              >
+                <Text className="text-[10px] font-black text-white">
+                  Delete selected
+                </Text>
+              </Pressable>
+            </>
+          )}
+        </View>
+      )}
+
       <Text className="mb-1 text-base font-black text-ink">
         Car crash / restart reports
       </Text>
@@ -6275,6 +6433,16 @@ function SystemLogsTab({
               className="mb-2 rounded-xl border border-line bg-card px-4 py-3"
             >
               <View className="flex-row items-center gap-2">
+                {selectMode && (
+                  <Pressable
+                    onPress={() => toggleCrash(row.id)}
+                    className="mr-2 h-6 w-6 items-center justify-center rounded border border-line"
+                  >
+                    {selectedCrashes.has(row.id) ? (
+                      <Feather name="check" size={14} color="#1e3a8a" />
+                    ) : null}
+                  </Pressable>
+                )}
                 <View
                   className={`rounded px-1.5 py-0.5 ${
                     row.hasCrash ? "bg-red-100" : "bg-slate-200"
@@ -6318,7 +6486,7 @@ function SystemLogsTab({
                 boot #{row.bootCount ?? "?"} · {row.connectionMethod} ·{" "}
                 {new Date(row.reportedAt).toLocaleString()}
               </Text>
-              {canDelete && (
+              {!selectMode && canDelete && (
                 <View className="mt-2 flex-row gap-2">
                   <AdminAction
                     onPress={() => onDeleteCrash(row)}
@@ -6367,6 +6535,16 @@ function SystemLogsTab({
               }}
             >
               <View className="flex-row items-center gap-2">
+                {selectMode && (
+                  <Pressable
+                    onPress={() => toggleLog(row.id)}
+                    className="mr-2 h-6 w-6 items-center justify-center rounded border border-line"
+                  >
+                    {selectedLogs.has(row.id) ? (
+                      <Feather name="check" size={14} color="#1e3a8a" />
+                    ) : null}
+                  </Pressable>
+                )}
                 <Text className="font-mono text-xs uppercase text-muted">
                   {row.level}
                 </Text>
@@ -6388,7 +6566,7 @@ function SystemLogsTab({
               <Text className="mt-0.5 text-xs text-muted">
                 {new Date(row.createdAt).toLocaleString()}
               </Text>
-              {canDelete && (
+              {!selectMode && canDelete && (
                 <View className="mt-2 flex-row gap-2">
                   <AdminAction
                     onPress={() => onDeleteLog(row)}

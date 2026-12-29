@@ -1260,17 +1260,22 @@ export function mapAppLogRow(row: RawRow): AdminAppLog {
 export async function listDeviceCrashReports(
   page = 1,
   limit = 20,
+  userId?: string,
 ): Promise<{
   entries: AdminCrashReport[];
   total: number;
   page: number;
   totalPages: number;
 }> {
-  const { data, error, count } = await supabase
+  let q = supabase
     .from("device_crash_reports")
     .select("*", { count: "exact" })
-    .order("reported_at", { ascending: false })
-    .range((page - 1) * limit, page * limit - 1);
+    .order("reported_at", { ascending: false });
+  if (userId) q = q.eq("user_id", userId);
+  const { data, error, count } = await q.range(
+    (page - 1) * limit,
+    page * limit - 1,
+  );
   if (error) throw error;
   return {
     entries: (data ?? []).map(mapCrashReportRow),

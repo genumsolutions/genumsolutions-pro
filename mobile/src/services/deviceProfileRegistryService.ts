@@ -462,6 +462,67 @@ export async function forgetDevice(
   return deletion;
 }
 
+/**
+ * Reset one device's drive settings to factory defaults (speed 170, servo 90,
+ * steer 90, trim 0, joystick off, dual layout, no mode). Keeps the device
+ * record (name, routers, telemetry) intact — only the drive snapshot resets.
+ * Writes locally and mirrors to the cloud when signed in.
+ */
+export async function resetDeviceDefaults(
+  profileKey: string,
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const existing = await deviceMemory.read(profileKey);
+    const base: DevicePrefs = existing ?? {
+      address: null,
+      name: null,
+      modeId: null,
+      speed: 170,
+      servo: 90,
+      steerLimit: 90,
+      trim: 0,
+      useJoystick: false,
+      fullscreen: false,
+      joystickLayout: "dual",
+      savedRouters: [],
+      uniqueId: null,
+      btIds: [],
+      btDevices: [],
+      scannedRouters: [],
+      wifiHistory: [],
+      lastWifiUrl: null,
+      lastWifiSsid: null,
+      lastRouterIp: null,
+      autoJoinRouter: false,
+      wifiEnabled: undefined,
+      btEnabled: undefined,
+      bootAutojoin: undefined,
+      diagnostics: null,
+    };
+    const reset: DevicePrefs = {
+      ...base,
+      modeId: null,
+      speed: 170,
+      servo: 90,
+      steerLimit: 90,
+      trim: 0,
+      useJoystick: false,
+      joystickLayout: "dual",
+    };
+    await deviceMemory.write(profileKey, reset);
+    const save = await saveCarProfile(reset, profileKey);
+    if (!save.ok && !save.offline) {
+      return { ok: false, error: save.error };
+    }
+    return { ok: true };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "Could not reset.",
+    };
+  }
+}
+
 // ---------- offline-first push (spill → DB) ----------
 
 /**
