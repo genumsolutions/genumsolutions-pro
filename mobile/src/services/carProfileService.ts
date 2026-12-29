@@ -148,6 +148,7 @@ export function toCloudRecord(
     mode_id: prefs.modeId ?? null,
     speed: prefs.speed ?? null,
     servo: prefs.servo ?? null,
+    max_speed_cap: prefs.maxSpeedCap ?? null,
     steer_limit: prefs.steerLimit ?? null,
     trim: prefs.trim ?? null,
     use_joystick: prefs.useJoystick ?? null,

@@ -1644,7 +1644,7 @@ function AdminConsole() {
                     onPress={() => {
                       Alert.alert(
                         "Clear all user preferences?",
-                        "Deletes robot settings and car profiles for every user. Accounts stay.",
+                        "Deletes robot settings, car profiles, control profiles and user preference files for every user. Accounts and devices stay.",
                         [
                           { text: "Cancel", style: "cancel" },
                           {
@@ -1673,7 +1673,7 @@ function AdminConsole() {
                     onPress={() => {
                       Alert.alert(
                         "Fresh start all car data?",
-                        "Deletes preferences, car configs, crash reports and app logs for every user. Accounts stay.",
+                        "Deletes all user car data: preferences, car and control profiles, telemetry, connection sessions, device links, all logs and queued resets. Accounts and paired devices stay.",
                         [
                           { text: "Cancel", style: "cancel" },
                           {
@@ -1703,7 +1703,7 @@ function AdminConsole() {
                   onPress={() => {
                     Alert.alert(
                       "Clear all logs?",
-                      "Deletes crash reports, app logs and user activity logs for every user. Accounts stay.",
+                      "Deletes crash reports, app logs, device logs, user activity logs and profile entries for every user. Accounts stay.",
                       [
                         { text: "Cancel", style: "cancel" },
                         {

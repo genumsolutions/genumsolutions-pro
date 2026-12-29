@@ -432,7 +432,7 @@ export function UserPreferencesScreen() {
               <View className="flex-row items-center gap-1">
                 <Feather name="hard-drive" size={12} color={accent} />
                 <Text className="text-[11px] font-black uppercase tracking-wide text-muted">
-                  My projects ({devices.length})
+                  Devices ({devices.length})
                 </Text>
                 {devicesOffline ? (
                   <View className="ml-auto rounded-full bg-gold/20 px-2 py-0.5">
@@ -732,8 +732,8 @@ export function UserPreferencesScreen() {
                             onPress={() => {
                               feedbackTap();
                               Alert.alert(
-                                "Factory reset this device?",
-                                "This erases saved Wi-Fi networks, the device name and settings, and removes the saved data for this device. If a car is connected, FACTORY;RESET is also sent to wipe its flash.",
+                                "Reset car data?",
+                                "Clears this device's saved Wi-Fi networks and resets its saved settings to factory defaults. The name and paired device stay. If a car is connected, FACTORY;RESET is also sent to wipe its flash.",
                                 [
                                   { text: "Cancel", style: "cancel" },
                                   {
@@ -758,6 +758,7 @@ export function UserPreferencesScreen() {
                                         }
                                       }
                                       void resetControlProfileToDefaults(device.profileKey);
+                                      await resetDeviceDefaults(device.profileKey);
                                       const result = await editDevice(
                                         device.profileKey,
                                         { savedRouters: [], name: device.name },

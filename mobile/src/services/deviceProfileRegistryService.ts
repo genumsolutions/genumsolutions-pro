@@ -44,6 +44,12 @@ import {
   toCloudRecord,
   type CarProfileCloudRecord,
 } from "./carProfileService";
+import {
+  MAX_SPEED_CAP_DEFAULT,
+  SERVO_DEFAULT,
+  SPEED_DEFAULT,
+  STEER_LIMIT_DEFAULT,
+} from "./carProtocol";
 
 /** AsyncStorage key prefix used by deviceMemory (see types.ts). */
 const DEVICE_PREFIX = "genum.device.";
@@ -80,6 +86,8 @@ export type KnownDevice = {
   settings: {
     modeId: string | null;
     speed: number | null;
+    servo: number | null;
+    maxSpeedCap: number | null;
     steerLimit: number | null;
     trim: number | null;
     useJoystick: boolean | null;
@@ -189,6 +197,8 @@ function prefsToKnownDevice(
       ? {
           modeId: prefs.modeId ?? null,
           speed: prefs.speed ?? null,
+          servo: prefs.servo ?? null,
+          maxSpeedCap: prefs.maxSpeedCap ?? null,
           steerLimit: prefs.steerLimit ?? null,
           trim: prefs.trim ?? null,
           useJoystick: prefs.useJoystick ?? null,
@@ -228,6 +238,8 @@ function cloudToKnownDevice(row: CarProfileCloudRecord): KnownDevice {
   device.settings = {
     modeId: typeof s.mode_id === "string" ? s.mode_id : null,
     speed: num(s.speed),
+    servo: num(s.servo),
+    maxSpeedCap: num(s.max_speed_cap),
     steerLimit: num(s.steer_limit),
     trim: num(s.trim),
     useJoystick: typeof s.use_joystick === "boolean" ? s.use_joystick : null,
@@ -361,9 +373,10 @@ function cloudRowToPrefs(row: CarProfileCloudRecord): DevicePrefs {
     address: row.profile_key,
     name: row.car_name || null,
     modeId: typeof s.mode_id === "string" ? s.mode_id : null,
-    speed: num(s.speed) ?? 170,
-    servo: num(s.servo) ?? 90,
-    steerLimit: num(s.steer_limit) ?? 90,
+    speed: num(s.speed) ?? SPEED_DEFAULT,
+    servo: num(s.servo) ?? SERVO_DEFAULT,
+    maxSpeedCap: num(s.max_speed_cap) ?? MAX_SPEED_CAP_DEFAULT,
+    steerLimit: num(s.steer_limit) ?? STEER_LIMIT_DEFAULT,
     trim: num(s.trim) ?? 0,
     useJoystick: typeof s.use_joystick === "boolean" ? s.use_joystick : false,
     fullscreen: false,
@@ -387,9 +400,9 @@ function stubPrefs(profileKey: string, name: string): DevicePrefs {
     name,
     friendlyNameSetByUser: true,
     modeId: null,
-    speed: 170,
-    servo: 90,
-    steerLimit: 90,
+    speed: SPEED_DEFAULT,
+    servo: SERVO_DEFAULT,
+    steerLimit: STEER_LIMIT_DEFAULT,
     trim: 0,
     useJoystick: false,
     fullscreen: false,
@@ -464,9 +477,10 @@ export async function forgetDevice(
 
 /**
  * Reset one device's drive settings to factory defaults (speed 170, servo 90,
- * steer 90, trim 0, joystick off, dual layout, no mode). Keeps the device
- * record (name, routers, telemetry) intact — only the drive snapshot resets.
- * Writes locally and mirrors to the cloud when signed in.
+ * steer limit 30, max speed cap 250, trim 0, joystick off, dual layout, no
+ * mode). Values come from the canonical carProtocol constants. Keeps the
+ * device record (name, routers, telemetry) intact — only the drive snapshot
+ * resets. Writes locally and mirrors to the cloud when signed in.
  */
 export async function resetDeviceDefaults(
   profileKey: string,
@@ -477,9 +491,9 @@ export async function resetDeviceDefaults(
       address: null,
       name: null,
       modeId: null,
-      speed: 170,
-      servo: 90,
-      steerLimit: 90,
+      speed: SPEED_DEFAULT,
+      servo: SERVO_DEFAULT,
+      steerLimit: STEER_LIMIT_DEFAULT,
       trim: 0,
       useJoystick: false,
       fullscreen: false,
@@ -502,9 +516,10 @@ export async function resetDeviceDefaults(
     const reset: DevicePrefs = {
       ...base,
       modeId: null,
-      speed: 170,
-      servo: 90,
-      steerLimit: 90,
+      speed: SPEED_DEFAULT,
+      servo: SERVO_DEFAULT,
+      steerLimit: STEER_LIMIT_DEFAULT,
+      maxSpeedCap: MAX_SPEED_CAP_DEFAULT,
       trim: 0,
       useJoystick: false,
       joystickLayout: "dual",

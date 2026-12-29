@@ -1,6 +1,4 @@
 
-/** Phase 6B (owner + blueprint): default max speed cap for every device. */
-const DEFAULT_MAX_SPEED_CAP = 250;
 // =====================================================================
 // useControlHub â€” shared connection/control/telemetry state + command
 // logic for the IoT Control Panel.
@@ -126,6 +124,9 @@ import {
   modeAvailStatus,
   SPEED_MIN,
   SPEED_MAX,
+  SPEED_DEFAULT,
+  SERVO_DEFAULT,
+  MAX_SPEED_CAP_DEFAULT as DEFAULT_MAX_SPEED_CAP,
   STEER_LIMIT_MIN,
   STEER_LIMIT_MAX,
   STEER_LIMIT_DEFAULT,
@@ -571,8 +572,8 @@ export function useControlHub(routeCategory?: string, userId?: string) {
   // speed starts at the ESP remote's default speedValue = 170.
   const [activeCategory, setActiveCategory] = useState("robocar");
   const [activeMode, setActiveMode] = useState<CarMode>(LOCAL_CAR_MODES[0]);
-  const [speed, setSpeed] = useState(170);
-  const [servo, setServo] = useState(90);
+  const [speed, setSpeed] = useState(SPEED_DEFAULT);
+  const [servo, setServo] = useState(SERVO_DEFAULT);
   // R-20: steerLimit = the steering travel LIMIT (max |servo − 90|, 10..90).
   // Car truth rides STATE ;STEER=; edits send STEER<n> and the car echoes.
   // 2026-12-13: the car's ceiling is 60 and an unset car starts at 30
@@ -1291,8 +1292,8 @@ export function useControlHub(routeCategory?: string, userId?: string) {
       const base: Omit<DevicePrefs, "address"> = {
         name: null,
         modeId: null,
-        speed: 170,
-        servo: 90,
+        speed: SPEED_DEFAULT,
+        servo: SERVO_DEFAULT,
         steerLimit: STEER_LIMIT_DEFAULT,
         trim: 0,
         maxSpeedCap: DEFAULT_MAX_SPEED_CAP,

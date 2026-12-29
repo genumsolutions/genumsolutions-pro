@@ -2,7 +2,7 @@
 // UserDeviceDetailScreen — layered page for one car/device (Phase 6C).
 // Layer 2: Single Device Hub (summary + navigation cards).
 // Layer 3 sub-pages (own screen inside this route, back returns to hub):
-//   A Identity, firmware & pins   B Mode telemetries / saved vs defaults
+//   A Identity & firmware        B Mode telemetries / saved vs defaults
 //   C Device logs & health        D Lifecycle actions
 // No nested dropdowns or accordions.
 // =====================================================================
@@ -19,8 +19,10 @@ import { Feather } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useApp } from "../context/AppContext";
 import {
+  editDevice,
   fetchKnownDevices,
   forgetDevice,
+  resetDeviceDefaults,
   type KnownDevice,
 } from "../services/deviceProfileRegistryService";
 import {
@@ -28,6 +30,15 @@ import {
   type UserCrashReport,
 } from "../services/crashReportService";
 import { resetControlProfileToDefaults } from "../services/ecosystemSyncService";
+import {
+  MAX_SPEED_CAP_DEFAULT,
+  SERVO_DEFAULT,
+  SPEED_DEFAULT,
+  STEER_LIMIT_DEFAULT,
+} from "../services/carProtocol";
+import { sppService } from "../services/sppService";
+import { bleService } from "../services/bleService";
+import { wifiService } from "../services/wifiService";
 
 type Section = "hub" | "identity" | "telemetry" | "logs" | "lifecycle";
 
@@ -149,7 +160,7 @@ export function UserDeviceDetailScreen() {
   if (section === "identity") {
     return (
       <ScrollView className="flex-1 bg-surface" contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
-        {header("Identity, firmware & pins", true)}
+        {header("Identity & firmware", true)}
         <View className="rounded-2xl border border-line bg-card p-4">
           <Row label="Friendly name" value={device.name} />
           <Row label="Profile key" value={device.profileKey} />
@@ -189,9 +200,18 @@ export function UserDeviceDetailScreen() {
           </View>
           {[
             ["Active mode", savedMode, "—"],
-            ["Speed", s?.speed != null ? String(s.speed) : "—", "170"],
-            ["Max speed cap", "250", "250"],
-            ["Steer limit", s?.steerLimit != null ? String(s.steerLimit) : "—", "60"],
+            ["Speed", s?.speed != null ? String(s.speed) : "—", String(SPEED_DEFAULT)],
+            [
+              "Max speed cap",
+              s?.maxSpeedCap != null ? String(s.maxSpeedCap) : "—",
+              String(MAX_SPEED_CAP_DEFAULT),
+            ],
+            [
+              "Steer limit",
+              s?.steerLimit != null ? String(s.steerLimit) : "—",
+              String(STEER_LIMIT_DEFAULT),
+            ],
+            ["Servo", s?.servo != null ? String(s.servo) : "—", String(SERVO_DEFAULT)],
             ["Trim", s?.trim != null ? String(s.trim) : "—", "0"],
             ["Joystick", s?.useJoystick != null ? (s.useJoystick ? "yes" : "no") : "—", "no"],
             ["Remember router", s?.autoJoinRouter != null ? (s.autoJoinRouter ? "yes" : "no") : "—", "no"],
@@ -302,18 +322,40 @@ export function UserDeviceDetailScreen() {
           <Pressable
             onPress={() => {
               Alert.alert(
-                "Reset saved car data?",
-                "Clears this car's saved cloud/local settings. The car itself is not reset.",
+                "Reset car data?",
+                "Clears this device's saved Wi-Fi networks and resets its saved settings to factory defaults. The name and paired device stay. If a car is connected, FACTORY;RESET is also sent to wipe its flash.",
                 [
                   { text: "Cancel", style: "cancel" },
                   {
                     text: "Reset data",
                     style: "destructive",
-                    onPress: () => {
-                      void resetControlProfileToDefaults(device.profileKey).then(() => {
-                        Alert.alert("Done", "Saved car data was reset.");
-                        void load();
+                    onPress: async () => {
+                      const connected =
+                        sppService.isConnected ||
+                        bleService.isConnected ||
+                        wifiService.isConnected;
+                      if (connected) {
+                        try {
+                          if (sppService.isConnected) await sppService.sendLine("FACTORY;RESET");
+                          if (bleService.isConnected) await bleService.sendLine("FACTORY;RESET");
+                          if (wifiService.isConnected) await wifiService.sendLine("FACTORY;RESET");
+                        } catch {
+                          /* best effort */
+                        }
+                      }
+                      void resetControlProfileToDefaults(device.profileKey);
+                      await resetDeviceDefaults(device.profileKey);
+                      await editDevice(device.profileKey, {
+                        savedRouters: [],
+                        name: device.name,
                       });
+                      Alert.alert(
+                        connected ? "Factory reset sent" : "Saved data reset",
+                        connected
+                          ? "FACTORY;RESET was sent to the car and your saved data was reset. Restart the car to finish."
+                          : "Your saved data was reset to factory defaults. No car was connected, so its flash was not wiped.",
+                      );
+                      void load();
                     },
                   },
                 ],
@@ -365,7 +407,7 @@ export function UserDeviceDetailScreen() {
         <Row label="Health" value={reports.length > 0 ? `${reports.length} report(s), last: ${latest?.resetReason || "ok"}` : "No reports"} />
       </View>
       <NavCard
-        title="A · Identity, firmware & pins"
+        title="A · Identity & firmware"
         subtitle="Friendly name, IDs, firmware, MCU and saved routers"
         icon="cpu"
         onPress={() => setSection("identity")}

@@ -206,6 +206,12 @@ export const SPEED_MIN = 100;
 export const SPEED_MAX = 255;
 /** ESP remote SPEED_STEP (config.h): UI speed grid. */
 export const SPEED_STEP = 5;
+/** ESP remote speedValue default: the speed a device starts with. */
+export const SPEED_DEFAULT = 170;
+/** Servo position (degrees) for straight-ahead wheels. */
+export const SERVO_DEFAULT = 90;
+/** Phase 6B (owner + blueprint): default max speed cap for every device. */
+export const MAX_SPEED_CAP_DEFAULT = 250;
 
 /**
  * R-20 steering travel limit range (STEER token / STATE ;STEER=): the max

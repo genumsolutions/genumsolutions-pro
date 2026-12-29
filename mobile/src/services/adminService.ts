@@ -1503,28 +1503,75 @@ export async function clearAllAppLogs(): Promise<void> {
   if (error) throw error;
 }
 
+/** Delete every row of a table (admin RLS allows it). Throws on error. */
+async function deleteAllRows(table: string, keyColumn: string): Promise<void> {
+  const { error } = await supabase
+    .from(table)
+    .delete()
+    .not(keyColumn, "is", null);
+  if (error) throw new Error(`${table}: ${error.message}`);
+}
+
+export async function clearAllDeviceLogs(): Promise<void> {
+  await deleteAllRows("device_logs", "id");
+}
+
+export async function clearAllUserActivityLogs(): Promise<void> {
+  await deleteAllRows("user_activity_log", "id");
+}
+
+export async function clearAllUserProfileEntries(): Promise<void> {
+  await deleteAllRows("user_profile_entries", "id");
+}
+
+export async function clearAllCarTelemetry(): Promise<void> {
+  await deleteAllRows("car_telemetry", "id");
+}
+
+export async function clearAllCarConnectionSessions(): Promise<void> {
+  await deleteAllRows("car_connection_sessions", "id");
+}
+
+export async function clearAllUserDeviceLinks(): Promise<void> {
+  await deleteAllRows("user_devices", "user_id");
+}
+
+export async function clearAllAdminOverrides(): Promise<void> {
+  await deleteAllRows("admin_overrides", "id");
+}
+
+/** Per-user preference blobs stored outside car_profiles / robot_user_settings. */
+export async function clearAllPreferenceBlobs(): Promise<void> {
+  await deleteAllRows("control_profiles", "id");
+  await deleteAllRows("user_preferences", "user_id");
+  await deleteAllRows("user_settings", "user_id");
+}
+
 export async function clearAllUserPreferences(): Promise<void> {
   await clearAllRobotSettings();
   await clearAllCarProfiles();
+  await clearAllPreferenceBlobs();
 }
 
 export async function clearAllLogs(): Promise<void> {
   await clearAllCrashReports();
   await clearAllAppLogs();
-  const { error } = await supabase
-    .from("user_activity_log")
-    .delete()
-    .not("id", "is", null);
-  if (error) throw error;
+  await clearAllDeviceLogs();
+  await clearAllUserActivityLogs();
+  await clearAllUserProfileEntries();
 }
 
 export async function freshStartAllCarData(): Promise<void> {
-  // Mirrors the fleet migration (20261201000000_fresh_start_all_car_data.sql)
-  // for the tables the mobile admin can reach under existing RLS.
-  await clearAllRobotSettings();
-  await clearAllCarProfiles();
-  await clearAllCrashReports();
-  await clearAllAppLogs();
+  // Full fresh start: every user-side data row goes, accounts and the device
+  // registry stay. Mirrors 20261201000000_fresh_start_all_car_data.sql and
+  // covers the newer tables (preferences, control profiles, telemetry,
+  // sessions, logs, queued resets).
+  await clearAllUserPreferences();
+  await clearAllCarTelemetry();
+  await clearAllCarConnectionSessions();
+  await clearAllUserDeviceLinks();
+  await clearAllLogs();
+  await clearAllAdminOverrides();
 }
 
 export type AdminAnalytics = {
