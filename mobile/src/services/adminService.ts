@@ -1403,18 +1403,23 @@ export function mapProfileEntryRow(row: RawRow): AdminProfileEntry {
 export async function listUserProfileEntries(
   page = 1,
   limit = 20,
+  userId?: string,
 ): Promise<{
   entries: AdminProfileEntry[];
   total: number;
   page: number;
   totalPages: number;
 }> {
-  const { data, error, count } = await supabase
+  let query = supabase
     .from("user_profile_entries")
     // Embedded join, same shape the website's listUserProfileEntries uses.
     .select("*, profile_entry_types(name)", { count: "exact" })
-    .order("created_at", { ascending: false })
-    .range((page - 1) * limit, page * limit - 1);
+    .order("created_at", { ascending: false });
+  if (userId) query = query.eq("user_id", userId);
+  const { data, error, count } = await query.range(
+    (page - 1) * limit,
+    page * limit - 1,
+  );
   if (error) throw error;
   return {
     entries: (data ?? []).map(mapProfileEntryRow),

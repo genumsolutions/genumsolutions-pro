@@ -262,6 +262,7 @@ function AdminConsole() {
     | "Crash Reports"
     | "Danger Zone"
   >("Users");
+  const [logFilterUserId, setLogFilterUserId] = useState<string | null>(null);
   const [settingsSection, setSettingsSection] = useState<
     "Details" | "Contact" | "Social"
   >("Details");
@@ -318,6 +319,11 @@ function AdminConsole() {
       cancelled = true;
     };
   }, [bioLocked]);
+  useEffect(() => {
+    if (tab !== "Users") return;
+    void loadUserLogs(1);
+    void loadProfileEntries(1);
+  }, [logFilterUserId, tab]);
   useEffect(() => {
     if (Platform.OS === "web") return;
     const sub = AppState.addEventListener("change", (state) => {
@@ -1167,7 +1173,7 @@ function AdminConsole() {
 
   // User Logs + Profile Entries (U-R4): newest-first, 20 rows per page.
   async function loadUserLogs(page: number) {
-    const result = await listUserActivityLogs(page, 20);
+    const result = await listUserActivityLogs(page, 20, logFilterUserId ?? undefined);
     setUserLogs(result.entries);
     setUserLogPage(result.page);
     setUserLogTotal(result.total);
@@ -1175,7 +1181,7 @@ function AdminConsole() {
   }
 
   async function loadProfileEntries(page: number) {
-    const result = await listUserProfileEntries(page, 20);
+    const result = await listUserProfileEntries(page, 20, logFilterUserId ?? undefined);
     setProfileEntries(result.entries);
     setProfileEntryPage(result.page);
     setProfileEntryTotal(result.total);
@@ -1755,27 +1761,115 @@ function AdminConsole() {
               />
             ) : null}
             {usersSection === "Activity" ? (
-              <UserActivityLogsTab
-                rows={userLogs}
-                page={userLogPage}
-                total={userLogTotal}
-                totalPages={userLogTotalPages}
-                onPage={(p) => void loadUserLogs(p)}
-                onDelete={handleDeleteUserLog}
-                canDelete={canDelete}
-              />
+              <View className="flex-1">
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: 6, paddingHorizontal: 12, paddingVertical: 8 }}
+                >
+                  <Pressable
+                    onPress={() => setLogFilterUserId(null)}
+                    className={`rounded-full px-3 py-1 ${
+                      logFilterUserId === null
+                        ? "bg-navy"
+                        : "border border-line bg-card"
+                    }`}
+                  >
+                    <Text
+                      className={`text-[11px] font-bold ${
+                        logFilterUserId === null ? "text-white" : "text-ink"
+                      }`}
+                    >
+                      All users
+                    </Text>
+                  </Pressable>
+                  {users.slice(0, 20).map((u) => (
+                    <Pressable
+                      key={`af-${u.id}`}
+                      onPress={() => setLogFilterUserId(u.id)}
+                      className={`rounded-full px-3 py-1 ${
+                        logFilterUserId === u.id
+                          ? "bg-navy"
+                          : "border border-line bg-card"
+                      }`}
+                    >
+                      <Text
+                        className={`text-[11px] font-bold ${
+                          logFilterUserId === u.id ? "text-white" : "text-ink"
+                        }`}
+                        numberOfLines={1}
+                      >
+                        {u.name || u.email || u.id.slice(0, 8)}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+                <UserActivityLogsTab
+                  rows={userLogs}
+                  page={userLogPage}
+                  total={userLogTotal}
+                  totalPages={userLogTotalPages}
+                  onPage={(p) => void loadUserLogs(p)}
+                  onDelete={handleDeleteUserLog}
+                  canDelete={canDelete}
+                />
+              </View>
             ) : null}
             {usersSection === "Profile Entries" ? (
-              <ProfileEntriesTab
-                entries={profileEntries}
-                types={profileEntryTypes}
-                page={profileEntryPage}
-                total={profileEntryTotal}
-                totalPages={profileEntryTotalPages}
-                onPage={(p) => void loadProfileEntries(p)}
-                onDelete={handleDeleteProfileEntry}
-                canDelete={canDelete}
-              />
+              <View className="flex-1">
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: 6, paddingHorizontal: 12, paddingVertical: 8 }}
+                >
+                  <Pressable
+                    onPress={() => setLogFilterUserId(null)}
+                    className={`rounded-full px-3 py-1 ${
+                      logFilterUserId === null
+                        ? "bg-navy"
+                        : "border border-line bg-card"
+                    }`}
+                  >
+                    <Text
+                      className={`text-[11px] font-bold ${
+                        logFilterUserId === null ? "text-white" : "text-ink"
+                      }`}
+                    >
+                      All users
+                    </Text>
+                  </Pressable>
+                  {users.slice(0, 20).map((u) => (
+                    <Pressable
+                      key={`pf-${u.id}`}
+                      onPress={() => setLogFilterUserId(u.id)}
+                      className={`rounded-full px-3 py-1 ${
+                        logFilterUserId === u.id
+                          ? "bg-navy"
+                          : "border border-line bg-card"
+                      }`}
+                    >
+                      <Text
+                        className={`text-[11px] font-bold ${
+                          logFilterUserId === u.id ? "text-white" : "text-ink"
+                        }`}
+                        numberOfLines={1}
+                      >
+                        {u.name || u.email || u.id.slice(0, 8)}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+                <ProfileEntriesTab
+                  entries={profileEntries}
+                  types={profileEntryTypes}
+                  page={profileEntryPage}
+                  total={profileEntryTotal}
+                  totalPages={profileEntryTotalPages}
+                  onPage={(p) => void loadProfileEntries(p)}
+                  onDelete={handleDeleteProfileEntry}
+                  canDelete={canDelete}
+                />
+              </View>
             ) : null}
             {usersSection === "Crash Reports" ? (
               <SystemLogsTab

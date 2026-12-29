@@ -92,6 +92,8 @@ export function UserPreferencesScreen() {
   const [deviceBusy, setDeviceBusy] = useState(false);
   // Technical identifiers stay hidden by default; reveal on demand.
   const [detailsKey, setDetailsKey] = useState<string | null>(null);
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
 
   // ── Logs: per-user crash reports (firmware health) ──
   const [crashReports, setCrashReports] = useState<UserCrashReport[]>([]);
@@ -444,7 +446,72 @@ export function UserPreferencesScreen() {
                     </Text>
                   </View>
                 )}
+                <Pressable
+                  onPress={() => {
+                    setSelectMode((v) => !v);
+                    if (selectMode) setSelectedKeys(new Set());
+                  }}
+                  className="ml-2 rounded-lg border border-line px-2 py-0.5"
+                >
+                  <Text className="text-[10px] font-bold text-ink">
+                    {selectMode ? "Done" : "Select"}
+                  </Text>
+                </Pressable>
               </View>
+
+              {selectMode && devices.length > 0 ? (
+                <View className="mt-2 flex-row items-center gap-2">
+                  <Text className="text-[11px] font-bold text-muted">
+                    {selectedKeys.size} selected
+                  </Text>
+                  <Pressable
+                    onPress={() =>
+                      setSelectedKeys(
+                        selectedKeys.size === devices.length
+                          ? new Set()
+                          : new Set(devices.map((d) => d.profileKey)),
+                      )
+                    }
+                    className="rounded-lg border border-line px-2 py-1"
+                  >
+                    <Text className="text-[10px] font-bold text-ink">
+                      {selectedKeys.size === devices.length
+                        ? "Clear all"
+                        : "Select all"}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => {
+                      if (selectedKeys.size === 0) return;
+                      Alert.alert(
+                        "Forget selected devices?",
+                        `Remove ${selectedKeys.size} device(s) from this account and phone.`,
+                        [
+                          { text: "Cancel", style: "cancel" },
+                          {
+                            text: "Forget",
+                            style: "destructive",
+                            onPress: async () => {
+                              for (const key of selectedKeys) {
+                                await forgetDevice(key);
+                              }
+                              setSelectedKeys(new Set());
+                              setSelectMode(false);
+                              void loadDevices();
+                            },
+                          },
+                        ],
+                      );
+                    }}
+                    disabled={selectedKeys.size === 0}
+                    className="ml-auto rounded-lg bg-red-600 px-3 py-1 disabled:opacity-40"
+                  >
+                    <Text className="text-[10px] font-black text-white">
+                      Forget selected
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : null}
 
               {!devicesLoaded ? (
                 <View className="mt-4 items-center">
@@ -465,6 +532,24 @@ export function UserPreferencesScreen() {
                       className="rounded-2xl border border-line bg-card p-4"
                     >
                       <View className="flex-row items-center justify-between">
+                        {selectMode ? (
+                          <Pressable
+                            onPress={() => {
+                              setSelectedKeys((prev) => {
+                                const next = new Set(prev);
+                                if (next.has(device.profileKey))
+                                  next.delete(device.profileKey);
+                                else next.add(device.profileKey);
+                                return next;
+                              });
+                            }}
+                            className="mr-2 h-6 w-6 items-center justify-center rounded border border-line"
+                          >
+                            {selectedKeys.has(device.profileKey) ? (
+                              <Feather name="check" size={14} color={accent} />
+                            ) : null}
+                          </Pressable>
+                        ) : null}
                         <Pressable
                           onPress={() => {
                             feedbackTap();
