@@ -458,7 +458,7 @@ The app repo gained a browser-level check that the source-assertion suites canno
 | ----------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `e2e/smoke.spec.ts`           | app CI (every push/PR)                                    | Renders the exported web bundle in Chromium at 390×844 and asserts the program sections sit below the service grid in the website's order, that About's CTAs fit the viewport, and that no heading-sized text is clipped (`truncatedHeadings()`, proven by mutation). Screenshots upload as a CI artifact. |
 | `e2e/website-parity.spec.ts`  | app CI `parity` job, and any local run with `WEBSITE_URL` | Renders BOTH surfaces and compares them: the same four About live stats with the same numbers, and the same program-band order on Home.                                                                                                                                                                    |
-| `e2e/offline-catalog.spec.ts` | app, local (`npx playwright test offline-catalog`)        | Renders the exported web bundle with placeholder (offline) credentials and asserts the Projects screen lists all 5 bundled packages (dropdown `All categories (5)`, `Robo Car` filter → 3) and the 3D Printing screen lists both bundled models (`MAHA LAXMI`, `Lord Shiva Statue…`) with `Request quote`. |
+| `e2e/offline-catalog.spec.ts` | app, local (`npx playwright test offline-catalog`)        | Renders the exported web bundle with placeholder (offline) credentials and asserts the Projects screen lists all 6 bundled packages (dropdown `All categories (6)`, `Robo Car` filter → 4) and the 3D Printing screen lists both bundled models (`MAHA LAXMI`, `Lord Shiva Statue…`) with `Request quote`. |
 
 The second one exists because parity is a claim about two running products, not two files: it catches the case where the app publishes two of the website's four About stats, or words a band differently.
 
@@ -472,7 +472,7 @@ The app's `CI` workflow now runs that spec on every push and PR. It is a **third
 4. exports the app's web bundle and runs `npx playwright test website-parity` with `WEBSITE_URL=http://127.0.0.1:3000`,
 5. uploads `mobile/test-results` as the `parity-report` artifact and prints the website server log.
 
-With no credentials both surfaces fall back to the **same catalog** (see "Bundled catalog" below), so CI compares the real numbers too — 55 components / 2 3D models / 5 project packages / 7 categories on both, which are also the **live** numbers — plus the Home band order and every Services training program, pilot line item and cost, and curriculum band.
+With no credentials both surfaces fall back to the **same catalog** (see "Bundled catalog" below), so CI compares the real numbers too — 55 components / 7 3D models / 6 project packages / 7 categories on both, which are also the **live** numbers — plus the Home band order and every Services training program, pilot line item and cost, and curriculum band.
 
 #### Bundled catalog (Nov 2026)
 
