@@ -252,7 +252,7 @@ export function PrintSectionTabs({
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
             accessibilityLabel={item}
-            style={{ minHeight: 36 }}
+            style={{ minHeight: 36, flexShrink: 0 }}
             className={`justify-center rounded-full border px-4 ${
               active ? "border-navy bg-navy" : "border-line bg-card"
             }`}
