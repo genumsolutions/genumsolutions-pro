@@ -8,7 +8,14 @@ import React, { useCallback, useEffect, useRef } from "react";
  * (`components/admin/AdminSubTabs.tsx`): only the active chip is navy, labels
  * never wrap, and the strip never pushes the panel into a second row. Keep the
  * two implementations visually identical.
+ *
+ * Scroll rule (2026-12-30): the strip scrolls ONLY when the selected chip is
+ * not fully visible. The first layout never animates, so opening a tab does
+ * not make the chips slide left/right before they settle. Tapping a chip that
+ * is already on screen does not move the strip at all.
  */
+const EDGE_PADDING = 16;
+
 export function AdminSubTabs<T extends string>({
   items,
   value,
@@ -22,24 +29,43 @@ export function AdminSubTabs<T extends string>({
 }) {
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const itemLayouts = useRef<Record<string, { x: number; width: number }>>({});
-  const pendingScroll = useRef<T | null>(null);
+  const viewportWidth = useRef(0);
+  const scrollX = useRef(0);
+  const pendingScroll = useRef<{ key: T; animated: boolean } | null>(null);
+  const mounted = useRef(false);
 
-  const scrollToValue = useCallback((val: T) => {
-    const layout = itemLayouts.current[val];
-    if (layout && scrollRef.current) {
-      scrollRef.current.scrollTo({
-        x: Math.max(0, layout.x - 16),
-        animated: true,
-      });
-      pendingScroll.current = null;
-    } else {
-      pendingScroll.current = val;
+  const ensureVisible = useCallback((key: T, animated: boolean) => {
+    const layout = itemLayouts.current[key];
+    if (!layout || viewportWidth.current <= 0 || !scrollRef.current) {
+      pendingScroll.current = { key, animated };
+      return;
     }
+    pendingScroll.current = null;
+    const left = layout.x;
+    const right = layout.x + layout.width;
+    const min = scrollX.current + EDGE_PADDING;
+    const max = scrollX.current + viewportWidth.current - EDGE_PADDING;
+    let target: number | null = null;
+    if (layout.width + EDGE_PADDING * 2 >= viewportWidth.current) {
+      // Chip is wider than the viewport: align its left edge.
+      target = Math.max(0, left - EDGE_PADDING);
+    } else if (left < min) {
+      target = Math.max(0, left - EDGE_PADDING);
+    } else if (right > max) {
+      target = Math.max(0, right + EDGE_PADDING - viewportWidth.current);
+    }
+    // Chip already fits on screen: no scroll, no jump.
+    if (target === null) return;
+    if (Math.abs(target - scrollX.current) < 1) return;
+    scrollX.current = target;
+    scrollRef.current.scrollTo({ x: target, animated });
   }, []);
 
   useEffect(() => {
-    scrollToValue(value);
-  }, [value, scrollToValue]);
+    const animated = mounted.current;
+    mounted.current = true;
+    ensureVisible(value, animated);
+  }, [value, ensureVisible]);
 
   return (
     <ScrollView
@@ -49,9 +75,18 @@ export function AdminSubTabs<T extends string>({
       className="grow-0 shrink-0 border-b border-line bg-card"
       contentContainerStyle={{ paddingHorizontal: 16, gap: 8, paddingVertical: 8 }}
       accessibilityLabel={label}
-      maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+      scrollEventThrottle={16}
+      onLayout={(e) => {
+        viewportWidth.current = e.nativeEvent.layout.width;
+        const pending = pendingScroll.current;
+        if (pending) ensureVisible(pending.key, pending.animated);
+      }}
+      onScroll={(e) => {
+        scrollX.current = e.nativeEvent.contentOffset.x;
+      }}
       onContentSizeChange={() => {
-        if (pendingScroll.current) scrollToValue(pendingScroll.current);
+        const pending = pendingScroll.current;
+        if (pending) ensureVisible(pending.key, pending.animated);
       }}
     >
       {items.map((item) => {
@@ -65,7 +100,14 @@ export function AdminSubTabs<T extends string>({
                 x: e.nativeEvent.layout.x,
                 width: e.nativeEvent.layout.width,
               };
-              if (pendingScroll.current === item) scrollToValue(item);
+              const pending = pendingScroll.current;
+              if (pending?.key === item) {
+                ensureVisible(item, pending.animated);
+              } else if (active && mounted.current) {
+                // Data reload changed the layout: keep the active chip visible
+                // without animating.
+                ensureVisible(item, false);
+              }
             }}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}

@@ -1512,7 +1512,7 @@ export function RemoteControlScreen({ navigation }: Props) {
             </View>
           </View>
         )}
-        {isDrone || isNonRobocar ? (
+        {(isDrone || isNonRobocar) && !showSettings && !showRouter ? (
           /* U-58 (owner report 2026-09-30 — "everything merging and overlapping
              in the landscape view"): the old branch was unbounded — the row had
              no flex height (so the mirror's max-h-[55%] resolved against an

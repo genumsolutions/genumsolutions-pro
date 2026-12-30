@@ -9,7 +9,7 @@
 // Every read/write goes through printAdminService; the print_* tables grant
 // staff writes, and approval stays admin-only in the UI (RLS is looser).
 // =====================================================================
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -26,6 +26,7 @@ import {
 import * as DocumentPicker from "expo-document-picker";
 import { File } from "expo-file-system";
 import { checkPrintImage } from "../lib/printImageUpload";
+import { AdminSubTabs } from "../components/admin/AdminSubTabs";
 import {
   PRINT_QUOTE_STATUSES,
   PRINT_QUOTE_STATUS_LABELS,
@@ -223,7 +224,11 @@ function Button({
   );
 }
 
-/** The section chips shown above the 3D Products console. */
+/**
+ * The section chips shown above the 3D Products console.
+ * Delegates to the shared AdminSubTabs strip so every sub-tab strip in the
+ * app has the same look, highlight and "scroll only when off-screen" rule.
+ */
 export function PrintSectionTabs({
   value,
   onChange,
@@ -231,76 +236,17 @@ export function PrintSectionTabs({
   value: PrintAdminSection | "Catalog";
   onChange: (next: PrintAdminSection | "Catalog") => void;
 }) {
-  const items: (PrintAdminSection | "Catalog")[] = [
+  const items: readonly (PrintAdminSection | "Catalog")[] = [
     "Catalog",
     ...PRINT_ADMIN_SECTIONS,
   ];
-  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const itemLayouts = useRef<Record<string, { x: number; width: number }>>({});
-  const pendingScroll = useRef<PrintAdminSection | "Catalog" | null>(null);
-  const scrollToValue = useCallback((val: PrintAdminSection | "Catalog") => {
-    const layout = itemLayouts.current[val];
-    if (layout && scrollRef.current) {
-      scrollRef.current.scrollTo({
-        x: Math.max(0, layout.x - 16),
-        animated: true,
-      });
-      pendingScroll.current = null;
-    } else {
-      pendingScroll.current = val;
-    }
-  }, []);
-  useEffect(() => {
-    scrollToValue(value);
-  }, [value, scrollToValue]);
   return (
-    <ScrollView
-      ref={scrollRef}
-      horizontal
-      showsHorizontalScrollIndicator={true}
-      className="grow-0 shrink-0 border-b border-line bg-card"
-      contentContainerStyle={{ paddingHorizontal: 16, gap: 8, paddingVertical: 8 }}
-      accessibilityLabel="3D product sections"
-      maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
-      onContentSizeChange={() => {
-        if (pendingScroll.current) scrollToValue(pendingScroll.current);
-      }}
-    >
-      {items.map((item) => {
-        const active = item === value;
-        return (
-          <Pressable
-            key={item}
-            onPress={() => onChange(item)}
-            onLayout={(e) => {
-              itemLayouts.current[item] = {
-                x: e.nativeEvent.layout.x,
-                width: e.nativeEvent.layout.width,
-              };
-              if (pendingScroll.current === item) scrollToValue(item);
-            }}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: active }}
-            accessibilityLabel={item}
-            style={{ minHeight: 36, flexShrink: 0, alignSelf: "flex-start" }}
-            className={`justify-center rounded-full border px-4 ${
-              active ? "border-navy bg-navy" : "border-line bg-card"
-            }`}
-          >
-            <Text
-              numberOfLines={1}
-              ellipsizeMode="tail"
-              style={{ flexShrink: 0 }}
-              className={`text-[11px] font-black uppercase tracking-[0.04em] ${
-                active ? "text-white" : "text-navy"
-              }`}
-            >
-              {item}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </ScrollView>
+    <AdminSubTabs
+      items={items}
+      value={value}
+      onChange={onChange}
+      label="3D product sections"
+    />
   );
 }
 

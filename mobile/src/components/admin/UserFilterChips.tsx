@@ -3,9 +3,15 @@ import React, { useCallback, useEffect, useRef } from "react";
 
 /**
  * Horizontal filter-chip row used in Activity / Profile Entries / Crash Reports
- * admin sections. Highlights the selected user and scrolls to keep it visible.
- * Preserves scroll position across data reloads.
+ * admin sections. Highlights the selected user and keeps it visible.
+ *
+ * Scroll rule (2026-12-30): only scroll when the selected chip is not fully
+ * visible, with the minimal scroll. No animation on first layout, so opening
+ * the section does not slide the chips left/right before they settle.
  */
+const EDGE_PADDING = 12;
+const ALL_KEY = "__all__";
+
 export function UserFilterChips({
   users,
   selectedUserId,
@@ -17,24 +23,43 @@ export function UserFilterChips({
 }) {
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const itemLayouts = useRef<Record<string, { x: number; width: number }>>({});
-  const pendingScroll = useRef<string | null>(null);
+  const viewportWidth = useRef(0);
+  const scrollX = useRef(0);
+  const pendingScroll = useRef<{ key: string; animated: boolean } | null>(null);
+  const mounted = useRef(false);
 
-  const scrollToKey = useCallback((key: string) => {
+  const ensureVisible = useCallback((key: string, animated: boolean) => {
     const layout = itemLayouts.current[key];
-    if (layout && scrollRef.current) {
-      scrollRef.current.scrollTo({
-        x: Math.max(0, layout.x - 16),
-        animated: true,
-      });
-      pendingScroll.current = null;
-    } else {
-      pendingScroll.current = key;
+    if (!layout || viewportWidth.current <= 0 || !scrollRef.current) {
+      pendingScroll.current = { key, animated };
+      return;
     }
+    pendingScroll.current = null;
+    const left = layout.x;
+    const right = layout.x + layout.width;
+    const min = scrollX.current + EDGE_PADDING;
+    const max = scrollX.current + viewportWidth.current - EDGE_PADDING;
+    let target: number | null = null;
+    if (layout.width + EDGE_PADDING * 2 >= viewportWidth.current) {
+      target = Math.max(0, left - EDGE_PADDING);
+    } else if (left < min) {
+      target = Math.max(0, left - EDGE_PADDING);
+    } else if (right > max) {
+      target = Math.max(0, right + EDGE_PADDING - viewportWidth.current);
+    }
+    if (target === null) return;
+    if (Math.abs(target - scrollX.current) < 1) return;
+    scrollX.current = target;
+    scrollRef.current.scrollTo({ x: target, animated });
   }, []);
 
+  const selectedKey = selectedUserId ?? ALL_KEY;
+
   useEffect(() => {
-    scrollToKey(selectedUserId ?? "__all__");
-  }, [selectedUserId, scrollToKey]);
+    const animated = mounted.current;
+    mounted.current = true;
+    ensureVisible(selectedKey, animated);
+  }, [selectedKey, ensureVisible]);
 
   return (
     <ScrollView
@@ -43,19 +68,33 @@ export function UserFilterChips({
       showsHorizontalScrollIndicator={true}
       className="grow-0 shrink-0"
       contentContainerStyle={{ gap: 6, paddingHorizontal: 12, paddingVertical: 8 }}
-      maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+      scrollEventThrottle={16}
+      onLayout={(e) => {
+        viewportWidth.current = e.nativeEvent.layout.width;
+        const pending = pendingScroll.current;
+        if (pending) ensureVisible(pending.key, pending.animated);
+      }}
+      onScroll={(e) => {
+        scrollX.current = e.nativeEvent.contentOffset.x;
+      }}
       onContentSizeChange={() => {
-        if (pendingScroll.current) scrollToKey(pendingScroll.current);
+        const pending = pendingScroll.current;
+        if (pending) ensureVisible(pending.key, pending.animated);
       }}
     >
       <Pressable
         onPress={() => onSelect(null)}
         onLayout={(e) => {
-          itemLayouts.current["__all__"] = {
+          itemLayouts.current[ALL_KEY] = {
             x: e.nativeEvent.layout.x,
             width: e.nativeEvent.layout.width,
           };
-          if (pendingScroll.current === "__all__") scrollToKey("__all__");
+          const pending = pendingScroll.current;
+          if (pending?.key === ALL_KEY) {
+            ensureVisible(ALL_KEY, pending.animated);
+          } else if (selectedKey === ALL_KEY && mounted.current) {
+            ensureVisible(ALL_KEY, false);
+          }
         }}
         style={{ flexShrink: 0, alignSelf: "flex-start" }}
         className={`rounded-full px-3 py-1 ${
@@ -82,7 +121,12 @@ export function UserFilterChips({
               x: e.nativeEvent.layout.x,
               width: e.nativeEvent.layout.width,
             };
-            if (pendingScroll.current === u.id) scrollToKey(u.id);
+            const pending = pendingScroll.current;
+            if (pending?.key === u.id) {
+              ensureVisible(u.id, pending.animated);
+            } else if (selectedKey === u.id && mounted.current) {
+              ensureVisible(u.id, false);
+            }
           }}
           style={{ flexShrink: 0, alignSelf: "flex-start" }}
           className={`rounded-full px-3 py-1 ${

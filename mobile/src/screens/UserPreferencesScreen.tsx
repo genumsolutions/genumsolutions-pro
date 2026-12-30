@@ -315,10 +315,15 @@ export function UserPreferencesScreen() {
     );
   }
 
+  // The sub-tab strip pins under the screen header while the tab content
+  // scrolls. Children before the strip: header View (+ profile card when
+  // signed in with a user). The !isPro branch renders null when Pro, so it
+  // does not count.
   return (
     <ScrollView
       className="flex-1 bg-surface"
       contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
+      stickyHeaderIndices={isPro ? [1 + (isSignedIn && user ? 1 : 0)] : undefined}
     >
       <View className="flex-row items-center justify-between">
         <View className="min-w-0 flex-1">
@@ -400,16 +405,19 @@ export function UserPreferencesScreen() {
             {user?.email ? ` (account: ${user.email})` : ""}.
           </Text>
         </View>
-      ) : (
+      ) : null}
+      {isPro ? (
+        <View className="mt-4 bg-surface">
+          <AdminSubTabs
+            items={["Devices", "Robot Profiles", "Activity", "Logs"]}
+            value={subTab}
+            onChange={setSubTab}
+            label="User preferences sections"
+          />
+        </View>
+      ) : null}
+      {isPro ? (
         <>
-          <View className="mt-4">
-            <AdminSubTabs
-              items={["Devices", "Robot Profiles", "Activity", "Logs"]}
-              value={subTab}
-              onChange={setSubTab}
-              label="User preferences sections"
-            />
-          </View>
           {offline && (
             <Text className="mt-3 rounded-xl bg-gold/10 px-4 py-2 text-xs font-semibold text-gold">
               Offline — showing your last saved profiles.
@@ -1103,7 +1111,7 @@ export function UserPreferencesScreen() {
             </View>
           ))}
         </>
-      )}
+      ) : null}
     </ScrollView>
   );
 }
