@@ -29,9 +29,9 @@ function packageCount(products: typeof BUNDLED_PRODUCTS): number {
 
 describe("BUNDLED_PRODUCTS", () => {
   it("carries the website's full fallback catalog", () => {
-    // 55 retail items + 7 3D models + 5 project packages, i.e. the same
+    // 55 retail items + 7 3D models + 6 project packages, i.e. the same
     // inventory the live products table holds.
-    expect(BUNDLED_PRODUCTS).toHaveLength(67);
+    expect(BUNDLED_PRODUCTS).toHaveLength(68);
   });
 
   it("has unique ids and the fields the screens render", () => {
@@ -53,7 +53,7 @@ describe("BUNDLED_PRODUCTS", () => {
   });
 
   it("produces the counts the website's About page shows, offline included", () => {
-    // 55 / 7 / 5 / 7 — the website's live numbers, which its fallback and this
+    // 55 / 7 / 6 / 7 — the website's live numbers, which its fallback and this
     // bundle both reproduce, so About cannot disagree with /about.
     expect(componentCount(BUNDLED_PRODUCTS)).toBe(55);
     expect(
@@ -61,7 +61,7 @@ describe("BUNDLED_PRODUCTS", () => {
         (p) => p.category?.trim().toLowerCase() === "3d models",
       ),
     ).toHaveLength(7);
-    expect(packageCount(BUNDLED_PRODUCTS)).toBe(5);
+    expect(packageCount(BUNDLED_PRODUCTS)).toBe(6);
     expect(PROJECT_CATEGORIES).toHaveLength(7);
   });
 

@@ -107,6 +107,17 @@ export const BUNDLED_DEVICE_MODELS: DeviceModel[] = [
     transports: ["classic-bt", "wifi-ap", "wifi-sta", "http", "websocket"],
   },
   {
+    id: "obstacle-avoidance-car",
+    displayName: "Obstacle Avoidance Car",
+    repo: "Genum_OBSTACLE_AVOIDANCE_CAR",
+    fwName: "Obstacle Avoidance Car",
+    fwVersion: "0.0.0.1",
+    btName: "OBS_US_CAR",
+    apSsid: null,
+    apIp: null,
+    transports: ["classic-bt"],
+  },
+  {
     id: "smart-dustbin",
     displayName: "Smart Dustbin",
     repo: "Genum_SMART_DUSTBIN",

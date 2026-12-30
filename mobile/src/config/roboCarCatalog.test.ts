@@ -26,6 +26,7 @@ describe("TOKEN_TO_MODE_ID", () => {
       "MAN",
       "AUTO",
       "2WD1M",
+      "GSTR_CNTRL",
     ];
     for (const t of tokens) {
       expect(TOKEN_TO_MODE_ID[t]).toBeDefined();
@@ -55,8 +56,8 @@ describe("MODE_NAMES", () => {
 });
 
 describe("LOCAL_CAR_MODES", () => {
-  it("exposes exactly 7 modes", () => {
-    expect(LOCAL_CAR_MODES).toHaveLength(7);
+  it("exposes exactly 8 modes", () => {
+    expect(LOCAL_CAR_MODES).toHaveLength(8);
   });
 
   it("every mode has a unique id", () => {
@@ -79,7 +80,7 @@ describe("LOCAL_CAR_MODES", () => {
 
   it("every mode has a deviceIndex in the firmware cycle", () => {
     const idxs = LOCAL_CAR_MODES.map((m) => m.deviceIndex);
-    expect(idxs.sort()).toEqual([0, 2, 3, 4, 5, 6, 8]);
+    expect(idxs.sort((a, b) => a - b)).toEqual([0, 2, 3, 4, 5, 6, 8, 9]);
   });
 });
 
@@ -136,13 +137,13 @@ describe("nextMode", () => {
 });
 
 describe("REMOTE_MODE_ORDER", () => {
-  it("has exactly 9 entries", () => {
-    expect(REMOTE_MODE_ORDER).toHaveLength(9);
+  it("has exactly 10 entries", () => {
+    expect(REMOTE_MODE_ORDER).toHaveLength(10);
   });
 
-  it("starts with 4WD4M and ends with 2WD1M", () => {
+  it("starts with 4WD4M and ends with GSTR_CNTRL", () => {
     expect(REMOTE_MODE_ORDER[0]).toBe("4WD4M");
-    expect(REMOTE_MODE_ORDER[8]).toBe("2WD1M");
+    expect(REMOTE_MODE_ORDER[9]).toBe("GSTR_CNTRL");
   });
 
   it("every entry has a name in MODE_NAMES", () => {
@@ -162,7 +163,8 @@ describe("nextRemoteModeToken", () => {
     expect(nextRemoteModeToken("MAN")).toBe("AUTO");
     expect(nextRemoteModeToken("AUTO")).toBe("ESP_CLI");
     expect(nextRemoteModeToken("ESP_CLI")).toBe("2WD1M");
-    expect(nextRemoteModeToken("2WD1M")).toBe("4WD4M");
+    expect(nextRemoteModeToken("2WD1M")).toBe("GSTR_CNTRL");
+    expect(nextRemoteModeToken("GSTR_CNTRL")).toBe("4WD4M");
   });
 
   it("is case-insensitive", () => {
@@ -200,8 +202,12 @@ describe("nextCyclableToken (U-113 P1 — the GONE-aware rotate cycle)", () => {
     expect(nextCyclableToken("AUTO", (t) => GONE_ON_4WD4M.has(t))).toBe(
       "2WD1M",
     );
-    // 2WD1M wraps past BOTH gone tokens back to 4WD4M.
+    // 2WD1M advances to GSTR_CNTRL (not marked GONE by this predicate).
     expect(nextCyclableToken("2WD1M", (t) => GONE_ON_4WD4M.has(t))).toBe(
+      "GSTR_CNTRL",
+    );
+    // GSTR_CNTRL wraps back to 4WD4M.
+    expect(nextCyclableToken("GSTR_CNTRL", (t) => GONE_ON_4WD4M.has(t))).toBe(
       "4WD4M",
     );
   });

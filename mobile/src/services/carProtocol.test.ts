@@ -677,9 +677,10 @@ describe("parseTelemetryLine", () => {
 describe("A-7 / R-10 car-truth availability resolution", () => {
   it("defaults unreported tokens: only 2WD1M, 4WD4M and AUTO are built", () => {
     expect(isTokenComingSoon("PATH", {})).toBe(true);
-    expect(isTokenComingSoon("OBS_US", {})).toBe(true);
+    expect(isTokenComingSoon("OBS_US", {})).toBe(false);
     expect(isTokenComingSoon("OBS_IR", {})).toBe(true);
     expect(isTokenComingSoon("MAN", {})).toBe(true);
+    expect(isTokenComingSoon("GSTR_CNTRL", {})).toBe(true);
     expect(isTokenComingSoon("MYSTERY_MODE", {})).toBe(false);
     expect(isTokenComingSoon("BT", {})).toBe(false);
     expect(isTokenComingSoon("4WD4M", {})).toBe(false);
@@ -855,7 +856,7 @@ describe("isCompleteJsonObject", () => {
 });
 
 describe("fleet mode-cycle order (roboCarCatalog REMOTE_MODE_ORDER)", () => {
-  it("advances through the 9 firmware modes in remote scroll order and wraps", () => {
+  it("advances through the 10 fleet order tokens in remote scroll order and wraps", () => {
     expect(nextRemoteModeToken("4WD4M")).toBe("ESP_SER");
     expect(nextRemoteModeToken("ESP_SER")).toBe("PATH");
     expect(nextRemoteModeToken("PATH")).toBe("OBS_US");
@@ -864,7 +865,8 @@ describe("fleet mode-cycle order (roboCarCatalog REMOTE_MODE_ORDER)", () => {
     expect(nextRemoteModeToken("MAN")).toBe("AUTO");
     expect(nextRemoteModeToken("AUTO")).toBe("ESP_CLI");
     expect(nextRemoteModeToken("ESP_CLI")).toBe("2WD1M");
-    expect(nextRemoteModeToken("2WD1M")).toBe("4WD4M");
+    expect(nextRemoteModeToken("2WD1M")).toBe("GSTR_CNTRL");
+    expect(nextRemoteModeToken("GSTR_CNTRL")).toBe("4WD4M");
   });
 
   it("is canonical-token based: unknown tokens roll forward from the head", () => {

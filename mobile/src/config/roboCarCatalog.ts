@@ -20,6 +20,7 @@ export type CarModeId =
   | "obstacle-us" // Obstacle Avoidance — Ultrasonic
   | "obstacle-ir" // Obstacle Avoidance — IR
   | "path-follow" // Path Following — IR
+  | "gstr-cntrl" // Gesture Control — planned
   | "rf-manual"; // Manual — RF
 
 export type ControlKind =
@@ -67,9 +68,9 @@ export interface CarMode {
  * here because the remote performs that mode, not the car.
  */
 export const PLANNED_MODE_IDS: readonly CarModeId[] = [
-  "obstacle-us",
   "obstacle-ir",
   "path-follow",
+  "gstr-cntrl",
   "rf-manual",
 ];
 
@@ -166,13 +167,13 @@ export const LOCAL_CAR_MODES: CarMode[] = [
     car: "Obstacle Avoider",
     wheel: "2/4 × BO motors",
     steering: "Skid-steer",
-    sensors: ["HC-SR04 / ultrasonic"],
-    transport: ["ble", "wifi", "classic-bt"],
+    sensors: ["3 × HC-SR04 ultrasonic (left, center, right)"],
+    transport: ["classic-bt"],
     remoteWith: "ESP REMOTE",
     controls: ["start-stop"],
     requiresConnection: true,
-    isPlanned: true,
-    blurb: "Runs autonomous obstacle avoidance using an ultrasonic sensor.",
+    blurb:
+      "Arduino Uno car with three HC-SR04 sensors, HC-06 Classic Bluetooth (OBS_US_CAR) and no Wi-Fi. Autonomous obstacle avoidance; OLED optional and not yet tested.",
   },
   {
     id: "obstacle-ir",
@@ -207,6 +208,23 @@ export const LOCAL_CAR_MODES: CarMode[] = [
     blurb: "Follows an IR-detected line or path autonomously.",
   },
   {
+    id: "gstr-cntrl",
+    name: "Gesture Control — GSTR_CNTRL",
+    token: "GSTR_CNTRL",
+    deviceIndex: 9,
+    car: "Gesture Car",
+    wheel: "2/4 × BO motors",
+    steering: "Skid-steer",
+    sensors: [],
+    transport: ["classic-bt"],
+    remoteWith: "ESP REMOTE",
+    controls: ["start-stop"],
+    requiresConnection: true,
+    isPlanned: true,
+    blurb:
+      "Planned gesture-controlled mode for the Arduino Uno obstacle-avoidance car over Classic Bluetooth; gesture sensor and deck are TBD.",
+  },
+  {
     id: "rf-manual",
     name: "Manual — RF",
     token: "MAN",
@@ -234,6 +252,7 @@ export const TOKEN_TO_MODE_ID: Record<string, CarModeId> = {
   MAN: "rf-manual",
   AUTO: "self-balancing",
   "2WD1M": "2wd1m",
+  GSTR_CNTRL: "gstr-cntrl",
 };
 
 // Map from mode token to remote OLED display name (state.cpp MODE_NAMES[])
@@ -250,6 +269,7 @@ export const MODE_NAMES: Record<string, string> = {
   AUTO: "Autonomous",
   ESP_CLI: "EspWebClient",
   "2WD1M": "2WD1M",
+  GSTR_CNTRL: "GestureControl",
 };
 
 // -------------------------------------------------------------------
@@ -290,6 +310,7 @@ export const REMOTE_MODE_ORDER = [
   "AUTO",
   "ESP_CLI",
   "2WD1M",
+  "GSTR_CNTRL",
 ] as const;
 
 function remoteOrderIndex(token: string): number {

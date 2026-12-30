@@ -35,16 +35,16 @@ describe("release version parity (app.json <-> src/config/site.ts)", () => {
   });
 });
 
-describe("robo-car catalogue parity (7 modes from the ESP32 remote firmware)", () => {
-  it("exposes exactly the 7 firmware modes", () => {
-    expect(LOCAL_CAR_MODES.length).toBe(7);
+describe("robo-car catalogue parity (8 modes: fleet + GSTR_CNTRL)", () => {
+  it("exposes exactly the 8 catalogue modes", () => {
+    expect(LOCAL_CAR_MODES.length).toBe(8);
   });
 
   it("has unique ids and uppercase tokens", () => {
     const ids = LOCAL_CAR_MODES.map((m) => m.id);
     const tokens = LOCAL_CAR_MODES.map((m) => m.token);
-    expect(new Set(ids).size).toBe(7);
-    expect(new Set(tokens).size).toBe(7);
+    expect(new Set(ids).size).toBe(8);
+    expect(new Set(tokens).size).toBe(8);
     for (const token of tokens) {
       expect(token).toMatch(/^[A-Z0-9_]+$/);
     }

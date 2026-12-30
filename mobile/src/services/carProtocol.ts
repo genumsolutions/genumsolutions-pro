@@ -480,9 +480,9 @@ export type ModeAvailReport = "LIVE" | "WIP" | "CS" | "GONE";
  */
 export const FALLBACK_STUB_TOKENS: ReadonlySet<string> = new Set([
   "PATH",
-  "OBS_US",
   "OBS_IR",
   "MAN",
+  "GSTR_CNTRL",
 ]);
 
 /**

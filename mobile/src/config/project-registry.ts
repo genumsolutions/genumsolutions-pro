@@ -145,25 +145,48 @@ export const PROJECT_REGISTRY: RegistryProject[] = [
   },
 
   // ------------------------------------------------------------------
-  // Robo Car - coming soon (planned modes / cars, no firmware yet)
+  // Robo Car - built package: Obstacle Avoidance Car (Arduino Uno)
   // ------------------------------------------------------------------
   {
     id: "obstacle-avoidance-us",
     name: "Obstacle-Avoidance Car — Ultrasonic",
     category: "robocar",
-    status: "coming-soon",
-    sourceFolder: "",
+    status: "built",
+    sourceFolder: "Genum_OBSTACLE_AVOIDANCE_CAR",
+    productId: "obstacle-avoidance-us",
     modes: ["obstacle-us"],
     summary:
-      "Runs autonomous obstacle avoidance with an HC-SR04 ultrasonic sensor. Planned mode OBS_US.",
+      "Arduino Uno car with three HC-SR04 ultrasonic sensors, HC-06 Classic Bluetooth (OBS_US_CAR) and a 4-motor L298N drive. Manual 4WD4M or autonomous OBS_US; next planned mode GSTR_CNTRL. No Wi-Fi; OLED optional and not yet tested.",
     materials: [
-      "ESP32 Dev Module",
+      "Arduino Uno",
+      "HC-06 Bluetooth module",
       "L298N motor driver",
-      "2WD chassis",
-      "2 × BO/brushed motors",
-      "HC-SR04 ultrasonic sensor",
-      "1.3 inch SH1106 OLED (I2C)",
-      "Li-ion battery pack",
+      "4 × BO/brushed motors",
+      "3 × HC-SR04 ultrasonic sensors",
+      "Passive buzzer",
+      "Mode switch push button",
+      "Battery pack",
+    ],
+  },
+
+  // ------------------------------------------------------------------
+  // Robo Car - coming soon (planned modes / cars, no firmware yet)
+  // ------------------------------------------------------------------
+  {
+    id: "gesture-control-car",
+    name: "Gesture Control Car — GSTR_CNTRL",
+    category: "robocar",
+    status: "coming-soon",
+    sourceFolder: "",
+    modes: ["gstr-cntrl"],
+    summary:
+      "Planned gesture-controlled mode for the Obstacle Avoidance Car platform. Gesture sensor hardware and deck are not selected yet.",
+    materials: [
+      "Arduino Uno",
+      "HC-06 Bluetooth module",
+      "L298N motor driver",
+      "4 × BO/brushed motors",
+      "Gesture sensor (TBD)",
     ],
   },
   {
@@ -218,25 +241,6 @@ export const PROJECT_REGISTRY: RegistryProject[] = [
       "L298N motor driver",
       "2WD chassis",
       "2 × BO/brushed motors",
-    ],
-  },
-  {
-    id: "arduino-multimode-robot-car",
-    name: "Arduino Multimode Car",
-    category: "robocar",
-    status: "coming-soon",
-    sourceFolder: "",
-    modes: [],
-    summary:
-      "One Arduino Uno build that switches between Bluetooth, obstacle avoidance and learning modes.",
-    materials: [
-      "Arduino Uno",
-      "L298N motor driver",
-      "Bluetooth HC-05 module",
-      "HC-SR04 ultrasonic sensor",
-      "2WD chassis",
-      "2 × BO/brushed motors",
-      "Battery holder",
     ],
   },
 

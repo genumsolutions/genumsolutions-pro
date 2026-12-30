@@ -64,7 +64,7 @@ describe("PROJECT_REGISTRY", () => {
   });
 
   it("covers every planned robo-car mode as a coming-soon stub", () => {
-    const planned = ["obstacle-us", "obstacle-ir", "path-follow", "rf-manual"];
+    const planned = ["gstr-cntrl", "obstacle-ir", "path-follow", "rf-manual"];
     for (const mode of planned) {
       const hit = comingSoonProjects().some(
         (p) => p.category === "robocar" && p.modes.includes(mode),
