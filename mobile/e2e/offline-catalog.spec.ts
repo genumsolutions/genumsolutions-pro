@@ -1,6 +1,6 @@
 // =====================================================================
 // e2e/offline-catalog.spec.ts — the non-retail inventory (2 3D models +
-// 5 project packages) is what the bundled fallback is FOR.
+// 6 project packages) is what the bundled fallback is FOR.
 //
 // Those seven rows exist only in the `products` table: the owner creates
 // them through the admin panel and MakerWorld link-import. Until the
@@ -67,6 +67,7 @@ const PACKAGES = [
   "Self-Balancing Car",
   "ESP32 Remote Controller",
   "Smart Dustbin",
+  "Obstacle-Avoidance Car — Ultrasonic",
 ];
 
 test.describe("Offline catalog: project packages", () => {
@@ -95,8 +96,8 @@ test.describe("Offline catalog: project packages", () => {
     // The filter's count comes from the packages themselves, so it proves
     // `projectCategory` survived the snapshot (a package with no category
     // would not be listed at all).
-    const dropdown = visMatch(page, /^All categories \(5\)$/);
-    await expect(dropdown, "expected 5 filtered packages").toBeVisible();
+    const dropdown = visMatch(page, /^All categories \(6\)$/);
+    await expect(dropdown, "expected 6 filtered packages").toBeVisible();
     await capture(page, "offline-projects");
 
     // Filtering by a bundled project category keeps exactly the packages the
@@ -108,6 +109,7 @@ test.describe("Offline catalog: project packages", () => {
       "4WD4M Car",
       "2WD1M Car",
       "Self-Balancing Car",
+      "Obstacle-Avoidance Car — Ultrasonic",
     ]) {
       await expect(
         visMatch(page, new RegExp(`^${name}$`)),

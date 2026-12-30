@@ -11,9 +11,9 @@
 // failed or empty read used to yield [], which made About's live-stats block
 // vanish. The website falls back to these same products, so bundling them
 // keeps the two surfaces reporting identical numbers offline
-// (55 components / 7 3D models / 5 project packages / 7 categories).
+// (55 components / 7 3D models / 6 project packages / 7 categories).
 //
-// Source: genumsolutions-website/lib/catalog-data.ts (67 products,
+// Source: genumsolutions-website/lib/catalog-data.ts (68 products,
 // including the snapshotted models and packages in catalog-extras-data.ts).
 // =====================================================================
 import type { Product } from "../types";
@@ -2215,14 +2215,10 @@ export const BUNDLED_PRODUCTS: Product[] = [
     id: "obstacle-avoidance-us",
     name: "Obstacle-Avoidance Car — Ultrasonic",
     category: "Robot Cars",
-    projectCategory: "Robo Car",
     price: 0,
     priceLabel: "Request quote",
     sku: "GEN-OBSUSCAR",
     productType: "Project package",
-    inventoryType: "Catalog",
-    active: true,
-    badge: "obstacle-us",
     note: "Arduino Uno car with 3 ultrasonic sensors and Classic Bluetooth only (OBS_US_CAR). OBS_US firmware available; OLED optional and not yet tested.",
     description:
       "Arduino Uno obstacle-avoidance car built from the GENUM UNO reference project. Three HC-SR04 ultrasonic sensors (left, center, right) with an L298N 4-motor drive, HC-06 Classic Bluetooth only, passive buzzer and mode switch button. Drive manually in 4WD4M mode or run autonomous OBS_US obstacle avoidance. No Wi-Fi. GSTR_CNTRL is the next planned mode. OLED is not part of the tested hardware yet.",
@@ -2233,6 +2229,9 @@ export const BUNDLED_PRODUCTS: Product[] = [
     stock: 0,
     delivery: "Ships in 1–2 working days",
     color: "from-[#dce8ff] to-[#7e9ff2]",
+    inventoryType: "Catalog",
+    active: true,
+    badge: "obstacle-us",
     projectOverview:
       "An Arduino Uno robot car with three HC-SR04 ultrasonic sensors, HC-06 Classic Bluetooth (device name OBS_US_CAR) and a 4-motor L298N drive. The reference obstacle-avoidance logic is ported to the GENUM fleet protocol (4WD4M manual, OBS_US autonomous, CAPS/STATE telemetry). Classic Bluetooth only, no Wi-Fi.",
     objectives: [
@@ -2285,5 +2284,6 @@ export const BUNDLED_PRODUCTS: Product[] = [
     videoUrl: "",
     maintenanceNotes:
       "OLED optional (0.9 inch or 1.3 inch I2C) not tested yet; Uno I2C A4/A5 conflicts with the left ultrasonic pins. Planned next mode: GSTR_CNTRL (gesture sensor TBD).",
+    projectCategory: "Robo Car",
   },
 ];

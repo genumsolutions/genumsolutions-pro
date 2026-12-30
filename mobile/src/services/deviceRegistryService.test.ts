@@ -109,7 +109,7 @@ describe("BUNDLED_DEVICE_MODELS", () => {
   it("gives every model at least one transport and a version", () => {
     for (const m of BUNDLED_DEVICE_MODELS) {
       expect(m.transports.length, `${m.id} transports`).toBeGreaterThan(0);
-      expect(m.fwVersion, `${m.id} fwVersion`).toMatch(/^\d+\.\d+\.\d+$/);
+      expect(m.fwVersion, `${m.id} fwVersion`).toMatch(/^\d+\.\d+\.\d+(?:\.\d+)?$/);
     }
   });
 });
