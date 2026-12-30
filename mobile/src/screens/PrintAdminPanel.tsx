@@ -1419,6 +1419,7 @@ export default function PrintAdminPanel({
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={true}
+              className="grow-0 shrink-0"
               contentContainerStyle={{ gap: 8 }}
             >
               {PRINT_QUOTE_STATUSES.map((status) => (

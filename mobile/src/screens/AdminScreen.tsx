@@ -5191,7 +5191,7 @@ function UsersSection({
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={true}
-              className="mb-3"
+              className="mb-3 grow-0 shrink-0"
               contentContainerStyle={{ gap: 8, paddingRight: 8 }}
             >
               {filteredUsers.slice(0, 20).map((u) => (

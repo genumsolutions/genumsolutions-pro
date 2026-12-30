@@ -41,6 +41,7 @@ export function UserFilterChips({
       ref={scrollRef}
       horizontal
       showsHorizontalScrollIndicator={true}
+      className="grow-0 shrink-0"
       contentContainerStyle={{ gap: 6, paddingHorizontal: 12, paddingVertical: 8 }}
       maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
       onContentSizeChange={() => {
