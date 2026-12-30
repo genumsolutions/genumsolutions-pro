@@ -42,6 +42,9 @@ import PrintAdminPanel, {
   PrintSectionTabs,
   type PrintAdminSection,
 } from "./PrintAdminPanel";
+import AdminCarModesList from "../components/admin/AdminCarModesList";
+import AdminProjectCategoriesList from "../components/admin/AdminProjectCategoriesList";
+import AdminNewsletterList from "../components/admin/AdminNewsletterList";
 // 2026-11-14 (owner: "i dont like the split screen of the admin dashboards
 // tabs contents"): the tab pager is gone. Tabs are no longer pages in a
 // swipeable filmstrip — one tab renders at a time, full width, in normal
@@ -248,6 +251,9 @@ function AdminConsole() {
   const [ordersSection, setOrdersSection] = useState<"Orders" | "Finance">(
     "Orders",
   );
+  const [projectsSection, setProjectsSection] = useState<
+    "Project packages" | "Car modes" | "Project categories"
+  >("Project packages");
   const [contentSection, setContentSection] = useState<
     "Services" | "Journal" | "Content"
   >("Services");
@@ -1482,20 +1488,32 @@ function AdminConsole() {
       case "Projects":
         return (
           <Sub>
-            <ProjectTab
-              title="Projects"
-              products={products.filter(isProjectPackage)}
-              catalogProducts={products}
-              editing={editingProject}
-              onChange={setEditingProject}
-              onEdit={setEditingProject}
-              onNew={() => setEditingProject(blankProjectProduct())}
-              onSaveProduct={saveProduct}
-              saveSaving={saveSaving}
-              canDelete={canDelete}
-              onDelete={handleDeleteProduct}
-              onToggleActive={(p) => void handleToggleProductActive(p)}
+            <AdminSubTabs
+              items={["Project packages", "Car modes", "Project categories"] as const}
+              value={projectsSection}
+              onChange={setProjectsSection}
+              label="Project sections"
             />
+            {projectsSection === "Project packages" ? (
+              <ProjectTab
+                title="Projects"
+                products={products.filter(isProjectPackage)}
+                catalogProducts={products}
+                editing={editingProject}
+                onChange={setEditingProject}
+                onEdit={setEditingProject}
+                onNew={() => setEditingProject(blankProjectProduct())}
+                onSaveProduct={saveProduct}
+                saveSaving={saveSaving}
+                canDelete={canDelete}
+                onDelete={handleDeleteProduct}
+                onToggleActive={(p) => void handleToggleProductActive(p)}
+              />
+            ) : null}
+            {projectsSection === "Car modes" ? <AdminCarModesList /> : null}
+            {projectsSection === "Project categories" ? (
+              <AdminProjectCategoriesList />
+            ) : null}
           </Sub>
         );
       case "Content":
@@ -6737,15 +6755,54 @@ function MessagesTab({
   onMarkReplied: (id: string) => void;
 }) {
   const [preview, setPreview] = useState<AdminMessage | null>(null);
+  const [section, setSection] = useState<"Messages" | "Newsletter">("Messages");
+  if (section === "Newsletter") {
+    return (
+      <View className="flex-1">
+        <View className="flex-row gap-2 border-b border-line bg-card px-4 py-2">
+          {(["Messages", "Newsletter"] as const).map((s) => (
+            <Pressable
+              key={s}
+              onPress={() => setSection(s)}
+              className={`rounded-full px-3 py-1.5 ${section === s ? "bg-navy" : "border border-line bg-card"}`}
+            >
+              <Text
+                className={`text-xs font-bold ${section === s ? "text-white" : "text-muted"}`}
+              >
+                {s}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+        <AdminNewsletterList />
+      </View>
+    );
+  }
   return (
-    <ScrollView
-      className="flex-1"
-      contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
-    >
-      <View className="mb-3">
-        <Text className="font-display text-2xl font-bold tracking-tight text-ink">
-          Messages ({total})
-        </Text>
+    <View className="flex-1">
+      <View className="flex-row gap-2 border-b border-line bg-card px-4 py-2">
+        {(["Messages", "Newsletter"] as const).map((s) => (
+          <Pressable
+            key={s}
+            onPress={() => setSection(s)}
+            className={`rounded-full px-3 py-1.5 ${section === s ? "bg-navy" : "border border-line bg-card"}`}
+          >
+            <Text
+              className={`text-xs font-bold ${section === s ? "text-white" : "text-muted"}`}
+            >
+              {s}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
+      >
+        <View className="mb-3">
+          <Text className="font-display text-2xl font-bold tracking-tight text-ink">
+            Messages ({total})
+          </Text>
         <View className="mt-2 flex-row flex-wrap gap-2">
           {(["", "new", "replied"] as const).map((s) => (
             <Pressable
@@ -6869,7 +6926,8 @@ function MessagesTab({
           </Pressable>
         </Modal>
       )}
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 
