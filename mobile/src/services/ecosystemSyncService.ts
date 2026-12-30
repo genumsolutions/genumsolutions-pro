@@ -1,6 +1,6 @@
 // =====================================================================
 // ecosystemSyncService — shared, offline-first access to the Phase 2
-// additive tables: user_preferences, control_profiles, device_logs,
+// additive tables: user_preferences, robot_user_settings, device_logs,
 // admin_overrides. Follows the carProfileService pattern: local
 // AsyncStorage cache first, Supabase when online, never blocks the UI.
 // =====================================================================
@@ -66,7 +66,7 @@ export async function saveUserPreferences(preferences: Record<string, unknown>):
   }
 }
 
-// ---------- control_profiles ----------
+// ---------- robot_user_settings (consolidated from control_profiles) ----------
 export type ControlProfile = {
   profileKey: string;
   settings: Record<string, unknown>;
@@ -81,14 +81,14 @@ export async function fetchControlProfile(profileKey: string): Promise<{ data: C
     const userId = await currentUserId();
     if (!userId) return { data: found, offline: true };
     const { data, error } = await supabase
-      .from("control_profiles")
-      .select("profile_key, settings, updated_at")
+      .from("robot_user_settings")
+      .select("robot_id, settings, updated_at")
       .eq("user_id", userId)
-      .eq("profile_key", profileKey)
+      .eq("robot_id", profileKey)
       .maybeSingle();
     if (error || !data) return { data: found, offline: error ? true : false };
     const next: ControlProfile = {
-      profileKey: data.profile_key as string,
+      profileKey: data.robot_id as string,
       settings: (data.settings as Record<string, unknown>) || {},
       updatedAt: Date.parse(data.updated_at as string) || Date.now(),
     };
@@ -112,9 +112,9 @@ export async function saveControlProfile(profileKey: string, settings: Record<st
   try {
     const userId = await currentUserId();
     if (!userId) return { ok: false, offline: true };
-    const { error } = await supabase.from("control_profiles").upsert(
-      { user_id: userId, profile_key: profileKey, settings, updated_at: new Date().toISOString() },
-      { onConflict: "user_id,profile_key" },
+    const { error } = await supabase.from("robot_user_settings").upsert(
+      { user_id: userId, robot_id: profileKey, robot_name: profileKey, settings, updated_at: new Date().toISOString() },
+      { onConflict: "user_id,robot_id" },
     );
     if (error) return { ok: false };
     return { ok: true };

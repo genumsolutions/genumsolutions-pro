@@ -255,7 +255,7 @@ function AdminConsole() {
     "Project packages" | "Car modes" | "Project categories"
   >("Project packages");
   const [contentSection, setContentSection] = useState<
-    "Services" | "Journal" | "Content"
+    "Services" | "Pricing" | "Settings" | "Journal" | "Categories" | "Tags" | "Home copy"
   >("Services");
   // U-2026-12-28: admin Users tab redesigned to 3 sub-tabs (Users, Robot
   // Profiles, Logs) to align with the User Preferences page (Projects ->
@@ -525,7 +525,9 @@ function AdminConsole() {
     ((tab === "Electronic Products" || tab === "3D Products") &&
       editingProduct != null) ||
     (tab === "Projects" && editingProject != null) ||
-    (tab === "Content" && (editingService != null || journalOpen)) ||
+    (tab === "Content" &&
+      ((contentSection === "Services" && editingService != null) ||
+        (contentSection === "Journal" && journalOpen))) ||
     (tab === "Settings" && settingsEditing);
 
   useEffect(() => {
@@ -548,7 +550,11 @@ function AdminConsole() {
         setEditingProject(null);
         return true; // consumed
       }
-      if (tab === "Content" && (editingService != null || journalOpen)) {
+      if (
+        tab === "Content" &&
+        ((contentSection === "Services" && editingService != null) ||
+          (contentSection === "Journal" && journalOpen))
+      ) {
         setEditingService(null);
         setJournalOpen(false);
         return true; // consumed
@@ -1520,12 +1526,12 @@ function AdminConsole() {
         return (
           <Sub>
             <AdminSubTabs
-              items={["Services", "Journal", "Content"] as const}
+              items={["Services", "Pricing", "Settings", "Journal", "Categories", "Tags", "Home copy"] as const}
               value={contentSection}
               onChange={setContentSection}
               label="Content sections"
             />
-            {contentSection === "Services" ? (
+            {(contentSection === "Services" || contentSection === "Pricing" || contentSection === "Settings") ? (
             <ServicesTab
               services={services}
               editing={editingService}
@@ -1537,11 +1543,13 @@ function AdminConsole() {
               canDelete={canDelete}
               onDelete={handleDeleteService}
               onToggleActive={(s) => void handleToggleServiceActive(s)}
+              section={contentSection as "Services" | "Pricing" | "Settings"}
             />
             ) : null}
-            {contentSection === "Journal" ? (
+            {(contentSection === "Journal" || contentSection === "Categories" || contentSection === "Tags") ? (
             <JournalTab
               journals={journals}
+              section={contentSection as "Journal" | "Categories" | "Tags"}
               editorOpen={journalOpen}
               editId={journalEditId}
               tag={journalTag}
@@ -1569,7 +1577,7 @@ function AdminConsole() {
               onCancel={() => setJournalOpen(false)}
             />
             ) : null}
-            {contentSection === "Content" ? (
+            {contentSection === "Home copy" ? (
             <ContentTab
               siteContent={siteContent}
               contentTitle={contentTitle}
@@ -4371,6 +4379,7 @@ function ServicesTab({
   onDelete,
   onToggleActive,
   saveSaving,
+  section = "Services",
 }: {
   services: AdminService[];
   editing: AdminService | null;
@@ -4382,6 +4391,7 @@ function ServicesTab({
   onDelete: (id: string) => void;
   onToggleActive: (s: AdminService) => void;
   saveSaving: boolean;
+  section?: "Services" | "Pricing" | "Settings";
 }) {
   const [preview, setPreview] = useState<AdminService | null>(null);
   const [query, setQuery] = useState("");
@@ -4420,6 +4430,97 @@ function ServicesTab({
           saving={saveSaving}
         />
       </View>
+    );
+  }
+
+  if (section === "Pricing") {
+    return (
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
+      >
+        <Text className="font-display text-2xl font-bold tracking-tight text-ink">
+          Service pricing
+        </Text>
+        <Text className="mt-1 text-xs text-muted">
+          Every service public price label, grouped by category.
+        </Text>
+        {services.length === 0 ? (
+          <Text className="py-8 text-center text-sm text-muted">
+            No services yet.
+          </Text>
+        ) : (
+          <View className="mt-3">
+            {services.map((s) => (
+              <View
+                key={s.id}
+                className="flex-row items-center justify-between border-b border-line py-3"
+              >
+                <View className="min-w-0 flex-1">
+                  <Text className="text-sm font-bold text-ink" numberOfLines={1}>
+                    {s.name}
+                  </Text>
+                  <Text className="text-xs text-muted">{s.category}</Text>
+                </View>
+                <Text className="shrink-0 text-sm font-black text-navy">
+                  {s.priceLabel || "Request quote"}
+                </Text>
+              </View>
+            ))}
+          </View>
+        )}
+      </ScrollView>
+    );
+  }
+
+  if (section === "Settings") {
+    const activeCount = services.filter((s) => s.active).length;
+    const cats = Array.from(
+      new Set(services.map((s) => s.category).filter(Boolean)),
+    );
+    return (
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
+      >
+        <Text className="font-display text-2xl font-bold tracking-tight text-ink">
+          Service settings
+        </Text>
+        <Text className="mt-1 text-xs text-muted">
+          Visibility and category counts. Edit a service to change its details.
+        </Text>
+        <View className="mt-4 flex-row gap-3">
+          <View className="flex-1 rounded-xl border border-line p-3">
+            <Text className="text-xs font-black uppercase tracking-widest text-muted">
+              Visible
+            </Text>
+            <Text className="mt-1 text-2xl font-bold text-navy">
+              {activeCount} / {services.length}
+            </Text>
+          </View>
+          <View className="flex-1 rounded-xl border border-line p-3">
+            <Text className="text-xs font-black uppercase tracking-widest text-muted">
+              Categories
+            </Text>
+            <Text className="mt-1 text-2xl font-bold text-navy">
+              {cats.length}
+            </Text>
+          </View>
+        </View>
+        <View className="mt-4">
+          {cats.map((cat) => (
+            <View
+              key={cat}
+              className="flex-row items-center justify-between border-b border-line py-2"
+            >
+              <Text className="text-sm font-bold text-ink">{cat}</Text>
+              <Text className="text-sm text-muted">
+                {services.filter((s) => s.category === cat).length}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </ScrollView>
     );
   }
 
@@ -5585,6 +5686,7 @@ function formatNPR(amount: number): string {
 
 function JournalTab({
   journals,
+  section = "Journal",
   editorOpen,
   editId,
   tag,
@@ -5610,6 +5712,7 @@ function JournalTab({
   saving,
 }: {
   journals: AdminJournalPost[];
+  section?: "Journal" | "Categories" | "Tags";
   editorOpen: boolean;
   editId: string;
   tag: string;
@@ -5640,6 +5743,90 @@ function JournalTab({
     // Editing a post should land you at the data fields, not leave the list in view.
     if (editorOpen) scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, [editorOpen]);
+  if (section === "Categories") {
+    const counts = new Map<string, number>();
+    for (const p of journals) {
+      const key = (p.tag.split("·")[0] || "").trim() || "Uncategorised";
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    const cats = Array.from(counts.entries()).sort(([a], [b]) =>
+      a.localeCompare(b),
+    );
+    return (
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
+      >
+        <Text className="font-display text-2xl font-bold tracking-tight text-ink">
+          Journal categories ({cats.length})
+        </Text>
+        <Text className="mt-1 text-xs text-muted">
+          Derived from the segment before "·" in each post tag.
+        </Text>
+        {cats.length === 0 ? (
+          <Text className="py-8 text-center text-sm text-muted">
+            No categories yet.
+          </Text>
+        ) : (
+          <View className="mt-3">
+            {cats.map(([name, count]) => (
+              <View
+                key={name}
+                className="flex-row items-center justify-between border-b border-line py-2"
+              >
+                <Text className="text-sm font-bold text-ink">{name}</Text>
+                <Text className="text-sm text-muted">
+                  {count} post{count === 1 ? "" : "s"}
+                </Text>
+              </View>
+            ))}
+          </View>
+        )}
+      </ScrollView>
+    );
+  }
+
+  if (section === "Tags") {
+    const counts = new Map<string, number>();
+    for (const p of journals) {
+      const key = p.tag.trim() || "Uncategorised";
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    const tags = Array.from(counts.entries()).sort(([a], [b]) =>
+      a.localeCompare(b),
+    );
+    return (
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
+      >
+        <Text className="font-display text-2xl font-bold tracking-tight text-ink">
+          Journal tags ({tags.length})
+        </Text>
+        <Text className="mt-1 text-xs text-muted">
+          Every tag currently used by a journal post.
+        </Text>
+        {tags.length === 0 ? (
+          <Text className="py-8 text-center text-sm text-muted">
+            No tags yet.
+          </Text>
+        ) : (
+          <View className="mt-3">
+            {tags.map(([name, count]) => (
+              <View
+                key={name}
+                className="flex-row items-center justify-between border-b border-line py-2"
+              >
+                <Text className="text-sm font-bold text-ink">{name}</Text>
+                <Text className="text-sm text-muted">{count}</Text>
+              </View>
+            ))}
+          </View>
+        )}
+      </ScrollView>
+    );
+  }
+
   return (
     <>
       <ScrollView

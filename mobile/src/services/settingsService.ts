@@ -10,7 +10,7 @@
 //     'system' | 'light' | 'dark', so map at this boundary: the app's
 //     'dark' ↔ the canonical 'dim', and any legacy 'system' reads as
 //     'dark'. Never store 'system'/'dark' in the DB.
-//   • user_settings.settings    — a JSONB bag for arbitrary per-user
+//   • user_preferences.preferences — a JSONB bag for arbitrary per-user
 //     preferences (e.g. robot command keywords, notification quirks).
 //     The website mirrors the same rows via /api/user-settings, so a
 //     preference set here shows up on the website and vice versa.
@@ -97,15 +97,15 @@ export async function syncOnSignIn(
     await AsyncStorage.setItem(THEME_CACHE_KEY, mode);
     applyTheme(mode);
     const settingsResult = await supabase
-      .from("user_settings")
-      .select("settings")
+      .from("user_preferences")
+      .select("preferences")
       .eq(
         "user_id",
         (await supabase.auth.getUser().then((r) => r.data.user?.id)) ?? "",
       )
       .maybeSingle();
-    if (settingsResult.error || !settingsResult.data?.settings) return;
-    cacheSettings(settingsResult.data.settings as UserSettings);
+    if (settingsResult.error || !settingsResult.data?.preferences) return;
+    cacheSettings(settingsResult.data.preferences as UserSettings);
   } catch {
     /* offline or not configured — local values stay authoritative */
   }
