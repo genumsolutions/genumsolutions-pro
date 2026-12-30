@@ -9,7 +9,7 @@
 // Every read/write goes through printAdminService; the print_* tables grant
 // staff writes, and approval stays admin-only in the UI (RLS is looser).
 // =====================================================================
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -235,8 +235,20 @@ export function PrintSectionTabs({
     "Catalog",
     ...PRINT_ADMIN_SECTIONS,
   ];
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const itemLayouts = useRef<Record<string, { x: number; width: number }>>({});
+  useEffect(() => {
+    const layout = itemLayouts.current[value];
+    if (layout && scrollRef.current) {
+      scrollRef.current.scrollTo({
+        x: Math.max(0, layout.x - 16),
+        animated: true,
+      });
+    }
+  }, [value]);
   return (
     <ScrollView
+      ref={scrollRef}
       horizontal
       showsHorizontalScrollIndicator={true}
       className="grow-0 shrink-0 border-b border-line bg-card"
@@ -249,6 +261,12 @@ export function PrintSectionTabs({
           <Pressable
             key={item}
             onPress={() => onChange(item)}
+            onLayout={(e) => {
+              itemLayouts.current[item] = {
+                x: e.nativeEvent.layout.x,
+                width: e.nativeEvent.layout.width,
+              };
+            }}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
             accessibilityLabel={item}
