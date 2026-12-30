@@ -104,6 +104,12 @@ export async function syncOnSignIn(
         (await supabase.auth.getUser().then((r) => r.data.user?.id)) ?? "",
       )
       .maybeSingle();
+    // Server authoritative: if the preference row was deleted by an admin
+    // Danger Zone action, clear the local cache so the app reflects it.
+    if (!settingsResult.error && !settingsResult.data) {
+      await AsyncStorage.removeItem(SETTINGS_CACHE_KEY).catch(() => undefined);
+      return;
+    }
     if (settingsResult.error || !settingsResult.data?.preferences) return;
     cacheSettings(settingsResult.data.preferences as UserSettings);
   } catch {

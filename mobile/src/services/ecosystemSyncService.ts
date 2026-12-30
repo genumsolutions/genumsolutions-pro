@@ -36,10 +36,18 @@ export async function fetchUserPreferences(): Promise<{ data: UserPreferences | 
       .select("preferences, updated_at")
       .eq("user_id", userId)
       .maybeSingle();
-    if (error || !data) return { data: cached, offline: error ? true : false };
+    // Server is authoritative on connect: if the row was deleted by an admin
+    // Danger Zone action, clear the local cache so the app reflects it
+    // instead of keeping stale preferences.
+    if (!error && !data) {
+      await AsyncStorage.removeItem(PREFS_KEY).catch(() => undefined);
+      return { data: null, offline: false };
+    }
+    if (error) return { data: cached, offline: true };
+    const row = data!;
     const next: UserPreferences = {
-      preferences: (data.preferences as Record<string, unknown>) || {},
-      updatedAt: Date.parse(data.updated_at as string) || Date.now(),
+      preferences: (row.preferences as Record<string, unknown>) || {},
+      updatedAt: Date.parse(row.updated_at as string) || Date.now(),
     };
     await AsyncStorage.setItem(PREFS_KEY, JSON.stringify(next)).catch(() => undefined);
     return { data: next, offline: false };
@@ -86,11 +94,25 @@ export async function fetchControlProfile(profileKey: string): Promise<{ data: C
       .eq("user_id", userId)
       .eq("robot_id", profileKey)
       .maybeSingle();
-    if (error || !data) return { data: found, offline: error ? true : false };
+    // Server authoritative: if the row was deleted, drop it from the local
+    // cache so the app reflects the admin Danger Zone action on next connect.
+    if (!error && !data) {
+      const filtered = cached.filter((p) => p.profileKey !== profileKey);
+      if (filtered.length === 0) {
+        await AsyncStorage.removeItem(CONTROL_KEY).catch(() => undefined);
+      } else {
+        await AsyncStorage.setItem(CONTROL_KEY, JSON.stringify(filtered)).catch(
+          () => undefined,
+        );
+      }
+      return { data: null, offline: false };
+    }
+    if (error) return { data: found, offline: true };
+    const row = data!;
     const next: ControlProfile = {
-      profileKey: data.robot_id as string,
-      settings: (data.settings as Record<string, unknown>) || {},
-      updatedAt: Date.parse(data.updated_at as string) || Date.now(),
+      profileKey: row.robot_id as string,
+      settings: (row.settings as Record<string, unknown>) || {},
+      updatedAt: Date.parse(row.updated_at as string) || Date.now(),
     };
     const updated = cached.filter((p) => p.profileKey !== profileKey);
     updated.push(next);

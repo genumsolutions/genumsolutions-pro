@@ -237,15 +237,22 @@ export function PrintSectionTabs({
   ];
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const itemLayouts = useRef<Record<string, { x: number; width: number }>>({});
-  useEffect(() => {
-    const layout = itemLayouts.current[value];
+  const pendingScroll = useRef<PrintAdminSection | "Catalog" | null>(null);
+  const scrollToValue = useCallback((val: PrintAdminSection | "Catalog") => {
+    const layout = itemLayouts.current[val];
     if (layout && scrollRef.current) {
       scrollRef.current.scrollTo({
         x: Math.max(0, layout.x - 16),
         animated: true,
       });
+      pendingScroll.current = null;
+    } else {
+      pendingScroll.current = val;
     }
-  }, [value]);
+  }, []);
+  useEffect(() => {
+    scrollToValue(value);
+  }, [value, scrollToValue]);
   return (
     <ScrollView
       ref={scrollRef}
@@ -254,6 +261,10 @@ export function PrintSectionTabs({
       className="grow-0 shrink-0 border-b border-line bg-card"
       contentContainerStyle={{ paddingHorizontal: 16, gap: 8, paddingVertical: 8 }}
       accessibilityLabel="3D product sections"
+      maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+      onContentSizeChange={() => {
+        if (pendingScroll.current) scrollToValue(pendingScroll.current);
+      }}
     >
       {items.map((item) => {
         const active = item === value;
@@ -266,17 +277,20 @@ export function PrintSectionTabs({
                 x: e.nativeEvent.layout.x,
                 width: e.nativeEvent.layout.width,
               };
+              if (pendingScroll.current === item) scrollToValue(item);
             }}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
             accessibilityLabel={item}
-            style={{ minHeight: 36, flexShrink: 0 }}
+            style={{ minHeight: 36, flexShrink: 0, alignSelf: "flex-start" }}
             className={`justify-center rounded-full border px-4 ${
               active ? "border-navy bg-navy" : "border-line bg-card"
             }`}
           >
             <Text
               numberOfLines={1}
+              ellipsizeMode="tail"
+              style={{ flexShrink: 0 }}
               className={`text-[11px] font-black uppercase tracking-[0.04em] ${
                 active ? "text-white" : "text-navy"
               }`}
