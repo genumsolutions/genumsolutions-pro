@@ -238,7 +238,7 @@ export function PrintSectionTabs({
   return (
     <ScrollView
       horizontal
-      showsHorizontalScrollIndicator={false}
+      showsHorizontalScrollIndicator={true}
       className="grow-0 shrink-0 border-b border-line bg-card"
       contentContainerStyle={{ paddingHorizontal: 16, gap: 8, paddingVertical: 8 }}
       accessibilityLabel="3D product sections"
@@ -1386,7 +1386,7 @@ export default function PrintAdminPanel({
             <Text className="mb-1 text-xs font-bold text-muted">Status</Text>
             <ScrollView
               horizontal
-              showsHorizontalScrollIndicator={false}
+              showsHorizontalScrollIndicator={true}
               contentContainerStyle={{ gap: 8 }}
             >
               {PRINT_QUOTE_STATUSES.map((status) => (

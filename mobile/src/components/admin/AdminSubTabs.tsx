@@ -22,7 +22,7 @@ export function AdminSubTabs<T extends string>({
   return (
     <ScrollView
       horizontal
-      showsHorizontalScrollIndicator={false}
+      showsHorizontalScrollIndicator={true}
       className="grow-0 shrink-0 border-b border-line bg-card"
       contentContainerStyle={{ paddingHorizontal: 16, gap: 8, paddingVertical: 8 }}
       accessibilityLabel={label}
