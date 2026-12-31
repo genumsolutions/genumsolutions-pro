@@ -156,11 +156,11 @@ export const PROJECT_REGISTRY: RegistryProject[] = [
     productId: "obstacle-avoidance-us",
     modes: ["obstacle-us"],
     summary:
-      "Arduino Uno car with three HC-SR04 ultrasonic sensors, HC-06 Classic Bluetooth (OBS_US_CAR) and a 4-motor L298N drive. Manual 4WD4M or autonomous OBS_US; next planned mode GSTR_CNTRL. No Wi-Fi; OLED optional and not yet tested.",
+      "Arduino Uno car with three HC-SR04 ultrasonic sensors, HC-06 Classic Bluetooth (OBS_US_CAR) and a 4-motor L298P shield drive. Manual 4WD4M or autonomous OBS_US; next planned mode GSTR_CNTRL. No Wi-Fi; OLED optional and not yet tested.",
     materials: [
       "Arduino Uno",
       "HC-06 Bluetooth module",
-      "L298N motor driver",
+      "L298P motor driver shield",
       "4 × BO/brushed motors",
       "3 × HC-SR04 ultrasonic sensors",
       "Passive buzzer",
