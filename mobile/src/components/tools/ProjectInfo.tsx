@@ -9,7 +9,7 @@
 //     project-catalog (hardware, capabilities, description).
 // =====================================================================
 import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import type { CarMode } from "../../config/roboCarCatalog";
 import { isCarModeBuilt, LOCAL_CAR_MODES } from "../../config/roboCarCatalog";
@@ -98,12 +98,8 @@ export function ProjectInfo({
 
       {expanded && isRobocar && (
         <View className="mt-4">
-          {/* 9-mode horizontal tab strip */}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: 6, paddingRight: 8 }}
-          >
+          {/* 9-mode wrapped tab strip: all modes stay visible on a phone */}
+          <View className="flex-row flex-wrap" style={{ gap: 6 }}>
             {LOCAL_CAR_MODES.map((m) => {
               const isActive = m.id === selectedModeId;
               const isAvailable = isCarModeBuilt(m);
@@ -111,7 +107,7 @@ export function ProjectInfo({
                 <Pressable
                   key={m.id}
                   onPress={() => setSelectedModeId(m.id)}
-                  className={`flex-shrink-0 flex-row items-center gap-1 rounded-full border px-3 py-1.5 ${
+                  className={`flex-row items-center gap-1 rounded-full border px-3 py-1.5 ${
                     // AUDIT-2026-12-09 (R-17): inactive mode pills used
                     // bg-white with near-white ink on the dark cockpit card,
                     // so every unselected mode read as a blank chip.
@@ -135,7 +131,7 @@ export function ProjectInfo({
                 </Pressable>
               );
             })}
-          </ScrollView>
+          </View>
 
           {/* Selected mode detail card */}
           <View className="mt-4 rounded-xl border border-line bg-surface p-4">

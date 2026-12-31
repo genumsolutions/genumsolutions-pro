@@ -264,12 +264,7 @@ export function ToolsScreen() {
               <Text className="text-[10px] font-black uppercase tracking-[0.2em] text-muted">
                 {group.label}
               </Text>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                className="mt-2"
-                contentContainerStyle={{ gap: 8, paddingRight: 8 }}
-              >
+              <View className="mt-2 flex-row flex-wrap" style={{ gap: 8 }}>
                 {pills.map((c) => {
                   const active = c.slug === selectedSlug;
                   return (
@@ -282,11 +277,12 @@ export function ToolsScreen() {
                       }}
                       accessibilityRole="button"
                       accessibilityState={{ selected: active }}
-                      className={`flex-row items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 min-w-[112px] ${
+                      className={`flex-row items-center justify-center gap-1.5 rounded-full border px-3 py-2 ${
                         active
-                          ? "border-navy bg-navy border-b-2 border-b-white"
+                          ? "border-navy bg-navy"
                           : "border-line bg-card"
                       }`}
+                      style={{ flexBasis: 160, flexGrow: 1 }}
                     >
                       <Feather
                         name={CATEGORY_ICONS[c.slug] ?? "box"}
@@ -294,6 +290,7 @@ export function ToolsScreen() {
                         color={active ? "#fff" : accent}
                       />
                       <Text
+                        numberOfLines={1}
                         className={`text-[12px] font-bold ${
                           active ? "text-white" : "text-ink"
                         }`}
@@ -303,7 +300,7 @@ export function ToolsScreen() {
                     </Pressable>
                   );
                 })}
-              </ScrollView>
+              </View>
             </View>
           );
         })}
@@ -352,7 +349,7 @@ export function ToolsScreen() {
 
             {detailsOpen && (
               <>
-                {selectedCategory.description ? (
+                {isRoboCategory && selectedCategory.description ? (
                   <Text className="mt-2 text-sm leading-5 text-muted">
                     {selectedCategory.description}
                   </Text>
@@ -395,18 +392,6 @@ export function ToolsScreen() {
             )}
           </View>
         )}
-
-        {!isRoboCategory ? (
-          <View className="mt-4 rounded-xl border border-line bg-card p-3">
-            <Text className="text-xs font-bold text-ink">
-              {selectedCategory?.name ?? "Project"} control panel
-            </Text>
-            <Text className="mt-1 text-[11px] leading-5 text-muted">
-              This project has its own deck and settings. Car profile, car log
-              and drive diagnostics are shown only for Robo Cars.
-            </Text>
-          </View>
-        ) : null}
 
         {isRoboCategory ? (
           <View className="mt-6">
