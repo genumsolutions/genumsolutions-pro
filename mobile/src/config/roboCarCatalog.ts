@@ -173,7 +173,7 @@ export const LOCAL_CAR_MODES: CarMode[] = [
     controls: ["start-stop"],
     requiresConnection: true,
     blurb:
-      "Arduino Uno car with three HC-SR04 sensors, HC-06 Classic Bluetooth (OBS_US_CAR) and no Wi-Fi. Autonomous obstacle avoidance; OLED optional and not yet tested.",
+      "Arduino Uno car with three HC-SR04 sensors, HC-06 Classic Bluetooth (OBS_US_CAR) and no Wi-Fi. Autonomous obstacle avoidance with live L/C/R distance and direction telemetry; OLED optional and not yet tested.",
   },
   {
     id: "obstacle-ir",

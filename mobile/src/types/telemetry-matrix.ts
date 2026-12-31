@@ -64,6 +64,41 @@ export const TELEMETRY_MATRIX: Record<string, TelemetryParam> = {
     defaultValue: "2WD1M",
     supported: { "2WD1M": true, "4WD4M": true, "BalanceBot": true, "ObstacleAvoidance": true },
   },
+  ramp: {
+    key: "ramp",
+    defaultValue: true,
+    supported: { "2WD1M": true, "4WD4M": true, "BalanceBot": true, "ObstacleAvoidance": true },
+  },
+  max_speed_cap: {
+    key: "max_speed_cap",
+    defaultValue: 250,
+    supported: { "2WD1M": true, "4WD4M": true, "BalanceBot": true, "ObstacleAvoidance": true },
+  },
+  direction: {
+    key: "direction",
+    defaultValue: "Stop",
+    supported: { "2WD1M": true, "4WD4M": true, "BalanceBot": false, "ObstacleAvoidance": true },
+  },
+  obstacle_left: {
+    key: "obstacle_left",
+    defaultValue: 200,
+    supported: { "2WD1M": false, "4WD4M": false, "BalanceBot": false, "ObstacleAvoidance": true },
+  },
+  obstacle_center: {
+    key: "obstacle_center",
+    defaultValue: 200,
+    supported: { "2WD1M": false, "4WD4M": false, "BalanceBot": false, "ObstacleAvoidance": true },
+  },
+  obstacle_right: {
+    key: "obstacle_right",
+    defaultValue: 200,
+    supported: { "2WD1M": false, "4WD4M": false, "BalanceBot": false, "ObstacleAvoidance": true },
+  },
+  unique_id: {
+    key: "unique_id",
+    defaultValue: "OBS-XXXXXX",
+    supported: { "2WD1M": true, "4WD4M": true, "BalanceBot": true, "ObstacleAvoidance": true },
+  },
 };
 
 export function isSupported(param: string, device: TelemetryDevice): boolean {
@@ -85,6 +120,7 @@ export const ACTIVE_CAR_MODES = [
   "OBS_IR",
   "PATH",
   "MAN",
+  "GSTR_CNTRL",
 ] as const;
 
 export const RETIRED_CAR_MODES = ["ESP_SER", "ESP_CLI"] as const;

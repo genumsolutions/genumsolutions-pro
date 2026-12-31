@@ -57,10 +57,12 @@ export function resolveCarProjectLabel(args: {
   if (hay.includes("balance")) return "Balance Bot";
   if (hay.includes("2wd1m")) return "2WD1M Car";
   if (hay.includes("4wd4m")) return "4WD4M Car";
+  if (hay.includes("obs_us") || hay.includes("obstacle")) return "Obstacle Car";
   const token = (args.modeToken ?? "").trim().toUpperCase();
   if (token === "4WD4M" || token === "BT") return "4WD4M Car";
   if (token === "2WD1M") return "2WD1M Car";
   if (token === "AUTO") return "Self-Balance Car";
+  if (token === "OBS_US") return "Obstacle Car";
   const name = (args.deviceName ?? "").trim();
   if (name) return name;
   return args.fallback ?? "Car";
@@ -76,6 +78,14 @@ type FirmwareIdentity = {
 /** Config.h identity of the car for a resolved FW_NAME. */
 export function firmwareIdentity(fwName: string): FirmwareIdentity {
   const lower = fwName.toLowerCase();
+  if (lower.includes("obstacle") || lower.includes("obs_us")) {
+    return {
+      fwName: "Obstacle Car",
+      btName: "OBS_US_CAR",
+      apName: "",
+      apIp: "",
+    };
+  }
   if (lower.includes("balance")) {
     return {
       fwName: "Balance Bot",
@@ -251,6 +261,18 @@ export function buildCarOledModel(props: CarOledMirrorProps): CarOledModel {
             out: typeof t.out === "number" && Number.isFinite(t.out) ? t.out : null,
             spd: typeof t.speed === "number" ? t.speed : null,
             angle: typeof t.angle === "number" && Number.isFinite(t.angle) ? t.angle : null,
+          }
+        : null,
+    obs:
+      modeToken === "OBS_US"
+        ? {
+            left: typeof t.leftDist === "number" && Number.isFinite(t.leftDist) ? Math.round(t.leftDist) : null,
+            center: typeof t.centerDist === "number" && Number.isFinite(t.centerDist) ? Math.round(t.centerDist) : null,
+            right: typeof t.rightDist === "number" && Number.isFinite(t.rightDist) ? Math.round(t.rightDist) : null,
+            direction: t.direction || t.status || "Stop",
+            connected: linked,
+            paused: String(t.status || "").toLowerCase() === "paused",
+            id: t.id || "",
           }
         : null,
   };

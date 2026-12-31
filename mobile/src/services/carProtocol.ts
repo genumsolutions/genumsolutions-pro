@@ -37,6 +37,12 @@ export type CarTelemetry = {
   speed?: number;
   trim?: number;
   status?: string;
+  /** Direction reported by the car ("Forward", "Backward", "Left", "Right", "Stop"). */
+  direction?: string;
+  /** OBS_US ultrasonic distances in cm (left, center, right). */
+  leftDist?: number;
+  centerDist?: number;
+  rightDist?: number;
   /** R-19 (FIN-45): car's TRIP= — avg |speed| over moving seconds (2WD1M family). */
   trip?: number;
   /** R-19: car's MSTEER= — max |steer deviation from 90| seen since reset. */
@@ -680,7 +686,17 @@ export function parseTelemetryLine(line: string): CarTelemetry {
       else if (key === "MAXSPD") telemetry.maxSpeedCap = Number(val) || 0;
       else if (key === "RAMP") telemetry.rampEnabled = val === "1" || val.toUpperCase() === "ON";
       else if (key === "STATUS") telemetry.status = val;
-      else if (key === "CAP") {
+      else if (key === "DIR") telemetry.direction = val;
+      else if (key === "L") {
+        const n = Number(val);
+        if (val !== "" && Number.isFinite(n)) telemetry.leftDist = n;
+      } else if (key === "C") {
+        const n = Number(val);
+        if (val !== "" && Number.isFinite(n)) telemetry.centerDist = n;
+      } else if (key === "R") {
+        const n = Number(val);
+        if (val !== "" && Number.isFinite(n)) telemetry.rightDist = n;
+      } else if (key === "CAP") {
         // A-7 (fleet parity with the remote's R-10): the car announces the
         // CURRENT mode as a stub via CAP=STUB on its STATE lines. Bare token
         // and key=value shapes both accepted (comms.cpp emits `;CAP=STUB`).

@@ -66,6 +66,16 @@ export type CarOledModel = {
     spd: number | null;
     angle: number | null;
   } | null;
+  /** Obstacle-Avoidance Car OBS_US dashboard values. */
+  obs?: {
+    left: number | null;
+    center: number | null;
+    right: number | null;
+    direction: string;
+    connected: boolean;
+    paused: boolean;
+    id: string;
+  } | null;
 };
 
 function fmt2(v: number): string {
@@ -74,6 +84,53 @@ function fmt2(v: number): string {
 
 function fmtSigned2(v: number): string {
   return `${v >= 0 ? "+" : ""}${fmt2(v)}`;
+}
+
+/** OBS_US-only car OLED dashboard: sensor readings, proximity bars, direction,
+ *  speed and the car's unique ID. Kept separate from the fleet 4WD4M screen. */
+function drawObsUsCarOled(model: CarOledModel, frame: OledFrame): OledFrame {
+  const o = model.obs!;
+  frame.clear();
+  frame.drawColor = 1;
+  frame.drawFrame(0, 0, SCREEN_W, SCREEN_H);
+
+  // Inverted header band: "OBSTACLE CAR" on the left, "OBS_US" on the right.
+  frame.drawBox(0, 0, SCREEN_W, 12);
+  frame.drawColor = 0;
+  frame.setFont(FONT_H2);
+  frame.drawStr(3, 9, "OBSTACLE CAR");
+  const tag = "OBS_US";
+  frame.drawStr(SCREEN_W - 3 - frame.getStrWidth(tag), 9, tag);
+  frame.drawColor = 1;
+
+  const fmt = (v: number | null) => (v == null ? "--" : String(Math.round(v)));
+  const cols = [
+    { label: "L", val: o.left, x: 6 },
+    { label: "C", val: o.center, x: 49 },
+    { label: "R", val: o.right, x: 92 },
+  ];
+  frame.setFont(FONT_BODY);
+  for (const c of cols) {
+    frame.drawStr(c.x, 25, `${c.label}:${fmt(c.val)}`);
+    // Proximity bar: 0 = 200 cm clear, 1 = 20 cm (threshold) close.
+    const near = c.val == null ? 0 : Math.max(0, Math.min(1, (200 - c.val) / 180));
+    frame.drawFrame(c.x, 29, 30, 8);
+    const fill = Math.round(28 * near);
+    if (c.val != null && fill > 0) frame.drawBox(c.x + 1, 30, fill, 6);
+  }
+
+  frame.setFont(FONT_BODY);
+  const dirText = `DIR:${o.direction}`.slice(0, 12);
+  frame.drawStr(4, 50, dirText);
+  frame.drawStr(79, 50, `SPD:${model.speed}`);
+
+  const linkText = o.paused ? "PAUSED" : o.connected ? "OBS_US_CAR" : "NO LINK";
+  frame.drawStr(4, 60, linkText);
+  if (o.id) {
+    const idText = o.id.slice(0, 12);
+    frame.drawStr(SCREEN_W - 4 - frame.getStrWidth(idText), 60, idText);
+  }
+  return frame;
 }
 
 /** Port of Oled_1_3::redrawNow() (Genum_2WD1M_CAR / 4WD4M / Balance Bot). */
@@ -169,6 +226,10 @@ export function drawCarOled(model: CarOledModel, frame = new OledFrame()): OledF
       frame.drawStr(Math.trunc((SCREEN_W - pW) / 2), pY, placeholder);
     }
     return frame;
+  }
+
+  if (model.modeToken === "OBS_US" && model.obs) {
+    return drawObsUsCarOled(model, frame);
   }
 
   if (model.modeToken === "AUTO" && model.auto) {

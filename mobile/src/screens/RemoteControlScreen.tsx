@@ -51,6 +51,7 @@ import { planSwitch } from "../components/tools/connection/commands";
 import { resolveLinkPrompt } from "../components/tools/linkPrompt";
 import { NET_SWITCHED_TEXT } from "../components/tools/wifiSwitch";
 import { DriveControls } from "../components/tools/DriveControls";
+import { ObsUsControls } from "../components/tools/ObsUsControls";
 import { BalanceControls } from "../components/tools/BalanceControls";
 import { ModeChooser } from "../components/tools/ModeChooser";
 import { OledDisplay } from "../components/tools/OledDisplay";
@@ -737,6 +738,7 @@ export function RemoteControlScreen({ navigation }: Props) {
   const navActiveBool = navActive && isRobocar;
   const shownMode = previewMode ?? activeMode;
   const isShown2wd1m = shownMode.controls.includes("drive-2wd1m");
+  const isObsUsActive = activeMode.token.trim().toUpperCase() === "OBS_US";
   // R-20: NAV edits MODE and SPEED only — no steer field in the top bar.
   const topField = !navActiveBool
     ? ("none" as const)
@@ -1984,8 +1986,56 @@ export function RemoteControlScreen({ navigation }: Props) {
                   </View>
                 )}
                 <View className="min-h-0 min-w-0 flex-1">
-                  {showJoystick ? (
-                                          <View className="min-h-0 flex-1">
+                  {showJoystick && isObsUsActive ? (
+                    <View className="min-h-0 flex-1">
+                      <ObsUsControls
+                        canControl={canControl}
+                        linked={linked}
+                        speed={speed}
+                        maxSpeedCap={maxSpeedCap}
+                        rampEnabled={rampOn}
+                        direction={telemetry.direction ?? null}
+                        status={telemetry.status ?? driveStatus ?? null}
+                        leftDist={telemetry.leftDist ?? null}
+                        centerDist={telemetry.centerDist ?? null}
+                        rightDist={telemetry.rightDist ?? null}
+                        deviceId={telemetry.id ?? hub.carUniqueId ?? null}
+                        onSpeed={(v) => handleSpeed(Math.min(v, maxSpeedCap))}
+                        onCommitSpeed={commitSpeed}
+                        onMaxSpeedCap={setMaxSpeedCap}
+                        onRampToggle={setRampEnabled}
+                        onRun={() => hub.sendCommand("OBS_US")}
+                        onPause={() => hub.sendCommand("S")}
+                        onRestart={() => {
+                          const res = restartCar();
+                          if (!res.ok && res.error) {
+                            showConnectionMessage(res.error, "error");
+                          }
+                        }}
+                        onFactoryReset={() => {
+                          Alert.alert(
+                            "Factory reset car?",
+                            "Clears saved speed, ramp, max speed and mode on the car. The unique car ID is kept.",
+                            [
+                              { text: "Cancel", style: "cancel" },
+                              {
+                                text: "Reset",
+                                style: "destructive",
+                                onPress: () => {
+                                  hub.sendCommand("FACTORY;RESET");
+                                  showConnectionMessage(
+                                    "Factory reset sent",
+                                    "success",
+                                  );
+                                },
+                              },
+                            ],
+                          );
+                        }}
+                      />
+                    </View>
+                  ) : showJoystick ? (
+                    <View className="min-h-0 flex-1">
                         <DriveControls
                           canControl={canControl}
                           isDrone={isDrone}
@@ -2048,7 +2098,13 @@ export function RemoteControlScreen({ navigation }: Props) {
                         {espOledSlot}
                         {carOledSlot}
                       </View>
-                      <View className="min-w-[150px] max-w-[280px] flex-1 justify-center gap-2.5">
+                      <View className="min-h-0 min-w-[150px] max-w-[280px] flex-1">
+                        <ScrollView
+                          className="min-h-0 flex-1"
+                          contentContainerStyle={{ gap: 10, paddingVertical: 4 }}
+                          showsVerticalScrollIndicator
+                          nestedScrollEnabled
+                        >
                         <Text
                           numberOfLines={2}
                           className="text-lg font-black uppercase tracking-wide text-ink"
@@ -2173,6 +2229,37 @@ export function RemoteControlScreen({ navigation }: Props) {
                             {driveStatus || "Stop"}
                           </Text>
                         </View>
+                        {isObsUsActive ? (
+                          <>
+                            <View className="flex-row items-baseline justify-between gap-2 border-b border-line pb-1">
+                              <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
+                                L / C / R
+                              </Text>
+                              <Text className="font-mono text-sm font-bold text-ink">
+                                {telemetry.leftDist ?? "--"} / {telemetry.centerDist ?? "--"} / {telemetry.rightDist ?? "--"} cm
+                              </Text>
+                            </View>
+                            <View className="flex-row items-baseline justify-between gap-2 border-b border-line pb-1">
+                              <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
+                                Car ID
+                              </Text>
+                              <Text
+                                numberOfLines={1}
+                                className="font-mono text-sm font-bold text-ink"
+                              >
+                                {telemetry.id || "—"}
+                              </Text>
+                            </View>
+                            <View className="flex-row items-baseline justify-between gap-2 border-b border-line pb-1">
+                              <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
+                                Ramp / Max
+                              </Text>
+                              <Text className="font-mono text-sm font-bold text-ink">
+                                {rampOn ? "ON" : "OFF"} / {maxSpeedCap}
+                              </Text>
+                            </View>
+                          </>
+                        ) : null}
                         {pageLinkReady && pageIp ? (
                           <View className="flex-row items-baseline justify-between gap-2">
                             <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
@@ -2186,6 +2273,7 @@ export function RemoteControlScreen({ navigation }: Props) {
                             </Text>
                           </View>
                         ) : null}
+                        </ScrollView>
                       </View>
                     </View>
                   )}
