@@ -271,9 +271,6 @@ export function ObsUsControls({
               minimumValue={SPEED_MIN}
               maximumValue={SPEED_MAX}
               step={SPEED_STEP}
-              onValueChange={(v: number) =>
-                onSpeed(Math.min(shownSpeed, quantizeSpeedToStep(v)))
-              }
               onSlidingComplete={(v: number) => {
                 const next = quantizeSpeedToStep(v);
                 if (shownSpeed > next) onSpeed(next);

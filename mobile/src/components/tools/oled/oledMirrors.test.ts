@@ -255,6 +255,120 @@ describe("drawRemoteOled (ui_misc/ui_core/ui_bluetooth parity)", () => {
   });
 });
 
+describe("drawCarOled OBS_US dashboard (obstacle-avoidance car)", () => {
+  const obsModel = {
+    fwName: "Obstacle Car",
+    modeLabel: "OBSTACLE(US)",
+    modeToken: "OBS_US",
+    status: "Avoiding",
+    speed: 140,
+    linked: true,
+    linkMethod: "bt" as const,
+    wifiOn: false,
+    btOn: true,
+    rotatePhase: false,
+    ssid: "",
+    ip: "",
+    apName: "",
+    apIp: "",
+    btName: "OBS_US_CAR",
+    stub: null,
+    obs: {
+      left: 130,
+      center: 18,
+      right: 85,
+      direction: "Left",
+      connected: true,
+      paused: false,
+      id: "OBS-F1B35E",
+    },
+  };
+
+  it("draws the inverted header band with both labels inside the band", () => {
+    const f = drawCarOled(obsModel);
+    // Inverted header box spans rows 0..11: its background is lit (1).
+    expect(f.getPixel(60, 1)).toBe(1);
+    // "OBSTACLE CAR" glyphs are knocked out (0) and sit inside the band.
+    let glyph = 0;
+    for (let x = 3; x < 75; x++)
+      for (let y = 1; y <= 11; y++) glyph += f.getPixel(x, y) === 0 ? 1 : 0;
+    expect(glyph).toBeGreaterThan(10);
+  });
+
+  it("draws L/C/R values, proximity bars, direction, speed and ID", () => {
+    const f = drawCarOled(obsModel);
+    const far = drawCarOled({
+      ...obsModel,
+      obs: { ...obsModel.obs, center: 120 },
+    });
+    let barNear = 0;
+    let barFar = 0;
+    for (let x = 50; x < 78; x++)
+      for (let y = 30; y <= 35; y++) {
+        barNear += f.getPixel(x, y);
+        barFar += far.getPixel(x, y);
+      }
+    expect(barNear).toBeGreaterThan(barFar);
+    // A missing reading draws "--" instead of a number.
+    const noSensor = drawCarOled({
+      ...obsModel,
+      obs: { ...obsModel.obs, left: null },
+    });
+    expect(noSensor.svgPath()).not.toBe(f.svgPath());
+    // Direction and speed changes redraw the DIR/SPD row.
+    const otherDir = drawCarOled({
+      ...obsModel,
+      obs: { ...obsModel.obs, direction: "Backward" },
+    });
+    expect(otherDir.svgPath()).not.toBe(f.svgPath());
+    expect(drawCarOled({ ...obsModel, speed: 200 }).svgPath()).not.toBe(
+      f.svgPath(),
+    );
+    // Unique ID is drawn bottom-right and changes those pixels.
+    const otherId = drawCarOled({
+      ...obsModel,
+      obs: { ...obsModel.obs, id: "OBS-AAAAAA" },
+    });
+    let idDiff = 0;
+    for (let x = 70; x < 125; x++)
+      for (let y = 53; y <= 62; y++)
+        idDiff += otherId.getPixel(x, y) !== f.getPixel(x, y) ? 1 : 0;
+    expect(idDiff).toBeGreaterThan(0);
+  });
+
+  it("shows PAUSED / NO LINK at bottom-left instead of the BT name", () => {
+    const paused = drawCarOled({
+      ...obsModel,
+      obs: { ...obsModel.obs, paused: true },
+    });
+    const offline = drawCarOled({
+      ...obsModel,
+      obs: { ...obsModel.obs, connected: false },
+    });
+    const live = drawCarOled(obsModel);
+    expect(paused.svgPath()).not.toBe(offline.svgPath());
+    expect(paused.svgPath()).not.toBe(live.svgPath());
+  });
+
+  it("fits the text rows and differs from the fleet 4WD4M layout", () => {
+    const f = drawCarOled(obsModel);
+    expect(f.getPixel(0, 0)).toBe(1);
+    expect(f.getPixel(127, 63)).toBe(1);
+    const g = new OledFrame();
+    g.setFont(OLED_FONTS["5x8_tr"]!);
+    expect(4 + g.getStrWidth("DIR:Backward")).toBeLessThan(79);
+    expect(79 + g.getStrWidth("SPD:250")).toBeLessThanOrEqual(124);
+    const fleet = drawCarOled({
+      ...obsModel,
+      modeToken: "4WD4M",
+      modeLabel: "4WD4M",
+      status: "Forward",
+      obs: null,
+    });
+    expect(f.svgPath()).not.toBe(fleet.svgPath());
+  });
+});
+
 describe("OLED model builders (firmware identity)", () => {
   it("resolves the car FW_NAME from link identity and mode token", () => {
     expect(resolveCarProjectLabel({ deviceName: "Balance Bot" })).toBe("Balance Bot");

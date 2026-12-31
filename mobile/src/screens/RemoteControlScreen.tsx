@@ -2015,7 +2015,7 @@ export function RemoteControlScreen({ navigation }: Props) {
                         onFactoryReset={() => {
                           Alert.alert(
                             "Factory reset car?",
-                            "Clears saved speed, ramp, max speed and mode on the car. The unique car ID is kept.",
+                            "Clears saved speed, ramp, max speed and mode on the car, then restarts it with defaults. The unique car ID is kept.",
                             [
                               { text: "Cancel", style: "cancel" },
                               {
@@ -2093,11 +2093,23 @@ export function RemoteControlScreen({ navigation }: Props) {
                         <DriveTelemetry {...driveTelemetryArgs} />
                       </View>
                       {/* OLED mirrors in the middle column, like the D-pad and
-                          Joystick tabs (owner: move the OLEDs to the middle). */}
-                      <View className="min-w-0 flex-1 justify-center items-center gap-2">
+                          Joystick tabs (owner: move the OLEDs to the middle).
+                          Bounded ScrollView: on short screens the two OLED
+                          mirrors scroll inside the column instead of clipping
+                          the top or bottom edge (2WD1M overflow fix). */}
+                      <ScrollView
+                        className="min-h-0 min-w-0 flex-1"
+                        contentContainerStyle={{
+                          flexGrow: 1,
+                          justifyContent: "center",
+                          alignItems: "center",
+                          gap: 8,
+                        }}
+                        nestedScrollEnabled
+                      >
                         {espOledSlot}
                         {carOledSlot}
-                      </View>
+                      </ScrollView>
                       <View className="min-h-0 min-w-[150px] max-w-[280px] flex-1">
                         <ScrollView
                           className="min-h-0 flex-1"
@@ -2226,7 +2238,9 @@ export function RemoteControlScreen({ navigation }: Props) {
                             numberOfLines={1}
                             className="font-mono text-base font-bold text-ink"
                           >
-                            {driveStatus || "Stop"}
+                            {isObsUsActive
+                              ? telemetry.direction || driveStatus || "Stop"
+                              : driveStatus || "Stop"}
                           </Text>
                         </View>
                         {isObsUsActive ? (
