@@ -694,6 +694,8 @@ export function useControlHub(routeCategory?: string, userId?: string) {
   const [maxSpeedCap, setMaxSpeedCapState] = useState(DEFAULT_MAX_SPEED_CAP);
   const [maxSteerCap, setMaxSteerCapState] = useState(STEER_LIMIT_MAX);
   const [rampEnabled, setRampEnabledState] = useState(false);
+  // OBS_US avoid distance (DIST= from the car; 5..150 cm, car-persisted).
+  const [obsDistNear, setObsDistNearState] = useState(20);
   const safetyLimits = React.useMemo(
     () => ({
       ...DEFAULT_SAFETY_LIMITS,
@@ -2019,6 +2021,10 @@ export function useControlHub(routeCategory?: string, userId?: string) {
         setRampEnabledState((prev) => (prev === t.rampEnabled ? prev : t.rampEnabled!));
         persistPrefsRef.current?.({ rampEnabled: t.rampEnabled! });
       }
+      if (t.distNear != null && Number.isFinite(t.distNear)) {
+        const d = Math.max(5, Math.min(150, Math.round(t.distNear)));
+        setObsDistNearState((prev) => (prev === d ? prev : d));
+      }
       // PID telemetry from TEL; frames (self-balancing live values).
       if (t.kp != null) setPidKp(t.kp);
       if (t.ki != null) setPidKi(t.ki);
@@ -2253,7 +2259,10 @@ export function useControlHub(routeCategory?: string, userId?: string) {
       // R-4 (app half): the car rejected a sent mode token â€” park it as
       // car-truth stub and surface "Not supported by car" (remote
       // comms.cpp:505-508 parity).
-      if (t.nackError === "UNKNOWN_MODE" && t.nackArg)
+      if (
+        (t.nackError === "UNKNOWN_MODE" || t.nackError === "MODE_NOT_READY") &&
+        t.nackArg
+      )
         handleNackRef.current?.(t.nackArg);
     };
     const offSpp = sppService.onTelemetry(applyTelemetry);
@@ -4581,8 +4590,27 @@ export function useControlHub(routeCategory?: string, userId?: string) {
     setSpeed(q);
   }, []);
 
-  const commitSpeed = useCallback(() => {
-    setSpeed((s) => {
+  // Round 3 fix: the old version sent the command INSIDE a setSpeed() updater
+  // and ignored the slider's released value. That side effect is not reliable
+  // (updaters are batched/deferred, and a batch of handleSpeed()+commitSpeed()
+  // could send the old number), so the slider "sometimes worked". Now the
+  // caller may pass the exact value (slider release / stepper); otherwise the
+  // current ref is used. Sent ONCE, outside any state updater.
+  const commitSpeed = useCallback(
+    (value?: number) => {
+      const raw =
+        typeof value === "number" && Number.isFinite(value)
+          ? value
+          : speedRef.current;
+      const q = quantizeSpeedToStep(
+        Math.max(
+          SPEED_MIN,
+          Math.min(Math.min(maxSpeedCap, SPEED_MAX), Math.round(raw)),
+        ),
+      );
+      lastSpeedEditAtRef.current = Date.now();
+      setSpeed(q);
+      speedRef.current = q;
       // Direct send, NOT sendThrottled: a one-shot commit must never be
       // silently dropped by the 30 ms drive throttle if it lands right
       // after a drive frame (2026-12-12 device test: display != sent).
@@ -4591,14 +4619,13 @@ export function useControlHub(routeCategory?: string, userId?: string) {
       // commit must not move the car, so use the speed-SET token `#<n>` that
       // both firmwares treat as "store this speed, do not drive" (the same
       // branch 4WD4M uses for SPD). This keeps SPD free for the drive gesture.
-      // Same fix as GENUM Solutions Pro (2026-12-13).
-      sendCommand(`#${Math.round(s)}`);
+      sendCommand(`#${Math.round(q)}`);
       lastDriveCmdAtRef.current["spd"] = Date.now();
-      setDriveStatusOnce(`Speed:${Math.round(s)}`);
-      persistPrefsRef.current?.({ speed: s });
-      return s;
-    });
-  }, [sendCommand, setDriveStatusOnce]);
+      setDriveStatusOnce(`Speed:${Math.round(q)}`);
+      persistPrefsRef.current?.({ speed: q });
+    },
+    [sendCommand, setDriveStatusOnce, maxSpeedCap],
+  );
 
   const handleServo = useCallback(
     (value: number) => {
@@ -4729,6 +4756,16 @@ export function useControlHub(routeCategory?: string, userId?: string) {
     },
     [sendCommand],
   );
+  // OBS_US avoid distance: sent to the car (DISTnnn), saved in its EEPROM and
+  // echoed back in STATE as DIST=. The car is the source of truth.
+  const setObsDistNear = useCallback(
+    (value: number) => {
+      const next = Math.max(5, Math.min(150, Math.round(value)));
+      setObsDistNearState(next);
+      sendCommand(`DIST${next}`);
+    },
+    [sendCommand],
+  );
 
   // App "Restart car" button: warn all links, stop the drive, send RESTART
   // (ack RESTART;OK on STATE), and let the standard reconnect prompt handle
@@ -4834,13 +4871,25 @@ export function useControlHub(routeCategory?: string, userId?: string) {
     // forever. With no CAPS table yet (older cars) every token resolves to
     // the fleet fallback and the predicate is uniformly false, so the
     // cycle is byte-for-byte what it was before.
+    // Round 3: also skip tokens that are NOT in the mode catalogue at all
+    // (ESP_SER / ESP_CLI are in REMOTE_MODE_ORDER but no longer exist as
+    // modes; an older car CAPS that still lists them made the cycle look
+    // dead -- 4WD4M -> ESP_SER (no match) or AUTO -> ESP_CLI (no match)).
+    // Every catalogued mode, including coming-soon ones, still cycles and
+    // wraps.
+    const pool =
+      carModesRef.current.length > 0 ? carModesRef.current : LOCAL_CAR_MODES;
+    const known = new Set(
+      [...LOCAL_CAR_MODES, ...pool].map((m) => canonicalCarToken(m.token)),
+    );
     const nextToken = nextCyclableToken(activeMode.token, (tok) => {
+      if (!known.has(canonicalCarToken(tok))) return true;
       const avail = modeAvailStatus(tok, carStubMap, carAvailMap);
       return avail === "GONE";
     });
-    const next = LOCAL_CAR_MODES.find(
-      (m) => canonicalCarToken(m.token) === nextToken,
-    );
+    const next =
+      pool.find((m) => canonicalCarToken(m.token) === nextToken) ??
+      LOCAL_CAR_MODES.find((m) => canonicalCarToken(m.token) === nextToken);
     if (next) selectMode(next);
   }, [activeMode, selectMode, carStubMap, carAvailMap]);
 
@@ -5307,6 +5356,8 @@ export function useControlHub(routeCategory?: string, userId?: string) {
     maxSpeedCap,
     maxSteerCap,
     rampEnabled,
+    obsDistNear,
+    setObsDistNear,
     setMaxSpeedCap,
     setMaxSteerCap,
     setRampEnabled,

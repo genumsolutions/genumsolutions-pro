@@ -150,6 +150,18 @@ export function buildRemoteOledModel(props: OledDisplayProps): RemoteOledModel {
     body = isDashboard
       ? { kind: "preview-title", title: modeName }
       : { kind: "title", title: modeName };
+  } else if (token === "OBS_US") {
+    const t = props.telemetry;
+    body = {
+      kind: "obs",
+      left: typeof t.leftDist === "number" && Number.isFinite(t.leftDist) ? Math.round(t.leftDist) : null,
+      center: typeof t.centerDist === "number" && Number.isFinite(t.centerDist) ? Math.round(t.centerDist) : null,
+      right: typeof t.rightDist === "number" && Number.isFinite(t.rightDist) ? Math.round(t.rightDist) : null,
+      direction: t.direction || "Stop",
+      paused: String(t.status || "").toLowerCase() === "paused",
+      id: t.id || "",
+      threshold: typeof t.distNear === "number" && Number.isFinite(t.distNear) ? Math.round(t.distNear) : null,
+    };
   } else if (token === "AUTO") {
     body = {
       kind: "auto",
@@ -169,9 +181,16 @@ export function buildRemoteOledModel(props: OledDisplayProps): RemoteOledModel {
     body = { kind: "title", title: modeName };
   }
 
-  const statusMessage = linked
-    ? props.driveStatus || props.telemetry.status || "Connected"
-    : "Disconnected";
+  const statusMessage =
+    token === "OBS_US" && !mark
+      ? linked
+        ? String(props.telemetry.status || "").toLowerCase() === "paused"
+          ? "PAUSED"
+          : "AVOIDING"
+        : "NO LINK"
+      : linked
+        ? props.driveStatus || props.telemetry.status || "Connected"
+        : "Disconnected";
 
   return {
     modeName,

@@ -25,6 +25,7 @@ export type ObsUsControlsProps = {
   speed: number;
   maxSpeedCap: number;
   rampEnabled: boolean;
+  distanceThreshold?: number | null;
   direction?: string | null;
   status?: string | null;
   leftDist?: number | null;
@@ -32,9 +33,10 @@ export type ObsUsControlsProps = {
   rightDist?: number | null;
   deviceId?: string | null;
   onSpeed: (v: number) => void;
-  onCommitSpeed: () => void;
+  onCommitSpeed: (v?: number) => void;
   onMaxSpeedCap?: (v: number) => void;
   onRampToggle?: (on: boolean) => void;
+  onDistanceThreshold?: (v: number) => void;
   onRun?: () => void;
   onPause?: () => void;
   onRestart?: () => void;
@@ -92,6 +94,7 @@ export function ObsUsControls({
   speed,
   maxSpeedCap,
   rampEnabled,
+  distanceThreshold,
   direction,
   status,
   leftDist,
@@ -102,6 +105,7 @@ export function ObsUsControls({
   onCommitSpeed,
   onMaxSpeedCap,
   onRampToggle,
+  onDistanceThreshold,
   onRun,
   onPause,
   onRestart,
@@ -111,11 +115,16 @@ export function ObsUsControls({
   const paused = String(status || "").toLowerCase() === "paused";
   const cap = Math.max(SPEED_MIN, Math.min(SPEED_MAX, maxSpeedCap || SPEED_MAX));
   const shownSpeed = clampSpeed(speed, cap);
+  const dist = Math.max(
+    5,
+    Math.min(150, Math.round(distanceThreshold ?? 20)),
+  );
 
   const nudgeSpeed = (delta: number) => {
     if (!canControl) return;
-    onSpeed(clampSpeed(shownSpeed + delta, cap));
-    onCommitSpeed();
+    const next = clampSpeed(shownSpeed + delta, cap);
+    onSpeed(next);
+    onCommitSpeed(next);
   };
 
   return (
@@ -205,6 +214,36 @@ export function ObsUsControls({
         </Pressable>
       </View>
 
+      {/* Avoid distance: the car turns when any sensor reads below this value */}
+      {onDistanceThreshold ? (
+        <View className="rounded-xl border border-line bg-surface p-3">
+          <View className="flex-row items-center justify-between">
+            <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
+              Avoid distance
+            </Text>
+            <Text className="font-mono text-sm font-black text-navy">
+              {dist} cm
+            </Text>
+          </View>
+          <Slider
+            value={dist}
+            minimumValue={5}
+            maximumValue={150}
+            step={5}
+            onSlidingComplete={(v: number) =>
+              onDistanceThreshold(Math.round(v))
+            }
+            disabled={!canControl}
+            minimumTrackTintColor={accent}
+            maximumTrackTintColor="#cbd5e1"
+            thumbTintColor={accent}
+          />
+          <Text className="text-[9px] font-bold text-muted">
+            The car stops and turns when L, C or R reads below this distance.
+          </Text>
+        </View>
+      ) : null}
+
       {/* Speed slider, max speed cap, ramp */}
       <View className="rounded-xl border border-line bg-surface p-3">
         <View className="flex-row items-center justify-between">
@@ -221,7 +260,11 @@ export function ObsUsControls({
           maximumValue={cap}
           step={SPEED_STEP}
           onValueChange={(v: number) => onSpeed(clampSpeed(v, cap))}
-          onSlidingComplete={() => onCommitSpeed()}
+          onSlidingComplete={(v: number) => {
+            const next = clampSpeed(v, cap);
+            onSpeed(next);
+            onCommitSpeed(next);
+          }}
           disabled={!canControl}
           minimumTrackTintColor={accent}
           maximumTrackTintColor="#cbd5e1"
@@ -272,8 +315,15 @@ export function ObsUsControls({
               maximumValue={SPEED_MAX}
               step={SPEED_STEP}
               onSlidingComplete={(v: number) => {
-                const next = quantizeSpeedToStep(v);
-                if (shownSpeed > next) onSpeed(next);
+                // Do NOT clamp to the OLD cap here, or raising the cap would
+                // be impossible.
+                const next = quantizeSpeedToStep(
+                  Math.max(SPEED_MIN, Math.min(SPEED_MAX, Math.round(v))),
+                );
+                if (shownSpeed > next) {
+                  onSpeed(next);
+                  onCommitSpeed(next);
+                }
                 onMaxSpeedCap(next);
               }}
               disabled={!canControl}

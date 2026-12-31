@@ -208,7 +208,7 @@ function ValueStrip({
   locked: boolean;
   highlight: boolean;
   onChange: (v: number) => void;
-  onCommit: () => void;
+  onCommit: (v?: number) => void;
   onStep?: (delta: number) => void;
   dark: boolean;
 }) {
@@ -937,6 +937,55 @@ export function RemoteControlScreen({ navigation }: Props) {
       ) : null}
     </View>
   );
+  // OBS_US telemetry/control panel (Telemetry tab only; the D-pad/Joystick
+  // deck stays the normal DriveControls for every mode).
+  const obsTelemetryPanel = isObsUsActive ? (
+    <ObsUsControls
+      canControl={canControl}
+      linked={linked}
+      speed={speed}
+      maxSpeedCap={maxSpeedCap}
+      rampEnabled={rampOn}
+      distanceThreshold={hub.obsDistNear}
+      direction={telemetry.direction ?? null}
+      status={telemetry.status ?? driveStatus ?? null}
+      leftDist={telemetry.leftDist ?? null}
+      centerDist={telemetry.centerDist ?? null}
+      rightDist={telemetry.rightDist ?? null}
+      deviceId={telemetry.id ?? hub.carUniqueId ?? null}
+      onSpeed={(v) => handleSpeed(Math.min(v, maxSpeedCap))}
+      onCommitSpeed={commitSpeed}
+      onMaxSpeedCap={setMaxSpeedCap}
+      onRampToggle={setRampEnabled}
+      onDistanceThreshold={hub.setObsDistNear}
+      onRun={() => hub.sendCommand("OBS_US")}
+      onPause={() => hub.sendCommand("S")}
+      onRestart={() => {
+        const res = restartCar();
+        if (!res.ok && res.error) {
+          showConnectionMessage(res.error, "error");
+        }
+      }}
+      onFactoryReset={() => {
+        Alert.alert(
+          "Factory reset car?",
+          "Clears saved speed, ramp, max speed and mode on the car, then restarts it with defaults. The unique car ID is kept.",
+          [
+            { text: "Cancel", style: "cancel" },
+            {
+              text: "Reset",
+              style: "destructive",
+              onPress: () => {
+                hub.sendCommand("FACTORY;RESET");
+                showConnectionMessage("Factory reset sent", "success");
+              },
+            },
+          ],
+        );
+      }}
+    />
+  ) : null;
+
   const statusPane = (
     <ScrollView
       className="min-h-0 flex-1"
@@ -1264,7 +1313,7 @@ export function RemoteControlScreen({ navigation }: Props) {
                     SPEED_STEP,
                   );
                   handleSpeed(next);
-                  commitSpeed();
+                  commitSpeed(next);
                 }}
                 dark={themeMode === "dark"}
               />
@@ -1986,55 +2035,7 @@ export function RemoteControlScreen({ navigation }: Props) {
                   </View>
                 )}
                 <View className="min-h-0 min-w-0 flex-1">
-                  {showJoystick && isObsUsActive ? (
-                    <View className="min-h-0 flex-1">
-                      <ObsUsControls
-                        canControl={canControl}
-                        linked={linked}
-                        speed={speed}
-                        maxSpeedCap={maxSpeedCap}
-                        rampEnabled={rampOn}
-                        direction={telemetry.direction ?? null}
-                        status={telemetry.status ?? driveStatus ?? null}
-                        leftDist={telemetry.leftDist ?? null}
-                        centerDist={telemetry.centerDist ?? null}
-                        rightDist={telemetry.rightDist ?? null}
-                        deviceId={telemetry.id ?? hub.carUniqueId ?? null}
-                        onSpeed={(v) => handleSpeed(Math.min(v, maxSpeedCap))}
-                        onCommitSpeed={commitSpeed}
-                        onMaxSpeedCap={setMaxSpeedCap}
-                        onRampToggle={setRampEnabled}
-                        onRun={() => hub.sendCommand("OBS_US")}
-                        onPause={() => hub.sendCommand("S")}
-                        onRestart={() => {
-                          const res = restartCar();
-                          if (!res.ok && res.error) {
-                            showConnectionMessage(res.error, "error");
-                          }
-                        }}
-                        onFactoryReset={() => {
-                          Alert.alert(
-                            "Factory reset car?",
-                            "Clears saved speed, ramp, max speed and mode on the car, then restarts it with defaults. The unique car ID is kept.",
-                            [
-                              { text: "Cancel", style: "cancel" },
-                              {
-                                text: "Reset",
-                                style: "destructive",
-                                onPress: () => {
-                                  hub.sendCommand("FACTORY;RESET");
-                                  showConnectionMessage(
-                                    "Factory reset sent",
-                                    "success",
-                                  );
-                                },
-                              },
-                            ],
-                          );
-                        }}
-                      />
-                    </View>
-                  ) : showJoystick ? (
+                  {showJoystick ? (
                     <View className="min-h-0 flex-1">
                         <DriveControls
                           canControl={canControl}
@@ -2085,6 +2086,16 @@ export function RemoteControlScreen({ navigation }: Props) {
                        IP), so the landscape deck is used properly.
                        Phase 3 (owner 2026-10-12): the OLED mirror is REMOVED — the
                        left column is now the CAR's link/uptime/heap/signal telemetry. */
+                    isObsUsActive ? (
+                    <View className="min-h-0 flex-1 flex-row items-stretch gap-4 px-4 py-2">
+                      <View className="min-h-0 min-w-0 flex-1">
+                        {obsTelemetryPanel}
+                      </View>
+                      <View className="min-h-0 min-w-[130px] max-w-[200px] flex-1">
+                        <DriveTelemetry {...driveTelemetryArgs} />
+                      </View>
+                    </View>
+                    ) : (
                     <View className="min-h-0 flex-1 flex-row items-stretch gap-4 px-4 py-2">
                       <View
                         className="min-h-0 flex-1 justify-center py-1"
@@ -2092,24 +2103,9 @@ export function RemoteControlScreen({ navigation }: Props) {
                       >
                         <DriveTelemetry {...driveTelemetryArgs} />
                       </View>
-                      {/* OLED mirrors in the middle column, like the D-pad and
-                          Joystick tabs (owner: move the OLEDs to the middle).
-                          Bounded ScrollView: on short screens the two OLED
-                          mirrors scroll inside the column instead of clipping
-                          the top or bottom edge (2WD1M overflow fix). */}
-                      <ScrollView
-                        className="min-h-0 min-w-0 flex-1"
-                        contentContainerStyle={{
-                          flexGrow: 1,
-                          justifyContent: "center",
-                          alignItems: "center",
-                          gap: 8,
-                        }}
-                        nestedScrollEnabled
-                      >
-                        {espOledSlot}
-                        {carOledSlot}
-                      </ScrollView>
+                      {/* Round 3: telemetry tab shows telemetry-only facts. The
+                          OLED mirrors live on the D-pad/Joystick deck already,
+                          so they are not duplicated here. */}
                       <View className="min-h-0 min-w-[150px] max-w-[280px] flex-1">
                         <ScrollView
                           className="min-h-0 flex-1"
@@ -2117,98 +2113,9 @@ export function RemoteControlScreen({ navigation }: Props) {
                           showsVerticalScrollIndicator
                           nestedScrollEnabled
                         >
-                        <Text
-                          numberOfLines={2}
-                          className="text-lg font-black uppercase tracking-wide text-ink"
-                        >
-                          {shownMode.name.split("·")[0].trim()}
-                        </Text>
-                        {/* R-20: the readout column shows SPEED in every mode (the
-                            steering limit lives in Settings). */}
-                        <View className="flex-row items-center justify-between gap-2 border-b border-line pb-1">
-                          <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
-                            Speed
-                          </Text>
-                          <View className="flex-row items-center gap-1">
-                            <Text className="font-mono text-base font-bold text-ink">
-                              {speed}
-                            </Text>
-                            <StepperPill
-                              onPress={() => {
-                                const next = clampStep(
-                                  speed - SPEED_STEP,
-                                  SPEED_MIN,
-                                  Math.min(maxSpeedCap, SPEED_MAX),
-                                  SPEED_STEP,
-                                );
-                                handleSpeed(next);
-                                commitSpeed();
-                              }}
-                              disabled={!canControl}
-                              icon="minus"
-                            />
-                            <StepperPill
-                              onPress={() => {
-                                const next = clampStep(
-                                  speed + SPEED_STEP,
-                                  SPEED_MIN,
-                                  Math.min(maxSpeedCap, SPEED_MAX),
-                                  SPEED_STEP,
-                                );
-                                handleSpeed(next);
-                                commitSpeed();
-                              }}
-                              disabled={!canControl}
-                              icon="plus"
-                            />
-                          </View>
-                        </View>
-                        {isShown2wd1m && steeringSupported && (
-                          <>
-                            {/* Phase 6B: 2WD1M steering limit + trim live with
-                                the mode telemetry (moved out of Settings). */}
-                            <View className="flex-row items-center justify-between gap-2 border-b border-line pb-1">
-                              <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
-                                Steering
-                              </Text>
-                              <View className="flex-row items-center gap-1">
-                                <Text className="font-mono text-sm font-bold text-ink">
-                                  {steerLimit}°
-                                </Text>
-                                <StepperPill
-                                  onPress={() => adjustSteerLimit(-5)}
-                                  disabled={!canControl}
-                                  icon="minus"
-                                />
-                                <StepperPill
-                                  onPress={() => adjustSteerLimit(5)}
-                                  disabled={!canControl}
-                                  icon="plus"
-                                />
-                              </View>
-                            </View>
-                            <View className="flex-row items-center justify-between gap-2 border-b border-line pb-1">
-                              <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
-                                Trim
-                              </Text>
-                              <View className="flex-row items-center gap-1">
-                                <Text className="font-mono text-sm font-bold text-ink">
-                                  {trim > 0 ? `+${trim}` : trim}°
-                                </Text>
-                                <StepperPill
-                                  onPress={() => adjustTrim(-1)}
-                                  disabled={!canControl}
-                                  icon="minus"
-                                />
-                                <StepperPill
-                                  onPress={() => adjustTrim(1)}
-                                  disabled={!canControl}
-                                  icon="plus"
-                                />
-                              </View>
-                            </View>
-                          </>
-                        )}
+                        {/* Round 3: telemetry-only readout. Speed control lives on
+                            the top strip and steering/trim live in Settings, so
+                            they are not duplicated here. */}
                         {isShown2wd1m && (
                           <>
                             {/* R-19 (FIN-45): car-truth trip + max steer (STATE TRIP=/MSTEER=) */}
@@ -2238,42 +2145,9 @@ export function RemoteControlScreen({ navigation }: Props) {
                             numberOfLines={1}
                             className="font-mono text-base font-bold text-ink"
                           >
-                            {isObsUsActive
-                              ? telemetry.direction || driveStatus || "Stop"
-                              : driveStatus || "Stop"}
+                            {driveStatus || "Stop"}
                           </Text>
                         </View>
-                        {isObsUsActive ? (
-                          <>
-                            <View className="flex-row items-baseline justify-between gap-2 border-b border-line pb-1">
-                              <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
-                                L / C / R
-                              </Text>
-                              <Text className="font-mono text-sm font-bold text-ink">
-                                {telemetry.leftDist ?? "--"} / {telemetry.centerDist ?? "--"} / {telemetry.rightDist ?? "--"} cm
-                              </Text>
-                            </View>
-                            <View className="flex-row items-baseline justify-between gap-2 border-b border-line pb-1">
-                              <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
-                                Car ID
-                              </Text>
-                              <Text
-                                numberOfLines={1}
-                                className="font-mono text-sm font-bold text-ink"
-                              >
-                                {telemetry.id || "—"}
-                              </Text>
-                            </View>
-                            <View className="flex-row items-baseline justify-between gap-2 border-b border-line pb-1">
-                              <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
-                                Ramp / Max
-                              </Text>
-                              <Text className="font-mono text-sm font-bold text-ink">
-                                {rampOn ? "ON" : "OFF"} / {maxSpeedCap}
-                              </Text>
-                            </View>
-                          </>
-                        ) : null}
                         {pageLinkReady && pageIp ? (
                           <View className="flex-row items-baseline justify-between gap-2">
                             <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
@@ -2290,6 +2164,7 @@ export function RemoteControlScreen({ navigation }: Props) {
                         </ScrollView>
                       </View>
                     </View>
+                    )
                   )}
                 </View>
               </View>

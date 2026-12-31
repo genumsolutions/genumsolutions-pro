@@ -391,3 +391,61 @@ describe("OLED model builders (firmware identity)", () => {
     expect(firmwareIdentity("4WD4M Car").apName).toBe("4WD4MCar_WiFi");
   });
 });
+
+describe("drawRemoteOled OBS_US body (ESP remote OLED design)", () => {
+  const model = {
+    modeName: "Obstacle_US",
+    speed: 140,
+    topField: "none" as const,
+    statusMessage: "AVOIDING",
+    body: {
+      kind: "obs" as const,
+      left: 130,
+      center: 18,
+      right: 85,
+      direction: "Left",
+      paused: false,
+      id: "OBS-F1B35E",
+      threshold: 35,
+    },
+  };
+
+  it("draws L/C/R, direction, threshold and ID in the body area", () => {
+    const f = drawRemoteOled(model);
+    let lit = 0;
+    for (let x = 2; x < 126; x++)
+      for (let y = 16; y <= 50; y++) lit += f.getPixel(x, y);
+    expect(lit).toBeGreaterThan(40);
+    // A missing reading still draws ("-"), never crashes.
+    const noSensor = drawRemoteOled({
+      ...model,
+      body: { ...model.body, left: null, right: null },
+    });
+    expect(noSensor.svgPath()).not.toBe(f.svgPath());
+    // Threshold, direction, ID and paused state each change the frame.
+    expect(
+      drawRemoteOled({
+        ...model,
+        body: { ...model.body, threshold: 60 },
+      }).svgPath(),
+    ).not.toBe(f.svgPath());
+    expect(
+      drawRemoteOled({
+        ...model,
+        body: { ...model.body, direction: "Right" },
+      }).svgPath(),
+    ).not.toBe(f.svgPath());
+    expect(
+      drawRemoteOled({
+        ...model,
+        body: { ...model.body, id: "OBS-AAAAAA" },
+      }).svgPath(),
+    ).not.toBe(f.svgPath());
+    const paused = drawRemoteOled({
+      ...model,
+      statusMessage: "PAUSED",
+      body: { ...model.body, paused: true },
+    });
+    expect(paused.svgPath()).not.toBe(f.svgPath());
+  });
+});

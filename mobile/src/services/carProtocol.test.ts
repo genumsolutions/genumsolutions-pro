@@ -925,3 +925,31 @@ describe("parseTelemetryLine - the NETW saved-router line (all transports)", () 
     expect(parseTelemetryLine("STATE;MODE=BT").networks).toBeUndefined();
   });
 });
+
+describe("OBS_US STATE extras (DIST threshold, at+a stub mode)", () => {
+  it("parses DIST avoid distance plus DIR, L/C/R and unique ID", () => {
+    const t = parseTelemetryLine(
+      "STATE;MODE=OBS_US;SPD=140;STATUS=Avoiding;DIR=Left;ID=OBS-F1B35E;RAMP=ON;MAXSPD=250;DIST=35;L=130;C=18;R=85",
+    );
+    expect(t.mode).toBe("OBS_US");
+    expect(t.status).toBe("Avoiding");
+    expect(t.direction).toBe("Left");
+    expect(t.distNear).toBe(35);
+    expect(t.leftDist).toBe(130);
+    expect(t.centerDist).toBe(18);
+    expect(t.rightDist).toBe(85);
+    expect(t.id).toBe("OBS-F1B35E");
+    expect(t.rampEnabled).toBe(true);
+    expect(t.maxSpeedCap).toBe(250);
+  });
+
+  it("parses a coming-soon stub mode (CAP=STUB) so the cycle can continue", () => {
+    const t = parseTelemetryLine(
+      "STATE;MODE=AUTO;SPD=140;STATUS=Coming soon;DIR=Stop;ID=OBS-F1B35E;RAMP=ON;MAXSPD=250;DIST=20;CAP=STUB",
+    );
+    expect(t.mode).toBe("AUTO");
+    expect(t.stub).toBe(true);
+    expect(t.direction).toBe("Stop");
+    expect(t.distNear).toBe(20);
+  });
+});

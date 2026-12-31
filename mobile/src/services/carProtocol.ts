@@ -43,6 +43,8 @@ export type CarTelemetry = {
   leftDist?: number;
   centerDist?: number;
   rightDist?: number;
+  /** OBS_US user-adjustable avoid distance in cm (DIST=). */
+  distNear?: number;
   /** R-19 (FIN-45): car's TRIP= — avg |speed| over moving seconds (2WD1M family). */
   trip?: number;
   /** R-19: car's MSTEER= — max |steer deviation from 90| seen since reset. */
@@ -685,6 +687,10 @@ export function parseTelemetryLine(line: string): CarTelemetry {
       else if (key === "STEER") telemetry.steerLimit = Number(val) || 0;
       else if (key === "MAXSPD") telemetry.maxSpeedCap = Number(val) || 0;
       else if (key === "RAMP") telemetry.rampEnabled = val === "1" || val.toUpperCase() === "ON";
+      else if (key === "DIST") {
+        const n = Number(val);
+        if (val !== "" && Number.isFinite(n)) telemetry.distNear = n;
+      }
       else if (key === "STATUS") telemetry.status = val;
       else if (key === "DIR") telemetry.direction = val;
       else if (key === "L") {

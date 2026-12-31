@@ -334,6 +334,7 @@ const BODY_TOP_PADDING = 6;
 export type RemoteOledBody =
   | { kind: "mark"; label: string }
   | { kind: "dir"; dir: "F" | "B" | "L" | "R" | "S" }
+  | { kind: "obs"; left: number | null; center: number | null; right: number | null; direction: string; paused: boolean; id: string; threshold: number | null }
   | { kind: "preview-title"; title: string }
   | { kind: "title"; title: string }
   | {
@@ -683,6 +684,28 @@ function drawAutoBody(
   frame.drawStr(offX_final, row3Y, offBuf);
 }
 
+/** OBS_US remote OLED body (design for the ESP remote firmware; mirrors the
+ *  car's L/C/R distances, direction, avoid distance and unique ID). */
+function drawObsRemoteBody(
+  frame: OledFrame,
+  body: Extract<RemoteOledBody, { kind: "obs" }>,
+): void {
+  frame.drawColor = 1;
+  frame.setFont(FONT_BODY);
+  const cm = (v: number | null) => {
+    if (v == null) return "  -";
+    const s = String(Math.max(0, Math.min(999, Math.round(v))));
+    return s.length >= 3 ? s.slice(0, 3) : `  ${s}`.slice(-3);
+  };
+  frame.drawStr(3, 26, `L:${cm(body.left)} C:${cm(body.center)} R:${cm(body.right)}`);
+  const dir = `DIR:${body.direction || "Stop"}`.slice(0, 11);
+  frame.drawStr(3, 37, dir);
+  const thr = body.threshold != null ? `T:${Math.round(body.threshold)}cm` : "T:--";
+  frame.drawStr(SCREEN_W - 3 - frame.getStrWidth(thr), 37, thr);
+  const id = body.id ? `ID:${body.id}` : "ID:--";
+  frame.drawStr(3, 48, id.slice(0, 20));
+}
+
 /** Port of drawDashboard() + bottom status (ui_misc.cpp), no preview logic. */
 export function drawRemoteOled(model: RemoteOledModel, frame = new OledFrame()): OledFrame {
   frame.clear();
@@ -695,6 +718,9 @@ export function drawRemoteOled(model: RemoteOledModel, frame = new OledFrame()):
     drawAvailMark(frame, model.body.label);
   } else if (model.body.kind === "dir") {
     drawDirBody(frame, model.body.dir);
+  } else if (model.body.kind === "obs") {
+    clearBody(frame);
+    drawObsRemoteBody(frame, model.body);
   } else if (model.body.kind === "preview-title") {
     // Dashboard-mode preview: title centred on the body band baseline 39.
     frame.drawColor = 1;
