@@ -696,6 +696,8 @@ export function useControlHub(routeCategory?: string, userId?: string) {
   const [rampEnabled, setRampEnabledState] = useState(false);
   // OBS_US avoid distance (DIST= from the car; 5..150 cm, car-persisted).
   const [obsDistNear, setObsDistNearState] = useState(20);
+  // 4WD4M forward crash guard (GUARD=ON|OFF from the car; car-persisted).
+  const [obsGuardEnabled, setObsGuardEnabledState] = useState(true);
   const safetyLimits = React.useMemo(
     () => ({
       ...DEFAULT_SAFETY_LIMITS,
@@ -2024,6 +2026,11 @@ export function useControlHub(routeCategory?: string, userId?: string) {
       if (t.distNear != null && Number.isFinite(t.distNear)) {
         const d = Math.max(5, Math.min(150, Math.round(t.distNear)));
         setObsDistNearState((prev) => (prev === d ? prev : d));
+      }
+      if (t.guardEnabled != null) {
+        setObsGuardEnabledState((prev) =>
+          prev === t.guardEnabled ? prev : t.guardEnabled!,
+        );
       }
       // PID telemetry from TEL; frames (self-balancing live values).
       if (t.kp != null) setPidKp(t.kp);
@@ -4766,6 +4773,15 @@ export function useControlHub(routeCategory?: string, userId?: string) {
     },
     [sendCommand],
   );
+  // 4WD4M forward guard on/off: sent to the car (GUARD;ON|OFF), saved in its
+  // EEPROM and echoed back in STATE as GUARD=. The car is the source of truth.
+  const setObsGuardEnabled = useCallback(
+    (value: boolean) => {
+      setObsGuardEnabledState(value);
+      sendCommand(value ? "GUARD;ON" : "GUARD;OFF");
+    },
+    [sendCommand],
+  );
 
   // App "Restart car" button: warn all links, stop the drive, send RESTART
   // (ack RESTART;OK on STATE), and let the standard reconnect prompt handle
@@ -5353,6 +5369,8 @@ export function useControlHub(routeCategory?: string, userId?: string) {
     rampEnabled,
     obsDistNear,
     setObsDistNear,
+    obsGuardEnabled,
+    setObsGuardEnabled,
     setMaxSpeedCap,
     setMaxSteerCap,
     setRampEnabled,

@@ -948,4 +948,16 @@ describe("OBS_US STATE extras (DIST threshold, at+a stub mode)", () => {
     expect(t.direction).toBe("Stop");
     expect(t.distNear).toBe(20);
   });
+
+  it("parses the 4WD4M forward guard state (GUARD=ON|OFF)", () => {
+    const on = parseTelemetryLine(
+      "STATE;MODE=4WD4M;SPD=140;STATUS=Stop;DIR=Stop;ID=OBS-F1B35E;RAMP=ON;MAXSPD=250;DIST=20;L=200;C=200;R=200;GUARD=ON",
+    );
+    expect(on.guardEnabled).toBe(true);
+    const off = parseTelemetryLine(
+      "STATE;MODE=4WD4M;SPD=140;STATUS=Stop;DIR=Stop;ID=OBS-F1B35E;RAMP=ON;MAXSPD=250;DIST=20;L=200;C=200;R=200;GUARD=OFF",
+    );
+    expect(off.guardEnabled).toBe(false);
+    expect(parseTelemetryLine("STATE;MODE=4WD4M").guardEnabled).toBeUndefined();
+  });
 });

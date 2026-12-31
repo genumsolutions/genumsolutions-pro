@@ -5,7 +5,8 @@
 // variant="obs"   -> OBS_US autonomous avoidance: sensor tiles, direction,
 //                    car ID, Run/Resume + Pause, avoid distance slider.
 // variant="guard" -> 4WD4M manual drive with the forward crash guard: the
-//                    same live L/C/R values and the avoid distance slider.
+//                    same live L/C/R values, the avoid distance slider and a
+//                    Guard ON/OFF button.
 //
 // The panel is built for the Telemetry tab's bounded right column (the same
 // column the app has always used for mode readouts). Tiles are equal-width
@@ -25,6 +26,7 @@ export type ObsUsControlsProps = {
   canControl: boolean;
   linked: boolean;
   distanceThreshold?: number | null;
+  guardEnabled?: boolean;
   direction?: string | null;
   status?: string | null;
   leftDist?: number | null;
@@ -32,6 +34,7 @@ export type ObsUsControlsProps = {
   rightDist?: number | null;
   deviceId?: string | null;
   onDistanceThreshold?: (v: number) => void;
+  onToggleGuard?: () => void;
   onRun?: () => void;
   onPause?: () => void;
 };
@@ -112,6 +115,7 @@ export function ObsUsControls({
   canControl,
   linked,
   distanceThreshold,
+  guardEnabled,
   direction,
   status,
   leftDist,
@@ -119,6 +123,7 @@ export function ObsUsControls({
   rightDist,
   deviceId,
   onDistanceThreshold,
+  onToggleGuard,
   onRun,
   onPause,
 }: ObsUsControlsProps) {
@@ -126,6 +131,7 @@ export function ObsUsControls({
   const paused = String(status || "").toLowerCase() === "paused";
   const dist = Math.max(5, Math.min(150, Math.round(distanceThreshold ?? 20)));
   const isGuard = variant === "guard";
+  const guardOn = guardEnabled !== false;
   const vals = [leftDist, centerDist, rightDist];
   const anyNear = vals.some(
     (v) => typeof v === "number" && Number.isFinite(v) && v < dist,
@@ -134,27 +140,33 @@ export function ObsUsControls({
   const chipText = !linked
     ? "Offline"
     : isGuard
-      ? anyNear
-        ? "Near"
-        : "Guard ON"
+      ? !guardOn
+        ? "Guard OFF"
+        : anyNear
+          ? "Near"
+          : "Guard ON"
       : paused
         ? "Paused"
         : "Avoiding";
   const chipClass = !linked
     ? "bg-slate-200"
     : isGuard
-      ? anyNear
-        ? "bg-amber-100"
-        : "bg-emerald-100"
+      ? !guardOn
+        ? "bg-slate-200"
+        : anyNear
+          ? "bg-amber-100"
+          : "bg-emerald-100"
       : paused
         ? "bg-amber-100"
         : "bg-emerald-100";
   const chipTextClass = !linked
     ? "text-slate-600"
     : isGuard
-      ? anyNear
-        ? "text-amber-700"
-        : "text-emerald-700"
+      ? !guardOn
+        ? "text-slate-600"
+        : anyNear
+          ? "text-amber-700"
+          : "text-emerald-700"
       : paused
         ? "text-amber-700"
         : "text-emerald-700";
@@ -220,7 +232,30 @@ export function ObsUsControls({
             <Text className="text-[11px] font-black text-ink">Pause</Text>
           </Pressable>
         </View>
-      ) : null}
+      ) : (
+        <Pressable
+          onPress={onToggleGuard}
+          disabled={!canControl || !onToggleGuard}
+          className={`min-h-9 flex-row items-center justify-center gap-1.5 rounded-lg px-2 active:opacity-70 disabled:opacity-40 ${
+            guardOn
+              ? "bg-navy"
+              : "border border-line bg-card"
+          }`}
+        >
+          <Feather
+            name={guardOn ? "shield-off" : "shield"}
+            size={13}
+            color={guardOn ? "#fff" : accent}
+          />
+          <Text
+            className={`text-[11px] font-black ${
+              guardOn ? "text-white" : "text-ink"
+            }`}
+          >
+            {guardOn ? "Guard ON · Tap to turn off" : "Guard OFF · Tap to turn on"}
+          </Text>
+        </Pressable>
+      )}
 
       {/* Avoid distance: stop/turn when a front sensor reads below this value */}
       {onDistanceThreshold ? (

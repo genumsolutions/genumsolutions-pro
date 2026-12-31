@@ -968,6 +968,12 @@ export function RemoteControlScreen({ navigation }: Props) {
         rightDist={telemetry.rightDist ?? null}
         deviceId={telemetry.id ?? hub.carUniqueId ?? null}
         onDistanceThreshold={hub.setObsDistNear}
+        guardEnabled={telemetry.guardEnabled ?? hub.obsGuardEnabled}
+        onToggleGuard={
+          isObsUsActive
+            ? undefined
+            : () => hub.setObsGuardEnabled(!(telemetry.guardEnabled ?? hub.obsGuardEnabled))
+        }
         onRun={isObsUsActive ? () => hub.sendCommand("OBS_US") : undefined}
         onPause={isObsUsActive ? () => hub.sendCommand("S") : undefined}
       />
