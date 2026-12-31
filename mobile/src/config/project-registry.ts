@@ -184,7 +184,7 @@ export const PROJECT_REGISTRY: RegistryProject[] = [
     materials: [
       "Arduino Uno",
       "HC-06 Bluetooth module",
-      "L298N motor driver",
+      "L298P motor driver shield",
       "4 × BO/brushed motors",
       "Gesture sensor (TBD)",
     ],

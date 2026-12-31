@@ -1,30 +1,24 @@
 // =====================================================================
-// ObsUsControls — the OBS_US deck for the Obstacle Avoidance Car.
+// ObsUsControls — the OBS_US telemetry panel for the Obstacle Avoidance Car.
 //
 // The OBS_US mode is autonomous: the car does not accept manual F/B/L/R.
-// This deck shows the three HC-SR04 distances (L/C/R), the direction the
-// car is currently taking, the unique car ID, Pause (S) / Resume (OBS_US),
-// speed + max-speed + ramp settings (remembered by the Uno in EEPROM), and
-// Restart / Factory reset actions for the same car.
+// This panel shows the three HC-SR04 distances (L/C/R), the direction the
+// car is currently taking, the unique car ID, the avoid-distance slider,
+// and the OBS-only actions Pause (S) / Resume (OBS_US).
+//
+// Speed, Ramp and Max speed stay on the top strip / Settings; Restart and
+// Factory reset stay in Settings. They are NOT repeated here (owner rule:
+// no duplicate controls in the Telemetry tab).
 // =====================================================================
 import React from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import Slider from "@react-native-community/slider";
-import {
-  SPEED_MAX,
-  SPEED_MIN,
-  SPEED_STEP,
-  quantizeSpeedToStep,
-} from "../../services/carProtocol";
 import { useAccentColor } from "../../theme/accent";
 
 export type ObsUsControlsProps = {
   canControl: boolean;
   linked: boolean;
-  speed: number;
-  maxSpeedCap: number;
-  rampEnabled: boolean;
   distanceThreshold?: number | null;
   direction?: string | null;
   status?: string | null;
@@ -32,22 +26,10 @@ export type ObsUsControlsProps = {
   centerDist?: number | null;
   rightDist?: number | null;
   deviceId?: string | null;
-  onSpeed: (v: number) => void;
-  onCommitSpeed: (v?: number) => void;
-  onMaxSpeedCap?: (v: number) => void;
-  onRampToggle?: (on: boolean) => void;
   onDistanceThreshold?: (v: number) => void;
   onRun?: () => void;
   onPause?: () => void;
-  onRestart?: () => void;
-  onFactoryReset?: () => void;
 };
-
-function clampSpeed(v: number, cap: number) {
-  return quantizeSpeedToStep(
-    Math.max(SPEED_MIN, Math.min(Math.min(cap, SPEED_MAX), Math.round(v))),
-  );
-}
 
 function SensorCard({
   label,
@@ -91,9 +73,6 @@ function SensorCard({
 export function ObsUsControls({
   canControl,
   linked,
-  speed,
-  maxSpeedCap,
-  rampEnabled,
   distanceThreshold,
   direction,
   status,
@@ -101,31 +80,13 @@ export function ObsUsControls({
   centerDist,
   rightDist,
   deviceId,
-  onSpeed,
-  onCommitSpeed,
-  onMaxSpeedCap,
-  onRampToggle,
   onDistanceThreshold,
   onRun,
   onPause,
-  onRestart,
-  onFactoryReset,
 }: ObsUsControlsProps) {
   const accent = useAccentColor();
   const paused = String(status || "").toLowerCase() === "paused";
-  const cap = Math.max(SPEED_MIN, Math.min(SPEED_MAX, maxSpeedCap || SPEED_MAX));
-  const shownSpeed = clampSpeed(speed, cap);
-  const dist = Math.max(
-    5,
-    Math.min(150, Math.round(distanceThreshold ?? 20)),
-  );
-
-  const nudgeSpeed = (delta: number) => {
-    if (!canControl) return;
-    const next = clampSpeed(shownSpeed + delta, cap);
-    onSpeed(next);
-    onCommitSpeed(next);
-  };
+  const dist = Math.max(5, Math.min(150, Math.round(distanceThreshold ?? 20)));
 
   return (
     <ScrollView
@@ -134,7 +95,7 @@ export function ObsUsControls({
       showsVerticalScrollIndicator
       nestedScrollEnabled
     >
-      {/* Header: mode + live state + unique ID */}
+      {/* Header: mode + live state */}
       <View className="flex-row items-center justify-between gap-2">
         <View className="min-w-0 flex-row items-center gap-2">
           <Feather name="eye" size={13} color={accent} />
@@ -241,125 +202,6 @@ export function ObsUsControls({
           <Text className="text-[9px] font-bold text-muted">
             The car stops and turns when L, C or R reads below this distance.
           </Text>
-        </View>
-      ) : null}
-
-      {/* Speed slider, max speed cap, ramp */}
-      <View className="rounded-xl border border-line bg-surface p-3">
-        <View className="flex-row items-center justify-between">
-          <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
-            Speed
-          </Text>
-          <Text className="font-mono text-sm font-black text-navy">
-            {shownSpeed}
-          </Text>
-        </View>
-        <Slider
-          value={shownSpeed}
-          minimumValue={SPEED_MIN}
-          maximumValue={cap}
-          step={SPEED_STEP}
-          onValueChange={(v: number) => onSpeed(clampSpeed(v, cap))}
-          onSlidingComplete={(v: number) => {
-            const next = clampSpeed(v, cap);
-            onSpeed(next);
-            onCommitSpeed(next);
-          }}
-          disabled={!canControl}
-          minimumTrackTintColor={accent}
-          maximumTrackTintColor="#cbd5e1"
-          thumbTintColor={accent}
-        />
-        <View className="mt-1 flex-row items-center justify-between">
-          <Pressable
-            onPress={() => nudgeSpeed(-SPEED_STEP)}
-            disabled={!canControl}
-            className="h-8 w-8 items-center justify-center rounded-full border border-line bg-card disabled:opacity-40"
-          >
-            <Feather name="minus" size={14} color={accent} />
-          </Pressable>
-          {onRampToggle ? (
-            <Pressable
-              onPress={() => onRampToggle(!rampEnabled)}
-              disabled={!canControl}
-              className="flex-row items-center gap-1 rounded-full border border-line bg-card px-3 py-1 disabled:opacity-40"
-            >
-              <Feather name="activity" size={11} color={accent} />
-              <Text className="text-[10px] font-bold text-navy">
-                Ramp {rampEnabled ? "ON" : "OFF"}
-              </Text>
-            </Pressable>
-          ) : null}
-          <Pressable
-            onPress={() => nudgeSpeed(SPEED_STEP)}
-            disabled={!canControl}
-            className="h-8 w-8 items-center justify-center rounded-full border border-line bg-card disabled:opacity-40"
-          >
-            <Feather name="plus" size={14} color={accent} />
-          </Pressable>
-        </View>
-
-        {onMaxSpeedCap ? (
-          <View className="mt-3 border-t border-line pt-2">
-            <View className="flex-row items-center justify-between">
-              <Text className="text-[10px] font-black uppercase tracking-widest text-muted">
-                Max speed
-              </Text>
-              <Text className="font-mono text-xs font-bold text-ink">
-                {cap}
-              </Text>
-            </View>
-            <Slider
-              value={cap}
-              minimumValue={SPEED_MIN}
-              maximumValue={SPEED_MAX}
-              step={SPEED_STEP}
-              onSlidingComplete={(v: number) => {
-                // Do NOT clamp to the OLD cap here, or raising the cap would
-                // be impossible.
-                const next = quantizeSpeedToStep(
-                  Math.max(SPEED_MIN, Math.min(SPEED_MAX, Math.round(v))),
-                );
-                if (shownSpeed > next) {
-                  onSpeed(next);
-                  onCommitSpeed(next);
-                }
-                onMaxSpeedCap(next);
-              }}
-              disabled={!canControl}
-              minimumTrackTintColor={accent}
-              maximumTrackTintColor="#cbd5e1"
-              thumbTintColor={accent}
-            />
-          </View>
-        ) : null}
-      </View>
-
-      {/* Car memory controls: restart + factory reset (ID is kept) */}
-      {onRestart || onFactoryReset ? (
-        <View className="flex-row gap-2">
-          {onRestart ? (
-            <Pressable
-              onPress={onRestart}
-              className="min-h-9 flex-1 flex-row items-center justify-center gap-1.5 rounded-full border border-line bg-card px-3 active:opacity-70"
-            >
-              <Feather name="refresh-cw" size={12} color={accent} />
-              <Text className="text-[11px] font-bold text-navy">
-                Restart car
-              </Text>
-            </Pressable>
-          ) : null}
-          {onFactoryReset ? (
-            <Pressable
-              onPress={onFactoryReset}
-              className="min-h-9 flex-1 flex-row items-center justify-center gap-1.5 rounded-full border border-red-200 bg-card px-3 active:opacity-70"
-            >
-              <Feather name="trash-2" size={12} color="#dc2626" />
-              <Text className="text-[11px] font-bold text-red-600">
-                Factory reset
-              </Text>
-            </Pressable>
-          ) : null}
         </View>
       ) : null}
     </ScrollView>

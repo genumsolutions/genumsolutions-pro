@@ -937,15 +937,14 @@ export function RemoteControlScreen({ navigation }: Props) {
       ) : null}
     </View>
   );
-  // OBS_US telemetry/control panel (Telemetry tab only; the D-pad/Joystick
-  // deck stays the normal DriveControls for every mode).
+  // OBS_US telemetry panel (Telemetry tab only; the D-pad/Joystick deck
+  // stays the normal DriveControls for every mode). Speed, Ramp, Max speed,
+  // Restart and Factory reset stay on the top strip / Settings and are NOT
+  // repeated here.
   const obsTelemetryPanel = isObsUsActive ? (
     <ObsUsControls
       canControl={canControl}
       linked={linked}
-      speed={speed}
-      maxSpeedCap={maxSpeedCap}
-      rampEnabled={rampOn}
       distanceThreshold={hub.obsDistNear}
       direction={telemetry.direction ?? null}
       status={telemetry.status ?? driveStatus ?? null}
@@ -953,36 +952,9 @@ export function RemoteControlScreen({ navigation }: Props) {
       centerDist={telemetry.centerDist ?? null}
       rightDist={telemetry.rightDist ?? null}
       deviceId={telemetry.id ?? hub.carUniqueId ?? null}
-      onSpeed={(v) => handleSpeed(Math.min(v, maxSpeedCap))}
-      onCommitSpeed={commitSpeed}
-      onMaxSpeedCap={setMaxSpeedCap}
-      onRampToggle={setRampEnabled}
       onDistanceThreshold={hub.setObsDistNear}
       onRun={() => hub.sendCommand("OBS_US")}
       onPause={() => hub.sendCommand("S")}
-      onRestart={() => {
-        const res = restartCar();
-        if (!res.ok && res.error) {
-          showConnectionMessage(res.error, "error");
-        }
-      }}
-      onFactoryReset={() => {
-        Alert.alert(
-          "Factory reset car?",
-          "Clears saved speed, ramp, max speed and mode on the car, then restarts it with defaults. The unique car ID is kept.",
-          [
-            { text: "Cancel", style: "cancel" },
-            {
-              text: "Reset",
-              style: "destructive",
-              onPress: () => {
-                hub.sendCommand("FACTORY;RESET");
-                showConnectionMessage("Factory reset sent", "success");
-              },
-            },
-          ],
-        );
-      }}
     />
   ) : null;
 
