@@ -1859,7 +1859,7 @@ export const BUNDLED_PRODUCTS: Product[] = [
     productType: "Project package",
     note: "4WD car driven by the GENUM app, website or the car-served web page.",
     description:
-      "Modular ESP32 4WD car. Bluetooth-SPP drive (4WD4M) plus a WiFi web-server + app drive (ESP_SER), an SH1106 OLED dashboard and a failsafe that stops the motors after 2 s of command silence. Wi-Fi provisioning happens over Bluetooth (WIFICFG).",
+      "Modular ESP32 4WD car. Bluetooth-SPP drive (4WD4M) plus a WiFi web-server + app drive, an SH1106 OLED dashboard and a failsafe that stops the motors after 2 s of command silence. Wi-Fi provisioning happens over Bluetooth (WIFICFG).",
     specs: [],
     audience: "Students, schools, hobbyists, and makers",
     difficulty: "Beginner",
@@ -1873,7 +1873,7 @@ export const BUNDLED_PRODUCTS: Product[] = [
       "A complete 4WD robot-car platform built on the ESP32: Bluetooth SPP drive, a car-hosted responsive web page for WiFi drive, an OLED status dashboard, a 9-mode fleet registry and NVS-persisted Wi-Fi credentials.",
     objectives: [
       "Bluetooth-serial drive (4WD4M)",
-      "WiFi web-server + app drive (ESP_SER)",
+      "WiFi web-server + app drive",
       "Wi-Fi provisioning over Bluetooth",
       "Automatic AP fallback (WirelessCar_Wifi)",
       "Failsafe motor stop after 2 s of command silence",
@@ -1896,12 +1896,12 @@ export const BUNDLED_PRODUCTS: Product[] = [
       "Wire the L298N, OLED and mode switch per Config.h",
       "Build with arduino-cli (PartitionScheme=huge_app required)",
       "Flash at 115200 baud and pair via Bluetooth",
-      "Drive from the app (4WD4M) or the car web page (ESP_SER)",
+      "Drive from the app (4WD4M) or the car web page",
       "Provision Wi-Fi over Bluetooth (WIFICFG) for networking",
     ],
     controlMethods: [
       "Bluetooth SPP app (4WD4M)",
-      "Car-hosted web page + WebSockets (ESP_SER)",
+      "Car-hosted web page + WebSockets (WiFi)",
     ],
     prerequisites: [
       "Arduino Core for ESP32 (3.3.x)",

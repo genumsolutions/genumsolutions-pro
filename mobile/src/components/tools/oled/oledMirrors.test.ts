@@ -375,6 +375,12 @@ describe("OLED model builders (firmware identity)", () => {
     expect(resolveCarProjectLabel({ modeToken: "AUTO" })).toBe("Self-Balance Car");
     expect(resolveCarProjectLabel({ modeToken: "2WD1M" })).toBe("2WD1M Car");
     expect(resolveCarProjectLabel({ deviceName: "4WD4M Car" })).toBe("4WD4M Car");
+    expect(resolveCarProjectLabel({ deviceName: "OBS_US_CAR" })).toBe(
+      "Obstacle Avoidance Car",
+    );
+    expect(firmwareIdentity("Obstacle Avoidance Car").fwName).toBe(
+      "Obstacle Avoidance Car",
+    );
   });
 
   it("uses the firmware display mode names", () => {

@@ -57,12 +57,12 @@ export function resolveCarProjectLabel(args: {
   if (hay.includes("balance")) return "Balance Bot";
   if (hay.includes("2wd1m")) return "2WD1M Car";
   if (hay.includes("4wd4m")) return "4WD4M Car";
-  if (hay.includes("obs_us") || hay.includes("obstacle")) return "Obstacle Car";
+  if (hay.includes("obs_us") || hay.includes("obstacle")) return "Obstacle Avoidance Car";
   const token = (args.modeToken ?? "").trim().toUpperCase();
   if (token === "4WD4M" || token === "BT") return "4WD4M Car";
   if (token === "2WD1M") return "2WD1M Car";
   if (token === "AUTO") return "Self-Balance Car";
-  if (token === "OBS_US") return "Obstacle Car";
+  if (token === "OBS_US") return "Obstacle Avoidance Car";
   const name = (args.deviceName ?? "").trim();
   if (name) return name;
   return args.fallback ?? "Car";
@@ -80,7 +80,8 @@ export function firmwareIdentity(fwName: string): FirmwareIdentity {
   const lower = fwName.toLowerCase();
   if (lower.includes("obstacle") || lower.includes("obs_us")) {
     return {
-      fwName: "Obstacle Car",
+      // Config.h FW_NAME of the Arduino Uno obstacle car.
+      fwName: "Obstacle Avoidance Car",
       btName: "OBS_US_CAR",
       apName: "",
       apIp: "",
@@ -181,6 +182,18 @@ export function buildRemoteOledModel(props: OledDisplayProps): RemoteOledModel {
     body = { kind: "title", title: modeName };
   }
 
+  // Bottom-bar status follows the ecosystem wording. Direction words
+  // (Forward/Stop/...) belong to the BODY, not the status bar, so manual
+  // driving shows "Connected" like the real remote.
+  const DIRECTION_WORDS = new Set([
+    "Forward",
+    "Backward",
+    "Left",
+    "Right",
+    "Stop",
+  ]);
+  const normalStatus = (s: string | undefined) =>
+    s && !DIRECTION_WORDS.has(s) ? s : null;
   const statusMessage =
     token === "OBS_US" && !mark
       ? linked
@@ -189,7 +202,9 @@ export function buildRemoteOledModel(props: OledDisplayProps): RemoteOledModel {
           : "AVOIDING"
         : "NO LINK"
       : linked
-        ? props.driveStatus || props.telemetry.status || "Connected"
+        ? normalStatus(props.driveStatus) ||
+          normalStatus(props.telemetry.status) ||
+          "Connected"
         : "Disconnected";
 
   return {

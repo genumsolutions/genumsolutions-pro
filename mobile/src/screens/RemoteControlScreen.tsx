@@ -738,7 +738,18 @@ export function RemoteControlScreen({ navigation }: Props) {
   const navActiveBool = navActive && isRobocar;
   const shownMode = previewMode ?? activeMode;
   const isShown2wd1m = shownMode.controls.includes("drive-2wd1m");
-  const isObsUsActive = activeMode.token.trim().toUpperCase() === "OBS_US";
+  const activeTokenUpper = activeMode.token.trim().toUpperCase();
+  const isObsUsActive = activeTokenUpper === "OBS_US";
+  // Obstacle-avoidance car detection: it is the only car with live OBS_US
+  // support and the OBS-XXXXXX ID. Used to show the forward-guard panel in
+  // 4WD4M too (the car stops on forward below the avoid distance).
+  const isObstacleCar =
+    /obs_us|obstacle/i.test(deviceName || "") ||
+    /obs_us|obstacle/i.test(carApName || "") ||
+    String(telemetry.id || "").startsWith("OBS-") ||
+    String(carAvailMap?.OBS_US ?? "").toUpperCase() === "LIVE";
+  const isObsGuardActive =
+    !isObsUsActive && activeTokenUpper === "4WD4M" && isObstacleCar;
   // R-20: NAV edits MODE and SPEED only — no steer field in the top bar.
   const topField = !navActiveBool
     ? ("none" as const)
@@ -937,26 +948,30 @@ export function RemoteControlScreen({ navigation }: Props) {
       ) : null}
     </View>
   );
-  // OBS_US telemetry panel (Telemetry tab only; the D-pad/Joystick deck
-  // stays the normal DriveControls for every mode). Speed, Ramp, Max speed,
-  // Restart and Factory reset stay on the top strip / Settings and are NOT
-  // repeated here.
-  const obsTelemetryPanel = isObsUsActive ? (
-    <ObsUsControls
-      canControl={canControl}
-      linked={linked}
-      distanceThreshold={hub.obsDistNear}
-      direction={telemetry.direction ?? null}
-      status={telemetry.status ?? driveStatus ?? null}
-      leftDist={telemetry.leftDist ?? null}
-      centerDist={telemetry.centerDist ?? null}
-      rightDist={telemetry.rightDist ?? null}
-      deviceId={telemetry.id ?? hub.carUniqueId ?? null}
-      onDistanceThreshold={hub.setObsDistNear}
-      onRun={() => hub.sendCommand("OBS_US")}
-      onPause={() => hub.sendCommand("S")}
-    />
-  ) : null;
+  // Obstacle telemetry panel (Telemetry tab only; the D-pad/Joystick deck
+  // stays the normal DriveControls for every mode).
+  //   OBS_US  -> avoidance status + Run/Pause
+  //   4WD4M on the obstacle car -> forward crash guard + avoid distance
+  // Speed, Ramp, Max speed, Restart and Factory reset stay on the top strip /
+  // Settings and are NOT repeated here.
+  const obstacleTelemetryPanel =
+    isObsUsActive || isObsGuardActive ? (
+      <ObsUsControls
+        variant={isObsUsActive ? "obs" : "guard"}
+        canControl={canControl}
+        linked={linked}
+        distanceThreshold={hub.obsDistNear}
+        direction={telemetry.direction ?? driveStatus ?? null}
+        status={telemetry.status ?? driveStatus ?? null}
+        leftDist={telemetry.leftDist ?? null}
+        centerDist={telemetry.centerDist ?? null}
+        rightDist={telemetry.rightDist ?? null}
+        deviceId={telemetry.id ?? hub.carUniqueId ?? null}
+        onDistanceThreshold={hub.setObsDistNear}
+        onRun={isObsUsActive ? () => hub.sendCommand("OBS_US") : undefined}
+        onPause={isObsUsActive ? () => hub.sendCommand("S") : undefined}
+      />
+    ) : null;
 
   const statusPane = (
     <ScrollView
@@ -2058,33 +2073,35 @@ export function RemoteControlScreen({ navigation }: Props) {
                        IP), so the landscape deck is used properly.
                        Phase 3 (owner 2026-10-12): the OLED mirror is REMOVED — the
                        left column is now the CAR's link/uptime/heap/signal telemetry. */
-                    isObsUsActive ? (
                     <View className="min-h-0 flex-1 flex-row items-stretch gap-4 px-4 py-2">
-                      <View className="min-h-0 min-w-0 flex-1">
-                        {obsTelemetryPanel}
-                      </View>
-                      <View className="min-h-0 min-w-[130px] max-w-[200px] flex-1">
-                        <DriveTelemetry {...driveTelemetryArgs} />
-                      </View>
-                    </View>
-                    ) : (
-                    <View className="min-h-0 flex-1 flex-row items-stretch gap-4 px-4 py-2">
+                      {/* Left: CAR's link / uptime / heap / signal telemetry. */}
                       <View
                         className="min-h-0 flex-1 justify-center py-1"
                         style={{ maxWidth: "100%" }}
                       >
                         <DriveTelemetry {...driveTelemetryArgs} />
                       </View>
-                      {/* Round 3: telemetry tab shows telemetry-only facts. The
-                          OLED mirrors live on the D-pad/Joystick deck already,
-                          so they are not duplicated here. */}
-                      <View className="min-h-0 min-w-[150px] max-w-[280px] flex-1">
+                      {/* Middle: BOTH OLED mirrors, centred — the original app
+                          Telemetry design (ESP remote OLED + car OLED). They
+                          follow the active mode's own ecosystem layout. */}
+                      <View className="min-h-0 min-w-0 flex-1 items-center justify-center gap-2">
+                        {espOledSlot}
+                        {carOledSlot}
+                      </View>
+                      {/* Right: mode readout column. For the obstacle car this
+                          is the compact OBS_US / 4WD4M guard panel; for other
+                          modes it is the read-only Dir / IP / trip readout. */}
+                      <View className="min-h-0 min-w-[190px] max-w-[280px] flex-1">
                         <ScrollView
                           className="min-h-0 flex-1"
                           contentContainerStyle={{ gap: 10, paddingVertical: 4 }}
                           showsVerticalScrollIndicator
                           nestedScrollEnabled
                         >
+                        {obstacleTelemetryPanel ? (
+                          obstacleTelemetryPanel
+                        ) : (
+                        <>
                         {/* Round 3: telemetry-only readout. Speed control lives on
                             the top strip and steering/trim live in Settings, so
                             they are not duplicated here. */}
@@ -2133,10 +2150,11 @@ export function RemoteControlScreen({ navigation }: Props) {
                             </Text>
                           </View>
                         ) : null}
+                        </>
+                        )}
                         </ScrollView>
                       </View>
                     </View>
-                    )
                   )}
                 </View>
               </View>

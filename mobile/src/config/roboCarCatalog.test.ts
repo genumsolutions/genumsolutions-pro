@@ -44,8 +44,9 @@ describe("MODE_NAMES", () => {
     expect(MODE_NAMES["BT"]).toBe("4WD4M");
   });
 
-  it("maps ESP_CLI to EspWebClient", () => {
-    expect(MODE_NAMES["ESP_CLI"]).toBe("EspWebClient");
+  it("does not list the retired ESP_SER / ESP_CLI modes", () => {
+    expect(MODE_NAMES["ESP_SER"]).toBeUndefined();
+    expect(MODE_NAMES["ESP_CLI"]).toBeUndefined();
   });
 
   it("has a name for every token in TOKEN_TO_MODE_ID", () => {
@@ -137,13 +138,15 @@ describe("nextMode", () => {
 });
 
 describe("REMOTE_MODE_ORDER", () => {
-  it("has exactly 10 entries", () => {
-    expect(REMOTE_MODE_ORDER).toHaveLength(10);
+  it("has exactly 8 entries (retired modes removed)", () => {
+    expect(REMOTE_MODE_ORDER).toHaveLength(8);
+    expect(REMOTE_MODE_ORDER).not.toContain("ESP_SER");
+    expect(REMOTE_MODE_ORDER).not.toContain("ESP_CLI");
   });
 
   it("starts with 4WD4M and ends with GSTR_CNTRL", () => {
     expect(REMOTE_MODE_ORDER[0]).toBe("4WD4M");
-    expect(REMOTE_MODE_ORDER[9]).toBe("GSTR_CNTRL");
+    expect(REMOTE_MODE_ORDER[7]).toBe("GSTR_CNTRL");
   });
 
   it("every entry has a name in MODE_NAMES", () => {
@@ -155,72 +158,60 @@ describe("REMOTE_MODE_ORDER", () => {
 
 describe("nextRemoteModeToken", () => {
   it("advances through the fleet order and wraps", () => {
-    expect(nextRemoteModeToken("4WD4M")).toBe("ESP_SER");
-    expect(nextRemoteModeToken("ESP_SER")).toBe("PATH");
+    expect(nextRemoteModeToken("4WD4M")).toBe("PATH");
     expect(nextRemoteModeToken("PATH")).toBe("OBS_US");
     expect(nextRemoteModeToken("OBS_US")).toBe("OBS_IR");
     expect(nextRemoteModeToken("OBS_IR")).toBe("MAN");
     expect(nextRemoteModeToken("MAN")).toBe("AUTO");
-    expect(nextRemoteModeToken("AUTO")).toBe("ESP_CLI");
-    expect(nextRemoteModeToken("ESP_CLI")).toBe("2WD1M");
+    expect(nextRemoteModeToken("AUTO")).toBe("2WD1M");
     expect(nextRemoteModeToken("2WD1M")).toBe("GSTR_CNTRL");
     expect(nextRemoteModeToken("GSTR_CNTRL")).toBe("4WD4M");
   });
 
   it("is case-insensitive", () => {
-    expect(nextRemoteModeToken("4wd4m")).toBe("ESP_SER");
+    expect(nextRemoteModeToken("4wd4m")).toBe("PATH");
   });
 
   it("unknown tokens start from the head of the order", () => {
-    expect(nextRemoteModeToken("bogus")).toBe("ESP_SER");
-    expect(nextRemoteModeToken("")).toBe("ESP_SER");
+    expect(nextRemoteModeToken("bogus")).toBe("PATH");
+    expect(nextRemoteModeToken("")).toBe("PATH");
   });
 });
 
 describe("nextCyclableToken (U-113 P1 — the GONE-aware rotate cycle)", () => {
-  /** Every token this car refused in its CAPS table — exactly what the
-      pre-U-79→U-79 4WD4M broadcasts: no ESP_SER, no ESP_CLI keys at all. */
-  const GONE_ON_4WD4M = new Set(["ESP_SER", "ESP_CLI"]);
+  /** Tokens a car can refuse in its CAPS table (absent => GONE). */
+  const GONE_ON_CAR = new Set(["PATH", "OBS_IR"]);
 
   it("is identical to nextRemoteModeToken when nothing is unavailable", () => {
     for (const t of REMOTE_MODE_ORDER) {
       expect(nextCyclableToken(t, () => false)).toBe(nextRemoteModeToken(t));
     }
     // Legacy / unknown inputs keep the old "start from the head" behavior.
-    expect(nextCyclableToken("BT", () => false)).toBe("ESP_SER");
-    expect(nextCyclableToken("bogus", () => false)).toBe("ESP_SER");
-    expect(nextCyclableToken("", () => false)).toBe("ESP_SER");
+    expect(nextCyclableToken("BT", () => false)).toBe("PATH");
+    expect(nextCyclableToken("bogus", () => false)).toBe("PATH");
+    expect(nextCyclableToken("", () => false)).toBe("PATH");
   });
 
-  it("skips GONE tokens — the 4WD4M rotate finally advances", () => {
-    // THE defect: old cycle said 4WD4M → ESP_SER, the car NACKed
-    // (UNKNOWN_MODE) and handleNack rolled back to 4WD4M — forever.
-    expect(nextCyclableToken("4WD4M", (t) => GONE_ON_4WD4M.has(t))).toBe(
-      "PATH",
+  it("skips GONE tokens — the rotate button still advances", () => {
+    expect(nextCyclableToken("4WD4M", (t) => GONE_ON_CAR.has(t))).toBe(
+      "OBS_US",
     );
-    // Wrap-around skips too: AUTO → (ESP_CLI gone) → 2WD1M.
-    expect(nextCyclableToken("AUTO", (t) => GONE_ON_4WD4M.has(t))).toBe(
-      "2WD1M",
+    expect(nextCyclableToken("OBS_US", (t) => GONE_ON_CAR.has(t))).toBe(
+      "MAN",
     );
-    // 2WD1M advances to GSTR_CNTRL (not marked GONE by this predicate).
-    expect(nextCyclableToken("2WD1M", (t) => GONE_ON_4WD4M.has(t))).toBe(
+    expect(nextCyclableToken("2WD1M", (t) => GONE_ON_CAR.has(t))).toBe(
       "GSTR_CNTRL",
     );
-    // GSTR_CNTRL wraps back to 4WD4M.
-    expect(nextCyclableToken("GSTR_CNTRL", (t) => GONE_ON_4WD4M.has(t))).toBe(
+    expect(nextCyclableToken("GSTR_CNTRL", (t) => GONE_ON_CAR.has(t))).toBe(
       "4WD4M",
     );
   });
 
   it("only skips what the caller marks — WIP/CS stay cyclable (R-10)", () => {
-    // modeAvailStatus answers GONE ONLY for tokens absent from the CAPS
-    // table; a CS/WIP mode is present, so the predicate is false and the
-    // token is still cyclable. Simulate exactly that: only ESP_SER/ESP_CLI
-    // are filtered, the CS-heavy remainder still walks the full order.
-    expect(nextCyclableToken("ESP_SER", (t) => GONE_ON_4WD4M.has(t))).toBe(
-      "PATH",
+    expect(nextCyclableToken("4WD4M", (t) => GONE_ON_CAR.has(t))).toBe(
+      "OBS_US",
     );
-    expect(nextCyclableToken("PATH", (t) => GONE_ON_4WD4M.has(t))).toBe(
+    expect(nextCyclableToken("PATH", (t) => GONE_ON_CAR.has(t))).toBe(
       "OBS_US",
     );
   });
@@ -232,7 +223,7 @@ describe("nextCyclableToken (U-113 P1 — the GONE-aware rotate cycle)", () => {
   });
 
   it("falls back to the plain successor when EVERY token is filtered", () => {
-    expect(nextCyclableToken("4WD4M", () => true)).toBe("ESP_SER");
+    expect(nextCyclableToken("4WD4M", () => true)).toBe("PATH");
   });
 
   it("calls the predicate with canonical uppercase order tokens only", () => {
@@ -241,7 +232,7 @@ describe("nextCyclableToken (U-113 P1 — the GONE-aware rotate cycle)", () => {
       seen.push(t);
       return false;
     });
-    expect(seen).toEqual(["ESP_SER"]);
+    expect(seen).toEqual(["PATH"]);
     for (const t of seen) {
       expect(REMOTE_MODE_ORDER).toContain(t);
     }
@@ -254,28 +245,26 @@ describe("sortRemoteModes", () => {
       { token: "2WD1M" },
       { token: "4WD4M" },
       { token: "AUTO" },
-      { token: "ESP_SER" },
     ];
     const sorted = sortRemoteModes(shuffled);
     expect(sorted.map((m) => m.token)).toEqual([
       "4WD4M",
-      "ESP_SER",
       "AUTO",
       "2WD1M",
     ]);
   });
 
   it("drops unknown tokens to the tail", () => {
-    const list = [{ token: "ESP_CLI" }, { token: "MYSTERY" }, { token: "MAN" }];
+    const list = [{ token: "OLD_TOKEN" }, { token: "MYSTERY" }, { token: "MAN" }];
     expect(sortRemoteModes(list).map((m) => m.token)).toEqual([
       "MAN",
-      "ESP_CLI",
+      "OLD_TOKEN",
       "MYSTERY",
     ]);
   });
 
   it("preserves a stable order for already-sorted lists", () => {
-    const list = [{ token: "4WD4M" }, { token: "ESP_SER" }];
+    const list = [{ token: "4WD4M" }, { token: "PATH" }];
     expect(sortRemoteModes(list)).toEqual(list);
   });
 });

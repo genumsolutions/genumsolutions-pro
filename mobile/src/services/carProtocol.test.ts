@@ -856,23 +856,21 @@ describe("isCompleteJsonObject", () => {
 });
 
 describe("fleet mode-cycle order (roboCarCatalog REMOTE_MODE_ORDER)", () => {
-  it("advances through the 10 fleet order tokens in remote scroll order and wraps", () => {
-    expect(nextRemoteModeToken("4WD4M")).toBe("ESP_SER");
-    expect(nextRemoteModeToken("ESP_SER")).toBe("PATH");
+  it("advances through the 8 fleet order tokens in remote scroll order and wraps", () => {
+    expect(nextRemoteModeToken("4WD4M")).toBe("PATH");
     expect(nextRemoteModeToken("PATH")).toBe("OBS_US");
     expect(nextRemoteModeToken("OBS_US")).toBe("OBS_IR");
     expect(nextRemoteModeToken("OBS_IR")).toBe("MAN");
     expect(nextRemoteModeToken("MAN")).toBe("AUTO");
-    expect(nextRemoteModeToken("AUTO")).toBe("ESP_CLI");
-    expect(nextRemoteModeToken("ESP_CLI")).toBe("2WD1M");
+    expect(nextRemoteModeToken("AUTO")).toBe("2WD1M");
     expect(nextRemoteModeToken("2WD1M")).toBe("GSTR_CNTRL");
     expect(nextRemoteModeToken("GSTR_CNTRL")).toBe("4WD4M");
   });
 
   it("is canonical-token based: unknown tokens roll forward from the head", () => {
-    expect(nextRemoteModeToken("BT")).toBe("ESP_SER");
-    expect(nextRemoteModeToken("bogus-token")).toBe("ESP_SER");
-    expect(nextRemoteModeToken("")).toBe("ESP_SER");
+    expect(nextRemoteModeToken("BT")).toBe("PATH");
+    expect(nextRemoteModeToken("bogus-token")).toBe("PATH");
+    expect(nextRemoteModeToken("")).toBe("PATH");
   });
 
   it("sorts DB/bundled mode lists into the fleet cycle order", () => {
@@ -880,11 +878,9 @@ describe("fleet mode-cycle order (roboCarCatalog REMOTE_MODE_ORDER)", () => {
       { token: "2WD1M" },
       { token: "4WD4M" },
       { token: "AUTO" },
-      { token: "ESP_SER" },
     ];
     expect(sortRemoteModes(shuffled).map((m) => m.token)).toEqual([
       "4WD4M",
-      "ESP_SER",
       "AUTO",
       "2WD1M",
     ]);

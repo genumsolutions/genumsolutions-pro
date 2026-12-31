@@ -4859,22 +4859,17 @@ export function useControlHub(routeCategory?: string, userId?: string) {
 
   const cycleMode = useCallback(() => {
     // Remote fleet cycle order -- always advances and wraps through
-    // ALL 9 firmware modes per REMOTE_MODE_ORDER. Planned/CS modes stay
-    // cyclable per owner ruling R-10 (the car renders its own planned-mode
-    // frame) -- so we do NOT pre-filter the pool by availability. The ONE
-    // exception is U-113 P1: a token the paired car declared GONE in its
-    // CAPS table (absent from the car's own registry -- ESP_SER/ESP_CLI on
-    // the 4WD4M since U-79) is SKIPPED. Sending one is guaranteed to come
-    // back as NACK;E=UNKNOWN_MODE, and handleNack rolls the optimistic pick
-    // straight back to car truth -- which is exactly why the rotate button
-    // looked dead on the owner's car: 4WD4M → ESP_SER → NACK → 4WD4M,
-    // forever. With no CAPS table yet (older cars) every token resolves to
-    // the fleet fallback and the predicate is uniformly false, so the
-    // cycle is byte-for-byte what it was before.
-    // Round 3: also skip tokens that are NOT in the mode catalogue at all
-    // (ESP_SER / ESP_CLI are in REMOTE_MODE_ORDER but no longer exist as
-    // modes; an older car CAPS that still lists them made the cycle look
-    // dead -- 4WD4M -> ESP_SER (no match) or AUTO -> ESP_CLI (no match)).
+    // ALL fleet modes per REMOTE_MODE_ORDER. Planned/CS modes stay cyclable
+    // per owner ruling R-10 (the car renders its own planned-mode frame) --
+    // so we do NOT pre-filter the pool by availability. The ONE exception is
+    // U-113 P1: a token the paired car declared GONE in its CAPS table
+    // (absent from the car's own registry) is SKIPPED. Sending one is
+    // guaranteed to come back as NACK;E=UNKNOWN_MODE, and handleNack rolls
+    // the optimistic pick straight back to car truth. With no CAPS table yet
+    // (older cars) every token resolves to the fleet fallback and the
+    // predicate is uniformly false, so the cycle still advances.
+    // Round 3: also skip tokens that are NOT in the mode catalogue at all.
+    // Retired modes are removed from the app order, so they are never sent.
     // Every catalogued mode, including coming-soon ones, still cycles and
     // wraps.
     const pool =

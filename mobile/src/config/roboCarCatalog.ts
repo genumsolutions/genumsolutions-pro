@@ -8,7 +8,7 @@
 // as the seed source for the table. Keep it in sync with that file.
 //
 // The protocol helpers below (TOKEN_TO_MODE_ID, resolveModeByToken,
-// resolveModeByIndex, nextMode) stay bound to the bundled 9 firmware modes:
+// resolveModeByIndex, nextMode) stay bound to the bundled 8 live/planned modes:
 // the ESP32 firmware only understands those fixed tokens, so they are the
 // command-protocol truth regardless of DB catalogue edits.
 // =====================================================================
@@ -261,13 +261,11 @@ export const TOKEN_TO_MODE_ID: Record<string, CarModeId> = {
 export const MODE_NAMES: Record<string, string> = {
   "4WD4M": "4WD4M",
   BT: "4WD4M",
-  ESP_SER: "EspWebServer",
   PATH: "PathFollowing",
   OBS_US: "Obstacle_US",
   OBS_IR: "ObstacleIR",
   MAN: "Manual",
   AUTO: "Autonomous",
-  ESP_CLI: "EspWebClient",
   "2WD1M": "2WD1M",
   GSTR_CNTRL: "GestureControl",
 };
@@ -295,20 +293,20 @@ export function nextMode(from: CarMode): CarMode {
 
 // -------------------------------------------------------------------
 // Fleet mode-cycling order (owner matrix 2026-09-15) — the ONE source of
-// truth for how the remote / app walk the 9 firmware modes. Mirrors the
+// truth for how the remote / app walk the 8 current fleet modes. Mirrors the
 // ESP remote's state.cpp MODE_CMDS[] scroll order. Every consumer (Mode
 // Chooser browse, Remote nav preview, hub cycleMode) must use these
 // helpers so no screen invents its own order or falls back to pool[0].
 // -------------------------------------------------------------------
+// Retired modes (ESP_SER / ESP_CLI, owner ruling 2026-12-25) are removed
+// from the cycle order and display names.
 export const REMOTE_MODE_ORDER = [
   "4WD4M",
-  "ESP_SER",
   "PATH",
   "OBS_US",
   "OBS_IR",
   "MAN",
   "AUTO",
-  "ESP_CLI",
   "2WD1M",
   "GSTR_CNTRL",
 ] as const;
@@ -322,7 +320,7 @@ function remoteOrderIndex(token: string): number {
 }
 
 /**
- * Is `token` one of the 9 fleet MODE tokens (the X-8 `BT` legacy alias
+ * Is `token` one of the 8 fleet MODE tokens (the X-8 `BT` legacy alias
  * included)? Derived from REMOTE_MODE_ORDER — never hand-write the list
  * again (F-51: a hand-written literal is not evidence).
  *
@@ -360,11 +358,10 @@ export function nextRemoteModeToken(token: string): string {
  * R-10: planned (WIP) and not-yet-built (CS) modes must stay cyclable; the
  * car renders its own "planned mode" frame. That ruling does NOT extend to a
  * token the car declared `GONE` in its CAPS table: GONE means the mode is
- * absent from the car's own registry (U-79 removed `ESP_SER`/`ESP_CLI` from
- * the 4WD4M outright), so sending it can only ever come back as
- * `NACK;E=UNKNOWN_MODE` — and the app's NACK handler rolls the optimistic
- * pick straight back to car truth. That combination made the remote's rotate
- * button look dead on the 4WD4M: 4WD4M → ESP_SER → NACK → 4WD4M, forever.
+ * absent from the car's own registry, so sending it can only ever come back
+ * as `NACK;E=UNKNOWN_MODE` — and the app's NACK handler rolls the optimistic
+ * pick straight back to car truth. This keeps the rotate button alive for
+ * cars that report fewer modes than the app order.
  *
  * Semantics:
  *  - `isUnavailable` is called with the canonical (uppercase) token.

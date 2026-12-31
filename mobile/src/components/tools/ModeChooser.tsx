@@ -201,10 +201,10 @@ export function ModeChooser({
                 //
                 // U-81, one exception: `GONE` means the token is absent from
                 // this car's own registry, so the car CANNOT accept it. The
-                // 2026-09-15 ruling was made when every car had all nine
-                // modes and a CS/WIP tap was still worth allowing. U-79 deleted
-                // ESP_SER/ESP_CLI outright, which made the ruling cover sending
-                // a token that is guaranteed to be refused. So a GONE row is
+                // 2026-09-15 ruling was made when every car had all modes and
+                // a CS/WIP tap was still worth allowing. Retired modes were
+                // deleted outright, which made the ruling cover sending a
+                // token that is guaranteed to be refused. So a GONE row is
                 // shown for honesty but cannot be selected.
                 const avail = modeAvailStatus(
                   m.token,
