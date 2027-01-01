@@ -1326,7 +1326,7 @@ export const BUNDLED_PRODUCTS: Product[] = [
     category: "3D Models",
     price: 0,
     priceLabel: "Request quote",
-    sku: "",
+    sku: "GEN-3DM-0002",
     productType: "Retail kit",
     note: "",
     description:
@@ -1341,7 +1341,7 @@ export const BUNDLED_PRODUCTS: Product[] = [
     inventoryType: "Catalog",
     active: true,
     projectOverview: "",
-    estimatedDuration: "",
+    estimatedDuration: "2-3 hours",
     sourceFolder: "",
     documentationUrl:
       "https://makerworld.com/en/models/3454052-lakshmi-idol-on-lotus-diwali-goddess-statue?from=search#profileId-3940549",
@@ -1404,7 +1404,7 @@ export const BUNDLED_PRODUCTS: Product[] = [
     category: "3D Models",
     price: 0,
     priceLabel: "Request quote",
-    sku: "",
+    sku: "GEN-3DM-0001",
     productType: "Retail kit",
     note: "",
     description:
@@ -1419,7 +1419,7 @@ export const BUNDLED_PRODUCTS: Product[] = [
     inventoryType: "Catalog",
     active: true,
     projectOverview: "",
-    estimatedDuration: "",
+    estimatedDuration: "2-3 hours",
     sourceFolder: "",
     documentationUrl:
       "https://makerworld.com/en/models/2566757-mahakali?from=search#profileId-2828890",
@@ -1469,7 +1469,7 @@ export const BUNDLED_PRODUCTS: Product[] = [
     category: "3D Models",
     price: 0,
     priceLabel: "Request quote",
-    sku: "",
+    sku: "GEN-3DM-0004",
     productType: "Retail kit",
     note: "",
     description:
@@ -1484,7 +1484,7 @@ export const BUNDLED_PRODUCTS: Product[] = [
     inventoryType: "Catalog",
     active: true,
     projectOverview: "",
-    estimatedDuration: "",
+    estimatedDuration: "2-3 hours",
     sourceFolder: "",
     documentationUrl:
       "https://makerworld.com/en/models/3468202-divine-throne-a-sacred-seat-for-your-home-temple?from=recommend#profileId-3958513",
@@ -1547,7 +1547,7 @@ export const BUNDLED_PRODUCTS: Product[] = [
     category: "3D Models",
     price: 0,
     priceLabel: "Request quote",
-    sku: "",
+    sku: "GEN-3DM-0005",
     productType: "Retail kit",
     note: "",
     description:
@@ -1562,7 +1562,7 @@ export const BUNDLED_PRODUCTS: Product[] = [
     inventoryType: "Catalog",
     active: true,
     projectOverview: "",
-    estimatedDuration: "",
+    estimatedDuration: "2-3 hours",
     sourceFolder: "",
     documentationUrl:
       "https://makerworld.com/en/models/3319888-simhavahini-the-divine-mother?from=search",
@@ -1625,7 +1625,7 @@ export const BUNDLED_PRODUCTS: Product[] = [
     category: "3D Models",
     price: 0,
     priceLabel: "Request quote",
-    sku: "",
+    sku: "GEN-3DM-0006",
     productType: "Retail kit",
     note: "",
     description:
@@ -1640,7 +1640,7 @@ export const BUNDLED_PRODUCTS: Product[] = [
     inventoryType: "Catalog",
     active: true,
     projectOverview: "",
-    estimatedDuration: "",
+    estimatedDuration: "2-3 hours",
     sourceFolder: "",
     documentationUrl:
       "https://makerworld.com/en/models/3319217-maha-laxmi?from=search#profileId-3768901",
@@ -1703,7 +1703,7 @@ export const BUNDLED_PRODUCTS: Product[] = [
     category: "3D Models",
     price: 0,
     priceLabel: "Request quote",
-    sku: "",
+    sku: "GEN-3DM-0007",
     productType: "Retail kit",
     note: "",
     description:
@@ -1718,7 +1718,7 @@ export const BUNDLED_PRODUCTS: Product[] = [
     inventoryType: "Catalog",
     active: true,
     projectOverview: "",
-    estimatedDuration: "",
+    estimatedDuration: "2-3 hours",
     sourceFolder: "",
     documentationUrl:
       "https://makerworld.com/en/models/2290585-shiv-parvati-with-ganesha-nandi?from=search#profileId-2499221",
@@ -1781,7 +1781,7 @@ export const BUNDLED_PRODUCTS: Product[] = [
     category: "3D Models",
     price: 0,
     priceLabel: "Request quote",
-    sku: "",
+    sku: "GEN-3DM-0003",
     productType: "Retail kit",
     note: "",
     description:
@@ -1796,7 +1796,7 @@ export const BUNDLED_PRODUCTS: Product[] = [
     inventoryType: "Catalog",
     active: true,
     projectOverview: "",
-    estimatedDuration: "",
+    estimatedDuration: "2-3 hours",
     sourceFolder: "",
     documentationUrl:
       "https://makerworld.com/en/models/2716939-lord-shiva-statue-seated-blessing-pose-3d-print?from=recommend#profileId-3009191",
