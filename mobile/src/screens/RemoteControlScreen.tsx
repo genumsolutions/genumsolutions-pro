@@ -1358,6 +1358,10 @@ export function RemoteControlScreen({ navigation }: Props) {
         {/* 2026-10-24: no per-row px — both this row and the chrome row above
             start at the SAME shell inset, so the two bars line up on the left
             edge (the old px-1 pushed this row 4 px right of Back). */}
+        {/* 2026-01-01: the merged row is robocar-only — non-robocar decks
+            (drone, smart-home, etc.) rendered an empty h-11 row that left a
+            large blank gap above the category card. */}
+        {isRobocar && (
         <View className="mt-1 flex h-11 flex-shrink-0 flex-row items-center gap-1">
           {/* Disconnect is handled in the Connectivity tab; top bar no longer
               duplicates it (owner: remove unnecessary duplicate). */}
@@ -1499,6 +1503,7 @@ export function RemoteControlScreen({ navigation }: Props) {
             </View>
           ) : null}
         </View>
+        )}
         {/* U-113 P2 (issue 2): the tab pills MOVED into the single merged row
             above — the second h-7 row below Back is gone and the drive deck
             gains its ~28 px. */}
